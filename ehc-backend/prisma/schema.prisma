@@ -2004,6 +2004,7 @@ model Tenant {
   NavPermission                  NavPermission[]
   NavPermissionGrant             NavPermissionGrant[]
   followUpNotes                  FollowUpNote[]
+  careCheckIns                   CareCheckIn[]
   followUpNoteReactions          FollowUpNoteReaction[]
   followUpNoteReads              FollowUpNoteRead[]
   sermonDigests                  SermonDigest[]
@@ -5209,4 +5210,36 @@ enum ProgramAccent {
   CRIMSON
   DEEP_BURGUNDY
   GOLD
+}
+
+/// A leader's check-in with a member or a visitor: how the conversation went
+/// and what came out of it. Any role above MEMBER may log one about anyone in
+/// the church. Each is also posted on the person's Follow Up thread (note id
+/// `checkin-<id>`), so the team sees it beside the rest of their history.
+model CareCheckIn {
+  id            String   @id
+  tenantId      String
+  /// 'MEMBER' or 'VISITOR'. No FK: one column cannot point at two tables.
+  subjectKind   String
+  /// Member.id or Visitor.id.
+  subjectId     String
+  /// Profile.id of the leader who logged it.
+  authorId      String
+  /// CALL | WHATSAPP | SMS | VISIT | IN_PERSON | OTHER
+  channel       String
+  /// GOOD | OKAY | STRUGGLING | URGENT: how the person seemed.
+  mood          String
+  /// PRAYER, WELFARE, ATTENDANCE, SPIRITUAL_GROWTH, FAMILY, HEALTH, WORK, SERVING, OTHER
+  topics        String[] @default([])
+  note          String
+  /// The leader thinks someone should get back to this person.
+  needsFollowUp Boolean  @default(false)
+  /// When the conversation happened; often logged after the fact.
+  contactedAt   DateTime @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  Tenant        Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, contactedAt])
+  @@index([tenantId, subjectKind, subjectId])
+  @@index([tenantId, authorId])
 }
