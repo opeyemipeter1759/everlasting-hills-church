@@ -135,7 +135,7 @@ export const PAGE_ACCESS: PageAccessEntry[] = [
 
   // ── Super admin ───────────────────────────────────────────────────────────
   { href: '/dashboard/admin/permissions', role: Role.SUPER_ADMIN, paths: ['/nav-permissions'] },
-  { href: '/dashboard/audit-log', role: Role.SUPER_ADMIN, paths: ['/status-reports', '/audit-trail'] },
+  { href: '/dashboard/audit-log', role: Role.SUPER_ADMIN, paths: ['/status-reports', '/audit-trail', '/care-check-ins'] },
 ];
 
 /**

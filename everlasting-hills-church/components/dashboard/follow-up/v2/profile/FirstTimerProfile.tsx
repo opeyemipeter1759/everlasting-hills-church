@@ -14,6 +14,7 @@ import PhotoSection from "./PhotoSection";
 import VisitsSection from "./VisitsSection";
 import { StickyName } from "./StickyName";
 import { EditRecordButton } from "./EditRecordButton";
+import { PersonCheckIns } from "@/components/dashboard/care-check-ins/PersonCheckIns";
 
 /**
  * A first-timer's full profile: who they are, where they stand, and every
@@ -65,6 +66,7 @@ export default function FirstTimerProfile() {
       <OpeningMessageSection {...props} />
       <ApprovalSection {...props} />
       <FollowUpSection {...props} />
+      <PersonCheckIns kind="VISITOR" id={person.visitorId} />
       <VisitsSection {...props} />
       <PhotoSection {...props} />
       <AnswersSection {...props} />
