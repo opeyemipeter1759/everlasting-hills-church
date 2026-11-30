@@ -1,13 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Lock } from 'lucide-react';
-import { useChangePassword } from '@/lib/api';
+import { auth, useChangePassword } from '@/lib/api';
 import { PasswordField } from '@/components/ui/form/PasswordField';
 import { showToast } from '@/components/ui/toast/toast';
 
 export function SecurityTab() {
-  const { submit, isLoading, isError } = useChangePassword();
+  const router = useRouter();
+  const { submit, isLoading, isError, error } = useChangePassword();
   const [passwords, setPasswords] = useState({ new: '', confirm: '' });
   const [showPasswords, setShowPasswords] = useState({ new: false, confirm: false });
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -38,8 +40,11 @@ export function SecurityTab() {
     try {
       await submit(passwords.new);
       setSuccess(true);
-      showToast.success("Password changed successfully!");
+      showToast.success("Password changed. Please sign in again.");
       setPasswords({ new: '', confirm: '' });
+      await auth.logout();
+      router.replace('/login');
+      router.refresh();
     } catch {
       // isError from the hook handles display
     }
@@ -92,7 +97,9 @@ export function SecurityTab() {
 
         {isError && !validationError && (
           <p className="p-3 rounded-lg text-sm font-medium bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300">
-            Could not update password. Please try again.
+            {error && typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+              ? error.message
+              : 'Could not update password. Please try again.'}
           </p>
         )}
 

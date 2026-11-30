@@ -11,12 +11,12 @@ export default function PicnicHero({ d, c }: { d: DateParts; c: PicnicContent })
   return (
       <section className="relative">
         <div className="gingham h-3 w-full" aria-hidden="true" />
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-28 sm:px-8 sm:pt-36 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pb-28">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-24 sm:gap-14 sm:px-8 sm:pb-20 sm:pt-36 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pb-28">
           <div>
             <p className="text-sm font-medium text-[#87102C]">
               {c.kicker}
             </p>
-            <h1 className={`mt-6 font-serif text-[3.4rem] leading-[0.95] tracking-[-0.02em] ${INK} sm:text-7xl lg:text-[5.6rem]`}>
+            <h1 className={`mt-6 font-serif text-[clamp(2.6rem,12vw,3.4rem)] leading-[0.95] tracking-[-0.02em] ${INK} sm:text-7xl lg:text-[5.6rem]`}>
               {c.headline}
               <br />
               {c.headlineMiddle}

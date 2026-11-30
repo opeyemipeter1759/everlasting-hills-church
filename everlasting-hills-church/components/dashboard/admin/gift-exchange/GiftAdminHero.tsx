@@ -25,11 +25,11 @@ export default function GiftAdminHero({ targetDate }: { targetDate: string | nul
       <PicnicCmsImage spot="verse" width={1800} fill sizes="(max-width: 1024px) 100vw, 1000px" className="-z-10 object-cover object-[center_62%]" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#1A0E07]/90 via-[#1A0E07]/65 to-[#1A0E07]/20" />
 
-      <div className="flex flex-wrap items-end justify-between gap-6 px-6 pb-7 pt-12 sm:px-8 sm:pt-16">
-        <div className="max-w-xl">
+      <div className="flex flex-col items-start gap-4 px-4 pb-6 pt-8 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-8 sm:pb-7 sm:pt-16">
+        <div className="w-full max-w-xl">
           <p className="text-sm font-medium text-[#F7F0E3]/80">End-of-year fellowship</p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">Picnic &amp; gift exchange</h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#F7F0E3]/80">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Picnic &amp; gift exchange</h1>
+          <p className="mt-3 text-[13px] leading-relaxed text-[#F7F0E3]/80 sm:text-sm">
             Members sign up from their dashboard. Choosing the picnic includes the gift exchange, and everyone in the gift
             exchange will be paired. Anyone else can register on the{" "}
             <a href={PICNIC.path} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">
