@@ -602,8 +602,7 @@ export function useChangePassword() {
   return {
     submit: mutation.mutateAsync,
     isLoading: mutation.isPending,
-    isError: mutation.isError,
-    error: mutation.error,
+    isError: mutation.isError, error: mutation.error,
   };
 }
 
