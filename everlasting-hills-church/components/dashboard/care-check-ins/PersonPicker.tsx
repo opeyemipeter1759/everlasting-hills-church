@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronRight, Search, UserRound } from "lucide-react";
-import { MemberAvatar } from "@/components/ui/display/MemberAvatar";
+import { useEffect, useState } from "react";
+import { CornerDownLeft, Search, UserRound } from "lucide-react";
 import { useDebounced } from "@/components/dashboard/follow-up/MasterListToolbar";
 import { useCheckInPeople, type CheckInPerson, type SubjectKind } from "@/lib/api/care-check-ins";
+import { KindLabel, MoodAvatar } from "./bits";
 import { whenText } from "./labels";
+import { field, hairline, meta, skeleton } from "./ui";
 
 const KINDS: { value: SubjectKind | ""; label: string }[] = [
   { value: "", label: "Everyone" },
@@ -13,28 +14,41 @@ const KINDS: { value: SubjectKind | ""; label: string }[] = [
   { value: "VISITOR", label: "First-timers" },
 ];
 
-/** Step one of a check-in: find the member or first-timer, by name, phone or email. */
+/** Step one: find the member or first-timer by name, phone or email. Arrow keys and Enter work. */
 export function PersonPicker({ onPick }: { onPick: (p: CheckInPerson) => void }) {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<SubjectKind | "">("");
+  const [active, setActive] = useState(0);
   const settled = useDebounced(search).trim();
   const q = useCheckInPeople(settled, settled.length >= 2);
   const people = (q.data ?? []).filter((p) => !kind || p.kind === kind);
 
+  useEffect(() => setActive(0), [settled, kind]);
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (!people.length) return;
+    if (e.key === "ArrowDown") setActive((i) => Math.min(i + 1, people.length - 1));
+    else if (e.key === "ArrowUp") setActive((i) => Math.max(i - 1, 0));
+    else if (e.key === "Enter") onPick(people[active]);
+    else return;
+    e.preventDefault();
+  };
+
   return (
     <div className="space-y-3">
-      <label className="relative block">
-        <span className="sr-only">Search the church</span>
+      <div className="relative">
         <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
         <input
           autoFocus
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Name, phone number or email"
-          className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-10 pr-3 text-sm outline-none transition focus:border-[#87102C] focus:ring-2 focus:ring-[#87102C]/15 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+          onKeyDown={onKey}
+          aria-label="Search the church"
+          placeholder="Search by name, phone or email"
+          className={`${field} h-11 pl-10`}
         />
-      </label>
-      <div className="flex gap-1.5" role="radiogroup" aria-label="Who to show">
+      </div>
+      <div className={`inline-flex rounded-lg border bg-gray-50 p-0.5 dark:bg-white/[0.03] ${hairline}`} role="radiogroup" aria-label="Who to show">
         {KINDS.map((k) => (
           <button
             key={k.value}
@@ -42,8 +56,8 @@ export function PersonPicker({ onPick }: { onPick: (p: CheckInPerson) => void })
             role="radio"
             aria-checked={kind === k.value}
             onClick={() => setKind(k.value)}
-            className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-              kind === k.value ? "bg-[#87102C] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-white/[0.06] dark:text-white/65"
+            className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+              kind === k.value ? "bg-white text-gray-900 shadow-sm dark:bg-white/10 dark:text-white" : "text-gray-500 hover:text-gray-800 dark:text-white/50"
             }`}
           >
             {k.label}
@@ -51,39 +65,38 @@ export function PersonPicker({ onPick }: { onPick: (p: CheckInPerson) => void })
         ))}
       </div>
 
-      <div className="max-h-[50vh] min-h-[180px] overflow-y-auto rounded-xl border border-gray-100 dark:border-white/[0.07]">
+      <div className={`max-h-[46vh] min-h-[220px] overflow-y-auto rounded-xl border ${hairline}`}>
         {settled.length < 2 ? (
-          <Hint icon text="Start typing to find anyone in the church: members and first-timers." />
+          <Hint icon title="Find someone" text="Type at least two letters. Members and first-timers both appear." />
         ) : q.isLoading ? (
-          <div className="space-y-2 p-3">
-            {[0, 1, 2].map((i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-gray-100 dark:bg-white/[0.05]" />)}
-          </div>
+          <div className="space-y-1.5 p-2">{[0, 1, 2, 3].map((i) => <div key={i} className={`${skeleton} h-14`} />)}</div>
         ) : q.isError ? (
-          <Hint text="The search failed. Check your connection and try again." />
+          <Hint title="Search failed" text="Check your connection and try again." />
         ) : people.length === 0 ? (
-          <Hint text={`No one matches “${settled}”.`} />
+          <Hint title="No matches" text={`No one matches “${settled}”. Try a phone number or a different spelling.`} />
         ) : (
-          <ul className="divide-y divide-gray-100 dark:divide-white/[0.06]">
-            {people.map((p) => (
-              <li key={`${p.kind}:${p.id}`}>
+          <ul role="listbox" aria-label="People" className="p-1.5">
+            {people.map((p, i) => (
+              <li key={`${p.kind}:${p.id}`} role="option" aria-selected={i === active}>
                 <button
                   type="button"
                   onClick={() => onPick(p)}
-                  className="group flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-[#87102C]/[0.04] dark:hover:bg-white/[0.04]"
+                  onMouseEnter={() => setActive(i)}
+                  className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition ${i === active ? "bg-[#87102C]/[0.06] dark:bg-white/[0.06]" : ""}`}
                 >
-                  <MemberAvatar name={p.name} photoUrl={p.photoUrl} size="md" />
+                  <MoodAvatar name={p.name} photoUrl={p.photoUrl} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-gray-900 dark:text-white">{p.name}</span>
-                      <KindBadge kind={p.kind} label={p.label} />
+                      <span className="truncate text-sm font-medium text-gray-950 dark:text-white">{p.name}</span>
+                      <KindLabel person={p} />
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-gray-500 dark:text-white/45">
-                      {[p.groups.join(", ") || null, p.lastCheckInAt ? `Last check-in ${whenText(p.lastCheckInAt)}` : "No check-ins yet"]
+                    <span className={`${meta} mt-0.5 block truncate`}>
+                      {[p.groups.join(", ") || null, p.checkInCount ? `${p.checkInCount} check-in${p.checkInCount === 1 ? "" : "s"} · last ${whenText(p.lastCheckInAt)}` : "No check-ins yet"]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
                   </span>
-                  <ChevronRight size={16} className="text-gray-300 transition group-hover:translate-x-0.5 group-hover:text-[#87102C]" aria-hidden="true" />
+                  {i === active && <CornerDownLeft size={13} className="shrink-0 text-gray-400" aria-hidden="true" />}
                 </button>
               </li>
             ))}
@@ -94,19 +107,16 @@ export function PersonPicker({ onPick }: { onPick: (p: CheckInPerson) => void })
   );
 }
 
-export function KindBadge({ kind, label }: { kind: SubjectKind; label: string }) {
-  const tone =
-    kind === "VISITOR"
-      ? "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
-      : "bg-[#87102C]/[0.07] text-[#87102C] dark:bg-[#87102C]/25 dark:text-[#FFB3C1]";
-  return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${tone}`}>{label}</span>;
-}
-
-function Hint({ text, icon }: { text: string; icon?: boolean }) {
+function Hint({ title, text, icon }: { title: string; text: string; icon?: boolean }) {
   return (
-    <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 px-6 text-center text-sm text-gray-500 dark:text-white/45">
-      {icon && <UserRound size={22} className="text-gray-300 dark:text-white/25" aria-hidden="true" />}
-      {text}
+    <div className="flex min-h-[220px] flex-col items-center justify-center px-8 text-center">
+      {icon && (
+        <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-400 dark:bg-white/[0.05] dark:text-white/35">
+          <UserRound size={17} aria-hidden="true" />
+        </span>
+      )}
+      <p className="text-sm font-medium text-gray-900 dark:text-white">{title}</p>
+      <p className={`${meta} mt-1 max-w-xs`}>{text}</p>
     </div>
   );
 }
