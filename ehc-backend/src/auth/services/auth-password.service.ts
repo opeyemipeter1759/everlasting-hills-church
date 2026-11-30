@@ -1,4 +1,4 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -69,6 +69,14 @@ export class AuthPasswordService {
       );
     }
 
-    return { success: true, message: 'Password updated successfully' };
+    const { error: signOutError } = await admin.auth.admin.signOut(accessToken, 'global');
+    if (signOutError) {
+      this.logger.error(`Could not revoke sessions after password change for ${userId}: ${signOutError.message}`);
+      throw new ServiceUnavailableException(
+        'Password was changed, but we could not sign out your other sessions. Please sign out everywhere and sign in again.',
+      );
+    }
+
+    return { success: true, message: 'Password updated successfully. All sessions have been signed out.' };
   }
 }

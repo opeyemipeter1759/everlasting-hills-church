@@ -603,6 +603,7 @@ export function useChangePassword() {
     submit: mutation.mutateAsync,
     isLoading: mutation.isPending,
     isError: mutation.isError,
+    error: mutation.error,
   };
 }
 

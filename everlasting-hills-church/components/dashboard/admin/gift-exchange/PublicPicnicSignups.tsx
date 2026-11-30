@@ -94,7 +94,7 @@ export default function PublicPicnicSignups() {
       ) : (
         <ul className="divide-y divide-[#EFE6D6] dark:divide-white/[0.06]">
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5">
+            <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:flex sm:flex-wrap sm:gap-x-4 sm:px-5">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-sm font-semibold text-[#111] dark:text-white">
                   {r.fullName}
@@ -105,7 +105,7 @@ export default function PublicPicnicSignups() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF1E0] px-2.5 py-1 text-xs font-semibold text-[#87102C] dark:bg-[#87102C]/20 dark:text-[#FFB3C1]">
                 <Users size={13} aria-hidden="true" /> {r.attendees === 1 ? "1 person" : `${r.attendees} people`}
               </span>
-              <span className="w-full text-xs text-gray-400 sm:w-auto">{new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
+              <span className="col-span-2 text-xs text-gray-400 sm:col-span-1 sm:w-auto">{new Date(r.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span>
             </li>
           ))}
         </ul>
