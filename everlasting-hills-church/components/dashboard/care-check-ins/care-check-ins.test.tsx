@@ -6,6 +6,7 @@ const me = vi.hoisted(() => ({ data: undefined as { role: string | null; effecti
 vi.mock("@/lib/api", () => ({ useMe: () => ({ data: me.data }) }));
 vi.mock("@/lib/api/care-check-ins", () => ({
   useMyCheckIns: () => ({ data: { pages: [{ items: [] }] }, isLoading: false, isError: false }),
+  useMyCheckInSummary: () => ({ data: { week: 2, month: 9, flagged: 1, people: 7 }, isLoading: false }),
   useLogCheckIn: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false }),
   useCheckInPeople: () => ({ data: [] }),
 }));
@@ -21,7 +22,9 @@ describe("who sees the check-in desk", () => {
   it.each([["UNIT_LEAD"], ["HOD"], ["ADMIN_HEAD"], ["ADMIN"], ["PASTOR"], ["HEAD_USHER"], ["SUPER_ADMIN"]])("%s does", (role) => {
     me.data = { role, effectiveRoles: ["MEMBER", role] };
     render(<CareCheckInCard />);
-    expect(screen.getByRole("region", { name: "Care check-ins" })).toHaveTextContent("Log a check-in");
+    const card = screen.getByRole("region", { name: "Care check-ins" });
+    expect(card).toHaveTextContent("This week2");
+    expect(card).toHaveTextContent("Flagged1");
   });
 
   it.each([[["MEMBER"]], [["VISITOR"]], [[]]])("%j does not", (roles) => {
@@ -43,7 +46,7 @@ const person: CheckInPerson = {
 describe("the check-in form", () => {
   it("asks for a mood and some feedback before saving", () => {
     const onSubmit = vi.fn();
-    render(<CheckInForm person={person} saving={false} onSubmit={onSubmit} />);
+    render(<CheckInForm person={person} saving={false} onSubmit={onSubmit} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Save check-in" }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Choose how they seemed")).toBeInTheDocument();
@@ -52,7 +55,7 @@ describe("the check-in form", () => {
 
   it("flags an urgent check-in for follow-up on its own", () => {
     const onSubmit = vi.fn();
-    render(<CheckInForm person={person} saving={false} onSubmit={onSubmit} />);
+    render(<CheckInForm person={person} saving={false} onSubmit={onSubmit} onCancel={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Needs urgent care/ }));
     fireEvent.click(screen.getByRole("button", { name: "Prayer" }));
     fireEvent.change(screen.getByPlaceholderText(/What did Ada share/), { target: { value: "Hospitalised, needs prayer" } });

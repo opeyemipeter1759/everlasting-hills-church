@@ -5,23 +5,26 @@ import { Flag, Loader2 } from "lucide-react";
 import type { CheckInChannel, CheckInMood, CheckInPerson, CheckInTopic, NewCheckIn } from "@/lib/api/care-check-ins";
 import { CHANNELS, MOODS, nowLocalInput, TOPICS } from "./labels";
 import { Field, Pill } from "./form-bits";
+import { btnGhost, btnPrimary, field, hairline } from "./ui";
 
 interface Props {
   person: CheckInPerson;
   saving: boolean;
   onSubmit: (body: NewCheckIn) => void;
+  onCancel: () => void;
 }
 
 /** Step two: how they were reached, how they seemed, what was said. */
-export function CheckInForm({ person, saving, onSubmit }: Props) {
+export function CheckInForm({ person, saving, onSubmit, onCancel }: Props) {
   const [channel, setChannel] = useState<CheckInChannel>("CALL");
   const [mood, setMood] = useState<CheckInMood | null>(null);
   const [topics, setTopics] = useState<CheckInTopic[]>([]);
   const [note, setNote] = useState("");
-  const [needsFollowUp, setNeedsFollowUp] = useState(false);
+  const [flag, setFlag] = useState(false);
   const [when, setWhen] = useState(nowLocalInput);
   const [tried, setTried] = useState(false);
 
+  const urgent = mood === "URGENT";
   const noteOk = note.trim().length >= 3;
   const toggleTopic = (t: CheckInTopic) => setTopics((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
 
@@ -36,92 +39,90 @@ export function CheckInForm({ person, saving, onSubmit }: Props) {
       mood,
       topics,
       note: note.trim(),
-      needsFollowUp: needsFollowUp || mood === "URGENT",
+      needsFollowUp: flag || urgent,
       contactedAt: when ? new Date(when).toISOString() : undefined,
     });
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5" noValidate>
-      <Field label="How did you reach them?">
-        <div className="grid grid-cols-3 gap-2">
+    <form onSubmit={submit} className="space-y-6" noValidate>
+      <Field label="Reached by">
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
           {CHANNELS.map(({ value, label, icon: Icon }) => (
-            <Pill key={value} active={channel === value} onClick={() => setChannel(value)} className="flex-col py-2.5">
-              <Icon size={16} aria-hidden="true" />
+            <Pill key={value} active={channel === value} onClick={() => setChannel(value)} className="h-[58px] flex-col gap-1">
+              <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
               <span className="text-[11px]">{label}</span>
             </Pill>
           ))}
         </div>
       </Field>
 
-      <Field label="How are they doing?" error={tried && !mood ? "Choose how they seemed" : undefined}>
-        <div className="grid grid-cols-2 gap-2">
-          {MOODS.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              aria-pressed={mood === m.value}
-              onClick={() => setMood(m.value)}
-              className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition ${m.chip} ${
-                mood === m.value ? `ring-2 ring-offset-1 dark:ring-offset-[#1c1c1e] ${m.ring}` : "opacity-70 hover:opacity-100"
-              }`}
-            >
-              <span className="text-lg leading-none" aria-hidden="true">{m.emoji}</span>
-              {m.label}
-            </button>
-          ))}
+      <Field label="Wellbeing" error={tried && !mood ? "Choose how they seemed" : undefined}>
+        <div className="grid grid-cols-1 gap-1.5 xs:grid-cols-2">
+          {MOODS.map((m) => {
+            const on = mood === m.value;
+            return (
+              <button
+                key={m.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setMood(m.value)}
+                className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition ${
+                  on ? "border-transparent bg-white shadow-[0_0_0_2px_#87102C] dark:bg-white/[0.05]" : `bg-white hover:bg-gray-50 dark:bg-white/[0.02] dark:hover:bg-white/[0.05] ${hairline}`
+                }`}
+              >
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${m.dot}`} aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-gray-950 dark:text-white">{m.label}</span>
+                  <span className="block text-[11px] text-gray-500 dark:text-white/45">{m.hint}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </Field>
 
-      <Field label="What did you talk about?" hint="Optional. Pick any that apply.">
+      <Field label="Topics" hint="Optional">
         <div className="flex flex-wrap gap-1.5">
           {TOPICS.map((t) => (
-            <Pill key={t.value} active={topics.includes(t.value)} onClick={() => toggleTopic(t.value)} className="rounded-full px-3 py-1 text-xs">
+            <Pill key={t.value} active={topics.includes(t.value)} onClick={() => toggleTopic(t.value)} className="h-8 rounded-full px-3 text-xs">
               {t.label}
             </Pill>
           ))}
         </div>
       </Field>
 
-      <Field label="Feedback from the conversation" error={tried && !noteOk ? "Write a few words about the conversation" : undefined}>
+      <Field label="Feedback" hint={`${note.length}/4000`} error={tried && !noteOk ? "Write a few words about the conversation" : undefined}>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={4}
           maxLength={4000}
-          placeholder={`What did ${person.name.split(" ")[0]} share? Prayer points, needs, how you can help…`}
-          className="w-full resize-y rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-sm leading-relaxed outline-none transition focus:border-[#87102C] focus:ring-2 focus:ring-[#87102C]/15 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+          placeholder={`What did ${person.name.split(" ")[0]} share? Prayer points, needs, next steps…`}
+          className={`${field} h-auto resize-y py-2.5 leading-relaxed`}
         />
-        <span className="mt-1 block text-right text-[11px] text-gray-400">{note.length}/4000</span>
       </Field>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="When did you speak?">
-          <input
-            type="datetime-local"
-            value={when}
-            max={nowLocalInput()}
-            onChange={(e) => setWhen(e.target.value)}
-            className="h-11 w-full rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-[#87102C] dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:[color-scheme:dark]"
-          />
+        <Field label="Spoke on">
+          <input type="datetime-local" value={when} max={nowLocalInput()} onChange={(e) => setWhen(e.target.value)} className={field} />
         </Field>
-        <label className={`flex cursor-pointer items-start gap-2.5 self-end rounded-xl border px-3 py-2.5 transition ${needsFollowUp || mood === "URGENT" ? "border-[#87102C]/40 bg-[#87102C]/[0.05]" : "border-gray-200 dark:border-white/10"}`}>
-          <input type="checkbox" checked={needsFollowUp || mood === "URGENT"} disabled={mood === "URGENT"} onChange={(e) => setNeedsFollowUp(e.target.checked)} className="mt-0.5 accent-[#87102C]" />
-          <span className="text-xs leading-snug text-gray-700 dark:text-white/75">
-            <span className="flex items-center gap-1 font-semibold text-gray-900 dark:text-white"><Flag size={12} aria-hidden="true" /> Needs a follow-up</span>
-            Flag for the team to get back to them.
+        <label className={`flex cursor-pointer items-center gap-3 self-end rounded-xl border px-3 py-2 transition ${flag || urgent ? "border-[#87102C]/30 bg-[#87102C]/[0.04]" : hairline}`}>
+          <input type="checkbox" checked={flag || urgent} disabled={urgent} onChange={(e) => setFlag(e.target.checked)} className="h-4 w-4 accent-[#87102C]" />
+          <span className="min-w-0 text-xs leading-snug">
+            <span className="flex items-center gap-1 font-medium text-gray-950 dark:text-white"><Flag size={11} aria-hidden="true" /> Needs a follow-up</span>
+            <span className="text-gray-500 dark:text-white/45">{urgent ? "Always flagged when urgent" : "Flag for the team"}</span>
           </span>
         </label>
       </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#87102C] text-sm font-semibold text-white shadow-sm transition hover:bg-[#6E0C24] disabled:opacity-60"
-      >
-        {saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
-        {saving ? "Saving…" : "Save check-in"}
-      </button>
+      <div className={`sticky -bottom-5 z-10 -mx-6 -mb-5 flex items-center justify-end gap-2 rounded-b-2xl border-t bg-gray-50/95 px-6 py-3.5 backdrop-blur dark:bg-[#1c1c1e]/95 ${hairline}`}>
+        <button type="button" onClick={onCancel} className={btnGhost}>Cancel</button>
+        <button type="submit" disabled={saving} className={btnPrimary}>
+          {saving && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
+          {saving ? "Saving…" : "Save check-in"}
+        </button>
+      </div>
     </form>
   );
 }
