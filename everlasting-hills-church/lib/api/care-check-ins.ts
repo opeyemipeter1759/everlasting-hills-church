@@ -72,14 +72,6 @@ export interface CheckInSummary {
   struggling: number;
   people: number;
   leaders: number;
-  byMood: Record<CheckInMood, number>;
-}
-
-export interface MyCheckInSummary {
-  week: number;
-  month: number;
-  flagged: number;
-  people: number;
 }
 
 const ROOT = ["care-check-ins"] as const;
@@ -122,10 +114,6 @@ export const useAllCheckIns = (filters: CheckInFilters) => useFeed("/care-check-
 
 export function useCheckInSummary() {
   return useQuery({ queryKey: [...ROOT, "summary"], queryFn: () => api.get<CheckInSummary>("/care-check-ins/summary") });
-}
-
-export function useMyCheckInSummary() {
-  return useQuery({ queryKey: [...ROOT, "mine", "summary"], queryFn: () => api.get<MyCheckInSummary>("/care-check-ins/mine/summary") });
 }
 
 export function useCheckInAuthors() {
