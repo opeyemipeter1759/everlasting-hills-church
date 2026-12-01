@@ -72,8 +72,6 @@ export default async function HomePage({
         <Suspense fallback={null}>
         <EventSectionFade />
       </Suspense>
-    
-    
       <ScriptureSection content={settings.SCRIPTURE} />
       <Suspense
         fallback={
