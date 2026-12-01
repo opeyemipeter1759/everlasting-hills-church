@@ -15,6 +15,7 @@ import AttendanceSection from "./member-detail/AttendanceSection";
 import FollowUpSection from "./member-detail/FollowUpSection";
 import PastorNotesSection from "./member-detail/PastorNotesSection";
 import EvangelismSection from "./member-detail/EvangelismSection";
+import { PersonCheckIns } from "@/components/dashboard/care-check-ins/PersonCheckIns";
 
 export default function MemberDetailClient({ id }: { id: string }) {
   const { data: m, isLoading, error } = useMemberDetail(id);
@@ -51,6 +52,8 @@ export default function MemberDetailClient({ id }: { id: string }) {
           </Section>
         )}
       </div>
+
+      <PersonCheckIns kind="MEMBER" id={id} />
 
       <Section title="Recent attendance" icon={<CalendarDays size={15} />} wide>
         <AttendanceSection records={m.AttendanceRecord} />

@@ -24,16 +24,16 @@ export default function ChangePasswordPage() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [ready, setReady] = useState(false);
-  const [flow, setFlow] = useState<"recovery" | "first-login" | null>(null);
   const { submit, isLoading, isError } = useChangePassword();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     const establishRecoverySession = async () => {
-      if (await openRecoveryLink()) setFlow("recovery");
-      else if (getFrontendSessionUser()?.loggedIn) setFlow("first-login");
-      else throw new Error("Please use the password-reset link from your email or sign in again.");
+      const isRecovery = await openRecoveryLink();
+      if (!isRecovery && !getFrontendSessionUser()?.loggedIn) {
+        throw new Error("Please use the password-reset link from your email or sign in again.");
+      }
     };
 
     void establishRecoverySession()
@@ -56,10 +56,9 @@ export default function ChangePasswordPage() {
     setServerError(null);
     try {
       await submit(password);
-      if (flow === "recovery") await auth.logout();
+      await auth.logout();
       setSubmitted(true);
-      const next = flow === "first-login" ? "/dashboard" : "/login";
-      setTimeout(() => router.replace(next), 1500);
+      setTimeout(() => router.replace("/login"), 1500);
     } catch (err) {
       const msg = (err as { message?: string }).message;
       setServerError(msg ?? "Could not update password. Please try again.");

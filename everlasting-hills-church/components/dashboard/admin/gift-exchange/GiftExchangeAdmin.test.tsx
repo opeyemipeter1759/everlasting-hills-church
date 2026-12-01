@@ -23,6 +23,7 @@ vi.mock("@/lib/api/gift-exchange", () => ({
   useReinstateGiftEntry: () => ({ mutate: reinstate, isPending: false }),
 }));
 vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/picnic/PicnicCmsImage", () => ({ default: () => null }));
 // Public /picnic sign-ups load from the events API; not what these tests are about.
 vi.mock("./PublicPicnicSignups", () => ({ default: () => null }));
 

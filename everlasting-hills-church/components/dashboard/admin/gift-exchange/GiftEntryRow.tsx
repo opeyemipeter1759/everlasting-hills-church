@@ -17,8 +17,8 @@ export default function GiftEntryRow({ entry }: { entry: GiftEntry }) {
   const rejected = entry.status === "REJECTED";
 
   return (
-    <li className={`px-4 py-4 sm:px-5 ${rejected ? "bg-red-50/40 dark:bg-red-500/[0.04]" : ""}`}>
-      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
+    <li className={`px-3 py-4 sm:px-5 ${rejected ? "bg-red-50/40 dark:bg-red-500/[0.04]" : ""}`}>
+      <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto_auto] sm:items-center">
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
           rejected ? "bg-gray-100 text-gray-400 dark:bg-white/10 dark:text-white/40" : "bg-[#87102C]/10 text-[#87102C] dark:bg-[#87102C]/25 dark:text-[#FFB3C1]"
         }`} aria-hidden="true">
@@ -38,7 +38,7 @@ export default function GiftEntryRow({ entry }: { entry: GiftEntry }) {
           )}
         </div>
         {/* What they signed up for; a rejected entry keeps its choices but is shown as rejected. */}
-        <span className="flex flex-wrap gap-1.5">
+        <span className="col-span-2 flex flex-wrap gap-1.5 sm:col-span-1">
           {rejected ? (
             <span className={`${tag} border-red-200 text-red-700 dark:border-red-500/30 dark:text-red-300`}>Rejected</span>
           ) : (
@@ -50,17 +50,17 @@ export default function GiftEntryRow({ entry }: { entry: GiftEntry }) {
         </span>
         {rejected ? (
           <button type="button" disabled={reinstate.isPending} onClick={() => reinstate.mutate(entry.id, { onSuccess: () => showToast.success(`${entry.name} is back in.`), onError: failed })}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-gray-200 px-3 text-xs font-bold text-gray-700 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-50 dark:border-white/15 dark:text-white/80">
+            className="col-span-2 inline-flex min-h-9 w-fit items-center gap-1.5 rounded-xl border border-gray-200 px-3 text-xs font-bold text-gray-700 hover:border-emerald-300 hover:text-emerald-700 disabled:opacity-50 dark:border-white/15 dark:text-white/80 sm:col-span-1">
             <RotateCcw size={13} aria-hidden="true" /> Reinstate
           </button>
         ) : !rejecting && (
           <button type="button" onClick={() => setRejecting(true)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-red-200 px-3 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10">
+            className="col-span-2 inline-flex min-h-9 w-fit items-center gap-1.5 rounded-xl border border-red-200 px-3 text-xs font-bold text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-300 dark:hover:bg-red-500/10 sm:col-span-1">
             <UserX size={13} aria-hidden="true" /> Reject
           </button>
         )}
       </div>
-      {rejecting && !rejected && <RejectPanel entry={entry} onClose={() => setRejecting(false)} />}
+      {rejecting && !rejected && <div className="sm:col-start-2 sm:col-span-3"><RejectPanel entry={entry} onClose={() => setRejecting(false)} /></div>}
     </li>
   );
 }

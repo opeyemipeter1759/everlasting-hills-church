@@ -60,6 +60,7 @@ import { SchedulingModule } from './scheduling/scheduling.module';
 import { ClassesModule } from './classes/classes.module';
 import { StatusReportsModule } from './status-reports/status-reports.module';
 import { AuditTrailModule } from './audit-trail/audit-trail.module';
+import { CareCheckInsModule } from './care-check-ins/care-check-ins.module';
 import { PremaritalModule } from './premarital/premarital.module';
 import { OnlineAttendanceModule } from './online-attendance/online-attendance.module';
 import { AiModule } from './ai/ai.module';
@@ -192,6 +193,7 @@ import { ProgramsModule } from './programs/programs.module';
     ClassesModule,
     StatusReportsModule,
     AuditTrailModule,
+    CareCheckInsModule,
     PremaritalModule,
     OnlineAttendanceModule,
     AiModule,
