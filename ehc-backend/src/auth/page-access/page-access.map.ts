@@ -45,7 +45,12 @@ export const PAGE_ACCESS: PageAccessEntry[] = [
   { href: '/dashboard/admin/books', role: Role.ADMIN, paths: ['/books', '/book-collections', '/uploads/image'] },
   { href: '/dashboard/admin/calendar', role: Role.ADMIN, paths: ['/events', '/calendar'] },
   { href: '/dashboard/admin/departments', role: Role.ADMIN, paths: ['/departments', '/units', '/members/search'] },
-  { href: '/dashboard/admin/emails', role: Role.ADMIN, paths: ['/emails', '/uploads'] },
+  {
+    href: '/dashboard/admin/emails',
+    role: Role.ADMIN,
+    // The send dialog picks a unit (/units) or hand-picked people (/members/directory).
+    paths: ['/emails', '/uploads', '/units', '/members/directory'],
+  },
   { href: '/dashboard/admin/events', role: Role.ADMIN, paths: ['/events', '/uploads/image'] },
   {
     href: '/dashboard/admin/first-timers',

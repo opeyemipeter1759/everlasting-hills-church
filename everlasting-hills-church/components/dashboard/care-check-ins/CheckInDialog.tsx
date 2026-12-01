@@ -34,7 +34,7 @@ export function CheckInDialog({ open, onClose, person: fixed = null }: Props) {
       open={open}
       onClose={onClose}
       maxWidth="lg"
-      title={person ? "Log a check-in" : "Who did you check in on?"}
+      title={person ? "Log activity" : "Who did you check in on?"}
       description={person ? "It goes on their Follow Up thread under your name." : "Members and first-timers, anyone in the church."}
     >
       {person ? (

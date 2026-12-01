@@ -21,7 +21,7 @@ describe("who sees the check-in desk", () => {
   it.each([["UNIT_LEAD"], ["HOD"], ["ADMIN_HEAD"], ["ADMIN"], ["PASTOR"], ["HEAD_USHER"], ["SUPER_ADMIN"]])("%s does", (role) => {
     me.data = { role, effectiveRoles: ["MEMBER", role] };
     render(<CareCheckInCard />);
-    expect(screen.getByRole("region", { name: "Care check-ins" })).toHaveTextContent("Log a check-in");
+    expect(screen.getByRole("link", { name: /Log activities/ })).toHaveAttribute("href", "/dashboard/follow-up/overview");
   });
 
   it.each([[["MEMBER"]], [["VISITOR"]], [[]]])("%j does not", (roles) => {
@@ -41,24 +41,22 @@ const person: CheckInPerson = {
 };
 
 describe("the check-in form", () => {
-  it("asks for a mood and some feedback before saving", () => {
+  it("asks for some feedback before saving", () => {
     const onSubmit = vi.fn();
     render(<CheckInForm person={person} saving={false} onSubmit={onSubmit} />);
-    fireEvent.click(screen.getByRole("button", { name: "Save check-in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByText("Choose how they seemed")).toBeInTheDocument();
     expect(screen.getByText("Write a few words about the conversation")).toBeInTheDocument();
   });
 
-  it("flags an urgent check-in for follow-up on its own", () => {
+  it("saves how they were reached and the feedback", () => {
     const onSubmit = vi.fn();
     render(<CheckInForm person={person} saving={false} onSubmit={onSubmit} />);
-    fireEvent.click(screen.getByRole("button", { name: /Needs urgent care/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Prayer" }));
-    fireEvent.change(screen.getByPlaceholderText(/What did Ada share/), { target: { value: "Hospitalised, needs prayer" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save check-in" }));
+    fireEvent.click(screen.getByRole("button", { name: /WhatsApp/ }));
+    fireEvent.change(screen.getByPlaceholderText(/What did Ada share/), { target: { value: "Settling in, wants to join choir" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ subjectKind: "VISITOR", subjectId: "v1", channel: "CALL", mood: "URGENT", topics: ["PRAYER"], needsFollowUp: true }),
+      expect.objectContaining({ subjectKind: "VISITOR", subjectId: "v1", channel: "WHATSAPP", note: "Settling in, wants to join choir" }),
     );
   });
 });

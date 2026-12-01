@@ -4,11 +4,11 @@ import { ArrayNotEmpty, IsArray, IsEnum, IsIn, IsString, ValidateIf } from 'clas
 
 /** WORKERS = everyone serving somewhere: any unit member plus every leader
  * (unit leads, department heads/HODs, head ushers, admin/pastoral grants). */
-export type AudienceMode = 'ALL' | 'WORKERS' | 'UNIT' | 'ROLE' | 'SPECIFIC';
+export type AudienceMode = 'ALL' | 'WORKERS' | 'UNIT' | 'ROLE' | 'SPECIFIC' | 'FIRST_TIMERS';
 
 export class AudienceFilterDto {
-  @ApiProperty({ enum: ['ALL', 'WORKERS', 'UNIT', 'ROLE', 'SPECIFIC'] })
-  @IsIn(['ALL', 'WORKERS', 'UNIT', 'ROLE', 'SPECIFIC'])
+  @ApiProperty({ enum: ['ALL', 'WORKERS', 'UNIT', 'ROLE', 'SPECIFIC', 'FIRST_TIMERS'] })
+  @IsIn(['ALL', 'WORKERS', 'UNIT', 'ROLE', 'SPECIFIC', 'FIRST_TIMERS'])
   mode!: AudienceMode;
 
   @ApiPropertyOptional({ description: 'Required when mode is UNIT' })

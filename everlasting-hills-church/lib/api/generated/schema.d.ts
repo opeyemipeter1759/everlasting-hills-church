@@ -10790,7 +10790,7 @@ export interface components {
             /** @description Member ids — required when mode is SPECIFIC */
             memberIds?: string[];
             /** @enum {string} */
-            mode: "ALL" | "WORKERS" | "UNIT" | "ROLE" | "SPECIFIC";
+            mode: "ALL" | "WORKERS" | "UNIT" | "ROLE" | "SPECIFIC" | "FIRST_TIMERS";
             /**
              * @description Required when mode is ROLE
              * @enum {string}

@@ -75,6 +75,7 @@ export class EmailsRecipientsService {
   }
 
   async resolve(filter: AudienceFilterDto): Promise<RecipientRow[]> {
+    if (filter.mode === 'FIRST_TIMERS') return this.firstTimers();
     const rows = await this.prisma.member.findMany({
       where: this.buildWhere(filter),
       select: { id: true, email: true, firstName: true, lastName: true },
@@ -83,6 +84,36 @@ export class EmailsRecipientsService {
     return rows
       .filter((r): r is typeof r & { email: string } => Boolean(r.email))
       .map((r) => ({ id: r.id, email: r.email, firstName: r.firstName, name: `${r.firstName} ${r.lastName}`.trim() }));
+  }
+
+  /**
+   * First-timers not yet integrated: visitors with an email who were never
+   * converted to a Member and aren't archived. Anyone whose email already
+   * belongs to a Member is left out, so nobody gets the email twice. One email
+   * per address, since a return visitor can have more than one form.
+   */
+  private async firstTimers(): Promise<RecipientRow[]> {
+    const [visitors, members] = await Promise.all([
+      this.prisma.visitor.findMany({
+        where: { tenantId: this.tenantId, convertedAt: null, archivedAt: null, email: { not: null } },
+        select: { id: true, email: true, firstName: true, lastName: true },
+        orderBy: { submittedAt: 'desc' },
+      }),
+      this.prisma.member.findMany({
+        where: { tenantId: this.tenantId, email: { not: null } },
+        select: { email: true },
+      }),
+    ]);
+    const seen = new Set(members.map((m) => (m.email ?? '').trim().toLowerCase()));
+    const rows: RecipientRow[] = [];
+    for (const v of visitors) {
+      const email = (v.email ?? '').trim();
+      const key = email.toLowerCase();
+      if (!email || seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ id: v.id, email, firstName: v.firstName, name: `${v.firstName} ${v.lastName}`.trim() });
+    }
+    return rows;
   }
 
   /** Human-readable snapshot for EmailSend.audienceLabel and the frontend preview. */
@@ -101,6 +132,8 @@ export class EmailsRecipientsService {
       }
       case 'WORKERS':
         return 'All workers';
+      case 'FIRST_TIMERS':
+        return 'First-timers (not yet members)';
       case 'ALL':
       default:
         return 'All members';

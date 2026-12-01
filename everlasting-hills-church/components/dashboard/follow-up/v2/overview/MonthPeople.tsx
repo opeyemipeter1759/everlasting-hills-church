@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { Pagination } from "@/components/ui/navigation/Pagination";
 import { usePipeline, type PipelineStatus } from "@/lib/api/pipeline";
+import { LogActivityButton } from "@/components/dashboard/care-check-ins/LogActivityButton";
 import { PeopleTable } from "../PeopleTable";
 import { CameAgainButton } from "../visits/CameAgainButton";
 import { RowAnswers } from "./RowAnswers";
@@ -59,7 +60,12 @@ export function MonthPeople({
         loading={query.isLoading}
         profileHref={(row) => `/dashboard/follow-up/person/${row.visitorId}`}
         renderExpanded={(row) => <RowAnswers visitorId={row.visitorId} />}
-        renderActions={(row) => <CameAgainButton visitorId={row.visitorId} firstName={row.firstName} firstVisitDate={row.firstVisitDate} />}
+        renderActions={(row) => (
+          <>
+            <LogActivityButton visitorId={row.visitorId} name={`${row.firstName} ${row.lastName ?? ""}`.trim()} phone={row.phone} />
+            <CameAgainButton visitorId={row.visitorId} firstName={row.firstName} firstVisitDate={row.firstVisitDate} />
+          </>
+        )}
         empty={search ? "Nobody this month matches that search." : "Nobody here yet."}
       />
       {total > 0 && (
