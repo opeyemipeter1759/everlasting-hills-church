@@ -7,7 +7,7 @@ import type { Env } from '../config/env.validation';
 import { currentSubject } from '../follow-up/services/follow-up-subject.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { CareCheckInsPeopleService, type CheckInPerson } from './care-check-ins-people.service';
-import { MOODS, type CreateCheckIn, type FeedQuery, type SubjectKind } from './care-check-ins.schema';
+import type { CreateCheckIn, FeedQuery, SubjectKind } from './care-check-ins.schema';
 import { dayStart, fullName, isLeader, threadBody } from './care-check-ins.util';
 
 /** A check-in as the dashboard shows it: who it was about and who logged it. */
@@ -174,30 +174,14 @@ export class CareCheckInsService {
   async summary() {
     const since = new Date(Date.now() - 30 * 86_400_000);
     const where = { tenantId: this.tenantId, contactedAt: { gte: since } };
-    const [total, needsFollowUp, people, leaders, moods] = await Promise.all([
+    const [total, needsFollowUp, struggling, people, leaders] = await Promise.all([
       this.prisma.careCheckIn.count({ where }),
       this.prisma.careCheckIn.count({ where: { ...where, needsFollowUp: true } }),
+      this.prisma.careCheckIn.count({ where: { ...where, mood: { in: ['STRUGGLING', 'URGENT'] } } }),
       this.prisma.careCheckIn.groupBy({ by: ['subjectKind', 'subjectId'], where }),
       this.prisma.careCheckIn.groupBy({ by: ['authorId'], where }),
-      this.prisma.careCheckIn.groupBy({ by: ['mood'], where, _count: { _all: true } }),
     ]);
-    const byMood = Object.fromEntries(MOODS.map((m) => [m, moods.find((r) => r.mood === m)?._count._all ?? 0])) as Record<string, number>;
-    const struggling = byMood.STRUGGLING + byMood.URGENT;
-    return { days: 30, total, needsFollowUp, struggling, people: people.length, leaders: leaders.length, byMood };
-  }
-
-  /** The caller's own figures, for the card on their dashboard. */
-  async mineSummary(actor: AuthUser) {
-    const authorId = actor.profileId ?? '__none__';
-    const base = { tenantId: this.tenantId, authorId };
-    const now = Date.now();
-    const [week, month, flagged, people] = await Promise.all([
-      this.prisma.careCheckIn.count({ where: { ...base, contactedAt: { gte: new Date(now - 7 * 86_400_000) } } }),
-      this.prisma.careCheckIn.count({ where: { ...base, contactedAt: { gte: new Date(now - 30 * 86_400_000) } } }),
-      this.prisma.careCheckIn.count({ where: { ...base, needsFollowUp: true, contactedAt: { gte: new Date(now - 30 * 86_400_000) } } }),
-      this.prisma.careCheckIn.groupBy({ by: ['subjectKind', 'subjectId'], where: base }),
-    ]);
-    return { week, month, flagged, people: people.length };
+    return { days: 30, total, needsFollowUp, struggling, people: people.length, leaders: leaders.length };
   }
 
   private async authorsById(profileIds: string[]) {

@@ -47,12 +47,6 @@ export class CareCheckInsController {
     return this.checkIns.create(actor, parseSchema(createCheckInSchema, body));
   }
 
-  @Get('mine/summary')
-  @ApiOperation({ summary: 'The caller’s own check-in figures: this week, this month, flagged, people (leaders)' })
-  mineSummary(@CurrentUser() actor: AuthUser) {
-    return this.checkIns.mineSummary(actor);
-  }
-
   @Get('mine')
   @ApiOperation({ summary: 'The check-ins the caller logged, newest first (leaders)' })
   mine(@CurrentUser() actor: AuthUser, @Query() raw: Record<string, string>) {
