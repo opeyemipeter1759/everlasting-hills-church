@@ -284,7 +284,8 @@
               "WORKERS",
               "UNIT",
               "ROLE",
-              "SPECIFIC"
+              "SPECIFIC",
+              "FIRST_TIMERS"
             ],
             "type": "string"
           },

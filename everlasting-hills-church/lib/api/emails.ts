@@ -23,8 +23,8 @@ export interface TemplateFormValues {
   greeting?: string | null;
 }
 
-/** WORKERS = anyone in a unit plus every leader. */
-export type AudienceMode = "ALL" | "WORKERS" | "UNIT" | "ROLE" | "SPECIFIC";
+/** WORKERS = anyone in a unit plus every leader; FIRST_TIMERS = first-timers not yet members. */
+export type AudienceMode = "ALL" | "WORKERS" | "UNIT" | "ROLE" | "SPECIFIC" | "FIRST_TIMERS";
 
 export interface AudienceFilter {
   mode: AudienceMode;
