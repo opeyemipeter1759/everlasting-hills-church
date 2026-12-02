@@ -12,20 +12,13 @@ import { SkeletonBlock } from "@/components/ui/display/SkeletonBlock";
 import GreetingPicker from "./GreetingPicker";
 import { EMPTY_AUDIENCE, MAX_EMAIL_ATTACHMENTS, uploadEmailFile } from "@/lib/api/emails";
 import type { AudienceFilter, AudienceMode, EmailAttachment, EmailTemplate, RecipientPreview } from "@/lib/api/emails";
+import { MODES } from "./audience-modes";
 import { showToast } from "@/components/ui/toast/toast";
 
 const ReportEditor = dynamic(() => import("@/components/dashboard/reports/ReportEditor"), {
   ssr: false,
   loading: () => <SkeletonBlock className="h-[180px] w-full rounded-xl" />,
 });
-
-const MODES: { value: AudienceMode; label: string }[] = [
-  { value: "ALL", label: "All members" },
-  { value: "WORKERS", label: "All workers" },
-  { value: "UNIT", label: "A unit" },
-  { value: "ROLE", label: "A role" },
-  { value: "SPECIFIC", label: "Specific people" },
-];
 
 export default function SendEmailModal({
   open,

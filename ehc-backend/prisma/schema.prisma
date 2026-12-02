@@ -3028,7 +3028,7 @@ model EmailSend {
   templateId    String?
   subject       String
   body          String
-  audienceMode  String // ALL | WORKERS | UNIT | ROLE | SPECIFIC
+  audienceMode  String // ALL | WORKERS | UNIT | ROLE | SPECIFIC | FIRST_TIMERS
   audienceLabel String // human-readable snapshot, e.g. "Unit: Media Team"
   recipients    Int      @default(0)
   /// Files sent along with this email — [{ name, url }] pointing at R2. Kept

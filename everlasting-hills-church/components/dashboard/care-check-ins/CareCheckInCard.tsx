@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { HeartHandshake, Plus } from "lucide-react";
 import { useMyCheckIns } from "@/lib/api/care-check-ins";
 import { card } from "@/components/dashboard/member/member-home/tokens";
-import { CheckInDialog } from "./CheckInDialog";
 import { CheckInItem } from "./CheckInItem";
 import { useIsLeader } from "./useIsLeader";
 
@@ -20,7 +19,6 @@ export function CareCheckInCard() {
 }
 
 function Desk() {
-  const [open, setOpen] = useState(false);
   const q = useMyCheckIns(3);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -41,13 +39,12 @@ function Desk() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
+        <Link
+          href="/dashboard/follow-up/overview"
           className="relative mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-white text-sm font-bold text-[#87102C] shadow-lg shadow-black/10 transition hover:bg-[#FFE8ED]"
         >
-          <Plus size={15} aria-hidden="true" /> Log a check-in
-        </button>
+          <Plus size={15} aria-hidden="true" /> Log activities
+        </Link>
       </div>
 
       <div className="space-y-2.5 p-4">
@@ -77,7 +74,6 @@ function Desk() {
         )}
       </div>
 
-      <CheckInDialog open={open} onClose={() => setOpen(false)} />
     </section>
   );
 }
