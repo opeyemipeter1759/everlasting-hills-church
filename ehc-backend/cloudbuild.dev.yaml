@@ -8,7 +8,7 @@
 # --set-env-vars here, which would wipe them.
 #
 # It shares the live database, so content published from the develop site is
-# live too. Migrations still run only through the migrate workflow.
+# live tpushoo. Migrations still run only through the migrate workflow.
 steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: ['build', '-t', '${_IMAGE}', '.']
