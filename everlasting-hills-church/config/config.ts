@@ -1,7 +1,7 @@
 // ── CHURCH CONFIG — update these ──
 export const CHURCH = {
   name: "Everlasting Hills Church",
-  address: "No 14, Obey street, beside BOVAS filling station, Kongi, Bodija Ibadan.",
+  address: "14, Obe street, beside BOVAS filling station, Kongi, Bodija Ibadan.",
   lat: 7.3775,
   lng: 3.9470,
   youtubeUrl: "https://youtube.com/@everlastinghillschurch?si=3ftJeVz2a6F7Hu3g",
