@@ -72,8 +72,6 @@ export default async function HomePage({
         <Suspense fallback={null}>
         <EventSectionFade />
       </Suspense>
-    
-    
       <ScriptureSection content={settings.SCRIPTURE} />
       <Suspense
         fallback={
@@ -85,7 +83,7 @@ export default async function HomePage({
       <ServiceSection content={settings.SERVICE} />
       <AttendanceSection />
       <PledgeProjectSection />
-      <BirthdayTeaserSection />
+      {/* <BirthdayTeaserSection /> */}
       <TestimonialsSection content={settings.TESTIMONIALS} />
       <Carousel content={settings.CAROUSEL} />
       <CommunitySection content={settings.COMMUNITY} />
