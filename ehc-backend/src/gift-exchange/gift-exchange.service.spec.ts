@@ -22,7 +22,8 @@ function build(entry: { status: string; rejectionReason?: string | null } | null
       findMany: jest.fn().mockResolvedValue([]),
     },
   };
-  return { svc: new GiftExchangeService(prisma as never, config() as never), admin: new GiftExchangeAdminService(prisma as never, config() as never), prisma };
+  const draws = { forMember: jest.fn().mockResolvedValue({ pairing: null, buyingFor: null }) };
+  return { svc: new GiftExchangeService(prisma as never, config() as never, draws as never), admin: new GiftExchangeAdminService(prisma as never, config() as never), prisma };
 }
 
 const both = { giftExchange: true, picnic: true };
@@ -32,13 +33,13 @@ describe('a member showing interest', () => {
   it('says when it is even before they are in', async () => {
     const res = await build(null, 7).svc.me(member());
     expect(res).toMatchObject({ registered: false, status: null, totalInterested: 7 });
-    expect(res.targetDate).toMatch(/^\d{4}-12-0\dT00:00:00\.000\+01:00$/);
+    expect(res.targetDate).toMatch(/^\d{4}-12-0\dT09:00:00\.000\+01:00$/);
     expect(typeof res.serverTime).toBe('string');
   });
 
   it('gives the countdown target once they are in', async () => {
     const res = await build({ status: 'INTERESTED' }).svc.me(member());
-    expect(res.targetDate).toMatch(/^\d{4}-12-0\dT00:00:00\.000\+01:00$/);
+    expect(res.targetDate).toMatch(/^\d{4}-12-0\dT09:00:00\.000\+01:00$/);
   });
 
   it('counts only INTERESTED entries', async () => {

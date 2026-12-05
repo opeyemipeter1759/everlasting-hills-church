@@ -6,6 +6,7 @@ import type { Env } from '../config/env.validation';
 import type { AuthUser } from '../auth/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { giftExchangeTarget, toLagosIso } from './gift-exchange-target';
+import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 import type { GiftExchangeChoiceDto } from './dto/gift-exchange.dto';
 
 const REJECTED_MESSAGE =
@@ -25,6 +26,7 @@ export class GiftExchangeService {
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService<Env, true>,
+    private readonly draws: GiftExchangeDrawService,
   ) {
     this.tenantId = config.get('DEFAULT_TENANT_ID', { infer: true });
     this.targetOverride = config.get('GIFT_EXCHANGE_TARGET_DATE', { infer: true }) || undefined;
@@ -38,6 +40,9 @@ export class GiftExchangeService {
         : null,
       this.prisma.giftExchangeEntry.count({ where: { tenantId: this.tenantId, status: GiftEntryStatus.INTERESTED } }),
     ]);
+    // Pairing only concerns members in the gift exchange (the picnic includes it).
+    const inExchange = !!actor.memberId && entry?.status === GiftEntryStatus.INTERESTED && entry.giftExchange;
+    const match = inExchange ? await this.draws.forMember(actor.memberId!, now) : { pairing: null, buyingFor: null };
     return {
       registered: !!entry,
       status: entry?.status ?? null,
@@ -48,6 +53,10 @@ export class GiftExchangeService {
       // Always sent so the card can say when it is; the countdown itself only shows once in.
       targetDate: toLagosIso(giftExchangeTarget(now, this.targetOverride)),
       serverTime: now.toISOString(),
+      /** null before the countdown ends; PENDING while admins review the pairs; APPROVED once they can be seen. */
+      pairing: match.pairing,
+      /** Who this member buys for, once the pairs are approved. */
+      buyingFor: match.buyingFor,
     };
   }
 

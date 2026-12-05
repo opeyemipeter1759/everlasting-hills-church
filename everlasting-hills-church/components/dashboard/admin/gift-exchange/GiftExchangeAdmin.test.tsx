@@ -26,6 +26,8 @@ vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), e
 vi.mock("@/components/picnic/PicnicCmsImage", () => ({ default: () => null }));
 // Public /picnic sign-ups load from the events API; not what these tests are about.
 vi.mock("./PublicPicnicSignups", () => ({ default: () => null }));
+// Pairing has its own tests (GiftPairingPanel.test.tsx).
+vi.mock("./GiftPairingPanel", () => ({ default: () => null }));
 
 afterEach(() => {
   cleanup();

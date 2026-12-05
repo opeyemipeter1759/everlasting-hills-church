@@ -34,7 +34,7 @@ export function remaining(ms: number) {
  * clock: `clockOffsetMs` (server time minus this device's time, measured when
  * the API answered) corrects a phone set to the wrong time. Stops at zero.
  */
-export function GiftCountdown({ targetDate, clockOffsetMs }: { targetDate: string; clockOffsetMs: number }) {
+export function GiftCountdown({ targetDate, clockOffsetMs, onDone }: { targetDate: string; clockOffsetMs: number; onDone?: () => void }) {
   const target = Date.parse(targetDate);
   const [now, setNow] = useState(() => Date.now() + clockOffsetMs);
   const done = now >= target;
@@ -46,9 +46,14 @@ export function GiftCountdown({ targetDate, clockOffsetMs }: { targetDate: strin
     const id = setInterval(() => {
       const t = Date.now() + clockOffsetMs;
       setNow(t);
-      if (t >= target) clearInterval(id);
+      if (t >= target) {
+        clearInterval(id);
+        onDone?.();
+      }
     }, SECOND);
     return () => clearInterval(id);
+    // onDone is a "the moment it ends" callback; a new function each render must not restart the clock.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, clockOffsetMs]);
 
   if (done) {

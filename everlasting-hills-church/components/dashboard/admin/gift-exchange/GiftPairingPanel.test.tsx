@@ -1,0 +1,93 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import GiftPairingPanel from "./GiftPairingPanel";
+import type { GiftDraw, GiftDrawResponse } from "@/lib/api/gift-exchange-draw";
+
+let response: GiftDrawResponse;
+const redo = vi.fn();
+const setReceiver = vi.fn();
+const approve = vi.fn();
+const reopen = vi.fn();
+vi.mock("@/lib/api/gift-exchange-draw", () => ({
+  useGiftDraw: () => ({ data: response, isLoading: false, isError: false, refetch: vi.fn() }),
+  useRedoGiftDraw: () => ({ mutate: redo, isPending: false }),
+  useSetGiftReceiver: () => ({ mutate: setReceiver, isPending: false }),
+  useApproveGiftDraw: () => ({ mutate: approve, isPending: false }),
+  useReopenGiftDraw: () => ({ mutate: reopen, isPending: false }),
+}));
+vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
+
+const OPENS = "2026-12-06T09:00:00.000+01:00";
+const draw = (over: Partial<GiftDraw> = {}): GiftDraw => ({
+  id: "d1", status: "DRAFT", targetDate: OPENS, createdAt: "2026-12-06T08:00:00Z", approvedAt: null,
+  groups: [
+    { group: "GIFT_ONLY", pairs: [
+      { giverId: "a", giverName: "Ada", receiverId: "b", receiverName: "Bola" },
+      { giverId: "b", giverName: "Bola", receiverId: "c", receiverName: "Chidi" },
+      { giverId: "c", giverName: "Chidi", receiverId: "a", receiverName: "Ada" },
+    ] },
+    { group: "PICNIC", pairs: [
+      { giverId: "x", giverName: "Xena", receiverId: "y", receiverName: "Yemi" },
+      { giverId: "y", giverName: "Yemi", receiverId: "x", receiverName: "Xena" },
+    ] },
+  ],
+  notInDraw: [], noLongerIn: [], ...over,
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("gift partners (admin)", () => {
+  it("says when pairing happens before the countdown ends", () => {
+    response = { opensAt: OPENS, draw: null };
+    render(<GiftPairingPanel />);
+    expect(screen.getByText(/paired automatically when the countdown ends/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
+  });
+
+  it("shows both groups separately, waiting for approval", () => {
+    response = { opensAt: OPENS, draw: draw() };
+    render(<GiftPairingPanel />);
+    expect(screen.getByText("Waiting for your approval")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Gift exchange only/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Gift exchange \+ picnic/ })).toBeInTheDocument();
+    // A picnic member can only be given someone from the picnic group, and never themselves.
+    const xena = screen.getByLabelText("Who Xena buys for");
+    expect(Array.from(xena.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["Yemi"]);
+  });
+
+  it("changes a partner, reshuffles a group, and approves after confirming", () => {
+    response = { opensAt: OPENS, draw: draw() };
+    render(<GiftPairingPanel />);
+    fireEvent.change(screen.getByLabelText("Who Ada buys for"), { target: { value: "c" } });
+    expect(setReceiver.mock.calls[0][0]).toEqual({ giverId: "a", receiverId: "c" });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Reshuffle" })[1]);
+    expect(redo.mock.calls[0][0]).toBe("PICNIC");
+
+    fireEvent.click(screen.getByRole("button", { name: /Approve pairs/ }));
+    expect(approve).not.toHaveBeenCalled();
+    expect(screen.getByText(/Approve 5 pairs\?/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Yes, approve/ }));
+    expect(approve).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns about people who joined or left after the draw", () => {
+    response = { opensAt: OPENS, draw: draw({ notInDraw: [{ memberId: "n", name: "Nneka", group: "GIFT_ONLY" }], noLongerIn: [{ memberId: "c", name: "Chidi" }] }) };
+    render(<GiftPairingPanel />);
+    expect(screen.getByText(/Nneka/)).toBeInTheDocument();
+    expect(screen.getByText(/No longer taking part/)).toBeInTheDocument();
+  });
+
+  it("locks the pairs once approved, with a way to reopen", () => {
+    response = { opensAt: OPENS, draw: draw({ status: "APPROVED", approvedAt: "2026-12-06T09:30:00Z" }) };
+    render(<GiftPairingPanel />);
+    expect(screen.getByText(/Approved: members can see their partner/)).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reshuffle" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Reopen/ }));
+    expect(reopen).toHaveBeenCalledTimes(1);
+  });
+});
