@@ -84,9 +84,9 @@ export function isPicnicContent(c: unknown): c is PicnicContent {
   return Boolean(v && v.headline && v.intro && Array.isArray(v.afternoon) && Array.isArray(v.bring) && v.verseText);
 }
 
-/** The picnic day (midnight, Lagos) from the CMS date, or null while it is to be announced. */
+/** The picnic day (09:00, Lagos) from the CMS date, or null while it is to be announced. The countdown runs to this moment. */
 export function picnicDay(date?: string | null): Date | null {
-  return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00+01:00`) : null;
+  return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T09:00:00+01:00`) : null;
 }
 
 export const TBA_DATE = "Date to be announced";
