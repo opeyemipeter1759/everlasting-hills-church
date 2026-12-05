@@ -19,7 +19,6 @@ import { EvangelismTallyCard } from "./EvangelismTallyCard";
 import { PrayerWatchCard } from "./PrayerWatchCard";
 import { OneOnOneCard } from "./OneOnOneCard";
 import { GiftExchangeCard } from "./GiftExchangeCard";
-import { CareCheckInCard } from "@/components/dashboard/care-check-ins/CareCheckInCard";
 import { SpouseRequestsInbox } from "@/components/dashboard/settings/SpouseLink";
 import LatestSermonSummary from "@/components/sermon-digest/LatestSermonSummary";
 import { DashboardColumns, MainColumn, SideColumn, Tile } from "@/components/ui/layout/DashboardColumns";
@@ -97,8 +96,6 @@ export default function MemberHome(props: MemberHomePropsOptional) {
         </MainColumn>
 
         <SideColumn>
-          {/* Leaders only: renders nothing for members and visitors. */}
-          <Tile order={2}><CareCheckInCard /></Tile>
           <Tile order={3}>
             <CheckInPanel todayService={todayService} hasCheckedInToday={hasCheckedInToday} nextService={nextService} />
           </Tile>
