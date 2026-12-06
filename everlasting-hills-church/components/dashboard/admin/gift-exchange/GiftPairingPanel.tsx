@@ -6,11 +6,12 @@ import { showToast } from "@/components/ui/toast/toast";
 import { useApproveGiftDraw, useGiftDraw, useRedoGiftDraw, useReopenGiftDraw, type GiftDraw } from "@/lib/api/gift-exchange-draw";
 import { GiftDrawChanges, StatusBadge } from "./GiftDrawNotices";
 import GiftPairGroupCard from "./GiftPairGroupCard";
+import GiftDrawCountdownControls from "./GiftDrawCountdownControls";
 import { GROUP_LABEL, btnOutline, btnSolid, failed, when } from "./gift-pairing-ui";
 
 /**
- * Gift partners. When the countdown ends the pairs are made automatically (one circle per group);
- * admins reshuffle or change who buys for whom, then approve so members can see their partner.
+ * Gift partners. Admins control the countdown, shuffle one circle per group,
+ * adjust who buys for whom, then approve so members can see their partner.
  */
 export default function GiftPairingPanel() {
   const { data, isLoading, isError, refetch } = useGiftDraw();
@@ -29,10 +30,10 @@ export default function GiftPairingPanel() {
           The pairs could not load. <button type="button" onClick={() => refetch()} className="font-semibold underline">Try again</button>
         </div>
       ) : !data.draw ? (
-        <p className="px-5 py-8 text-sm text-gray-600 dark:text-white/65">
-          Members are paired automatically when the countdown ends, on <strong>{when(data.opensAt)}</strong>. You&apos;ll review the pairs
-          here, and members only see who they&apos;re buying for once you approve.
-        </p>
+        <div className="px-5 py-8 text-sm text-gray-600 dark:text-white/65">
+          <p>Pair members when you&apos;re ready. The system shuffles the registered members; you can adjust pairs before approval. Members only see their match once you approve.</p>
+          <GiftDrawCountdownControls opensAt={data.opensAt} />
+        </div>
       ) : (
         <DrawBody draw={data.draw} />
       )}

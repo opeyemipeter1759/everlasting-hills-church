@@ -26,6 +26,7 @@ function build(entry: { status: string; rejectionReason?: string | null } | null
     forMember: jest.fn().mockResolvedValue({ pairing: null, buyingFor: null }),
     registrationOpen: jest.fn().mockResolvedValue(true),
     syncMember: jest.fn().mockResolvedValue(undefined),
+    targetDate: jest.fn().mockResolvedValue(new Date('2026-12-06T08:00:00Z')),
   };
   return {
     svc: new GiftExchangeService(prisma as never, config() as never, draws as never),

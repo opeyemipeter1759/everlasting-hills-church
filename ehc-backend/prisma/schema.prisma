@@ -1948,6 +1948,7 @@ model Tenant {
   MarriageMinistryAssignment     MarriageMinistryAssignment[]
   CounsellingNotificationLog     CounsellingNotificationLog[]
   CounsellingSettings            CounsellingSettings?
+  GiftExchangeControl            GiftExchangeControl?
   CounsellingDocumentTemplate    CounsellingDocumentTemplate[]
   CounsellingParticipant         CounsellingParticipant[]
   CounsellingDocumentRequirement CounsellingDocumentRequirement[]
@@ -5063,7 +5064,7 @@ model GiftExchangeEntry {
 }
 
 enum GiftDrawStatus {
-  /// Made automatically when the countdown ends; admins can reshuffle and change pairs.
+  /// Shuffled by an admin; admins can reshuffle and change pairs.
   DRAFT
   /// Admin approved: members see who they are buying for; pairs are locked.
   APPROVED
@@ -5092,6 +5093,17 @@ model GiftExchangeDraw {
   Pairs        GiftExchangePair[]
 
   @@unique([tenantId, targetDate])
+}
+
+/// One configurable countdown per tenant; the admin starts it, adjusts it, or
+/// stops it by shuffling the participants immediately.
+model GiftExchangeControl {
+  id         String   @id
+  tenantId   String   @unique
+  targetDate DateTime @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  updatedBy  String?
+  Tenant     Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
 
 /// The giver buys a gift for the receiver. Each member gives once and receives once within a draw.

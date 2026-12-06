@@ -6,7 +6,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/types/auth-user';
 import { GiftExchangeAdminService } from './gift-exchange-admin.service';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
-import { ListGiftEntriesQueryDto, RedoGiftDrawDto, RejectGiftEntryDto, SetGiftReceiverDto } from './dto/gift-exchange-admin.dto';
+import { ListGiftEntriesQueryDto, RedoGiftDrawDto, RejectGiftEntryDto, SetGiftDrawTargetDto, SetGiftReceiverDto } from './dto/gift-exchange-admin.dto';
 
 /** Admins (Admin, Admin Head, Pastor, Super Admin): who showed interest, and rejecting or reinstating an entry. */
 @ApiTags('gift-exchange')
@@ -21,9 +21,29 @@ export class GiftExchangeAdminController {
 
   @Get('draw')
   @Header('Cache-Control', 'no-store')
-  @ApiOperation({ summary: 'The gift exchange pairs (made automatically when the countdown ends), or when pairing opens' })
+  @ApiOperation({ summary: 'The current gift exchange pairs, or the countdown target if pairing has not started' })
   draw() {
     return this.draws.adminView();
+  }
+
+  @Post('draw/start')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Start a three-hour gift exchange countdown' })
+  startCountdown(@CurrentUser() actor: AuthUser) {
+    return this.draws.startCountdown(actor);
+  }
+
+  @Patch('draw/target')
+  @ApiOperation({ summary: 'Adjust the gift exchange countdown deadline' })
+  setTarget(@CurrentUser() actor: AuthUser, @Body() body: SetGiftDrawTargetDto) {
+    return this.draws.setTarget(actor, new Date(body.targetDate));
+  }
+
+  @Post('draw/shuffle')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Stop the countdown and shuffle the current sign-ups into pairs now' })
+  shuffleNow(@CurrentUser() actor: AuthUser) {
+    return this.draws.shuffleNow(actor);
   }
 
   @Post('draw/redo')

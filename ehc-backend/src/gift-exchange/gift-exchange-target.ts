@@ -2,8 +2,8 @@
 const LAGOS_OFFSET_MS = 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-/** The gift exchange starts at 09:00 Lagos time on the day. */
-const START_HOUR = 9;
+/** The gift exchange starts at 12:00 Lagos time on the day. */
+const START_HOUR = 12;
 
 /** The first Sunday of December, 00:00 in Lagos, as an instant. 2026 → 2026-12-05T23:00:00Z. */
 export function firstSundayOfDecember(year: number): Date {
@@ -12,14 +12,14 @@ export function firstSundayOfDecember(year: number): Date {
   return new Date(Date.UTC(year, 11, day) - LAGOS_OFFSET_MS);
 }
 
-/** The first Sunday of December at START_HOUR in Lagos. 2026 → 2026-12-06T08:00:00Z (09:00 Lagos). */
+/** The first Sunday of December at START_HOUR in Lagos. 2026 → 2026-12-06T11:00:00Z (12:00 Lagos). */
 function giftExchangeStart(year: number): Date {
   return new Date(firstSundayOfDecember(year).getTime() + START_HOUR * HOUR_MS);
 }
 
 /**
  * When the gift exchange begins. GIFT_EXCHANGE_TARGET_DATE, when set, wins.
- * Otherwise 09:00 Lagos on this year's first Sunday of December, or next year's once this
+ * Otherwise 12:00 Lagos on this year's first Sunday of December, or next year's once this
  * year's day is over: on the day itself the countdown still points at it, so
  * members see "The day is here" rather than a fresh year-long countdown.
  */

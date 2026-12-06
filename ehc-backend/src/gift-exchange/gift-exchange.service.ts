@@ -5,7 +5,7 @@ import { randomUUID } from 'crypto';
 import type { Env } from '../config/env.validation';
 import type { AuthUser } from '../auth/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
-import { giftExchangeTarget, toLagosIso } from './gift-exchange-target';
+import { toLagosIso } from './gift-exchange-target';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 import type { GiftExchangeChoiceDto } from './dto/gift-exchange.dto';
 
@@ -25,15 +25,12 @@ const REJECTED_MESSAGE =
 export class GiftExchangeService {
   private readonly logger = new Logger(GiftExchangeService.name);
   private readonly tenantId: string;
-  private readonly targetOverride?: string;
-
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService<Env, true>,
     private readonly draws: GiftExchangeDrawService,
   ) {
     this.tenantId = config.get('DEFAULT_TENANT_ID', { infer: true });
-    this.targetOverride = config.get('GIFT_EXCHANGE_TARGET_DATE', { infer: true }) || undefined;
   }
 
   async me(actor: AuthUser) {
@@ -65,7 +62,7 @@ export class GiftExchangeService {
       rejectionReason: entry?.rejectionReason ?? null,
       totalInterested,
       // Always sent so the card can say when it is; the countdown itself only shows once in.
-      targetDate: toLagosIso(giftExchangeTarget(now, this.targetOverride)),
+      targetDate: toLagosIso(await this.draws.targetDate(now)),
       serverTime: now.toISOString(),
       /** null before the countdown ends; PENDING while admins review the pairs; APPROVED once they can be seen. */
       pairing: match.pairing,

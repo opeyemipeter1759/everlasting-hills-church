@@ -74,7 +74,7 @@ export function GiftExchangeCard() {
 
           {view === "open" && (
             <motion.div key="open" {...swap} className="flex flex-col gap-4">
-              <p className={bodyText}>Close the year with the church family on the grass. The gift exchange happens at the picnic{data.targetDate ? <>, and gift partners are revealed on <strong>{giftDayLabel(data.targetDate)}</strong></> : null}.</p>
+              <p className={bodyText}>Close the year with the church family on the grass. The gift exchange happens at the picnic{data.targetDate ? <>, and the pairing countdown ends on <strong>{giftDayLabel(data.targetDate)}</strong></> : null}.</p>
               <motion.button
                 type="button"
                 onClick={() => setChoosing(true)}
