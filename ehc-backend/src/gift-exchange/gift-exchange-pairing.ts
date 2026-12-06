@@ -94,3 +94,55 @@ export function inCircleOrder<T extends { giverId: string; receiverId: string }>
   }
   return out;
 }
+
+/** What to change in the draw's pairs: links to delete (by giver), re-point, or create. */
+export interface CircleEdit {
+  deletes: string[];
+  updates: { giverId: string; receiverId: string }[];
+  creates: GiftPairLink[];
+}
+
+const noEdit = (): CircleEdit => ({ deletes: [], updates: [], creates: [] });
+
+/**
+ * Takes a member out of their circle: whoever bought for them now buys for the
+ * person they bought for. Left with one person, that person drops out too.
+ */
+export function removeFromCircle(pairs: readonly GiftPairLink[], memberId: string): CircleEdit {
+  const edit = noEdit();
+  const mine = pairs.find((p) => p.giverId === memberId);
+  if (!mine) return edit;
+  edit.deletes.push(memberId);
+  const giverToMe = pairs.find((p) => p.receiverId === memberId && p.giverId !== memberId);
+  if (!giverToMe) return edit;
+  if (giverToMe.giverId === mine.receiverId) edit.deletes.push(giverToMe.giverId);
+  else edit.updates.push({ giverId: giverToMe.giverId, receiverId: mine.receiverId });
+  return edit;
+}
+
+/**
+ * Adds a member to their group's circle without disturbing the rest: one link
+ * A→B becomes A→member→B. An empty group needs a partner: `lone` is someone in
+ * the group who is not in the draw yet (they were alone); without one the member waits unpaired.
+ */
+export function insertIntoCircle(
+  pairs: readonly GiftPairLink[],
+  group: GiftPairGroup,
+  memberId: string,
+  lone: string | null,
+  random: () => number = Math.random,
+): CircleEdit {
+  const edit = noEdit();
+  const inGroup = pairs.filter((p) => p.group === group);
+  if (inGroup.some((p) => p.giverId === memberId)) return edit;
+  if (inGroup.length === 0) {
+    if (lone && lone !== memberId) {
+      edit.creates.push({ group, giverId: memberId, receiverId: lone }, { group, giverId: lone, receiverId: memberId });
+    }
+    return edit;
+  }
+  const at = inGroup[Math.floor(random() * inGroup.length)];
+  edit.updates.push({ giverId: at.giverId, receiverId: memberId });
+  edit.creates.push({ group, giverId: memberId, receiverId: at.receiverId });
+  return edit;
+}
