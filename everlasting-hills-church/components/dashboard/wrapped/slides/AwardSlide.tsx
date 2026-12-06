@@ -26,7 +26,9 @@ function Podium({ winner, size, crown, delay }: { winner: Winner; size: string; 
 /** One award: the church's winner(s) with their photos on a podium, and where the member placed. */
 export function AwardSlide({ award }: { award: WrappedAward }) {
   const { winners, othersCount, mine, unit } = award;
-  const you = `You: ${plural(mine.value, unit)}${mine.topPercent !== null ? ` · Top ${mine.topPercent}%` : ""}`;
+  // Nothing about the member when they did not take part.
+  const you = mine.value > 0 ? `You: ${plural(mine.value, unit)}${mine.topPercent !== null ? ` · Top ${mine.topPercent}%` : ""}` : null;
+  const detail = winners[0]?.detail;
   // The first winner stands in the middle, raised.
   const order = winners.length === 3 ? [winners[1]!, winners[0]!, winners[2]!] : winners;
   return (
@@ -49,6 +51,7 @@ export function AwardSlide({ award }: { award: WrappedAward }) {
               return <Podium key={`${w.name}-${winners.indexOf(w)}`} winner={w} size={size} crown={first} delay={first ? 0.35 : 0.6} />;
             })}
           </div>
+          {detail && <Rise delay={0.7}><p className="max-w-xs font-display text-2xl font-black italic leading-tight">“{detail}”</p></Rise>}
           <Rise delay={0.8}>
             <p className="text-lg font-semibold">
               {plural(winners[0]!.value, unit)}
@@ -57,9 +60,11 @@ export function AwardSlide({ award }: { award: WrappedAward }) {
           </Rise>
         </>
       )}
-      <Rise delay={1}>
-        <p className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#240046] shadow-lg">{you}</p>
-      </Rise>
+      {you && (
+        <Rise delay={1}>
+          <p className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#240046] shadow-lg">{you}</p>
+        </Rise>
+      )}
     </SlideFrame>
   );
 }

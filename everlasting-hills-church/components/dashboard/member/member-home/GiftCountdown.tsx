@@ -64,7 +64,7 @@ export function GiftCountdown({ targetDate, clockOffsetMs, onDone }: { targetDat
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 300, damping: 16 }}
       >
-        Gift partners are revealed today.
+        Countdown complete. The admin will shuffle the gift partners soon.
       </motion.p>
     );
   }

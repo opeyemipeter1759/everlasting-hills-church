@@ -44,8 +44,23 @@ export function useGiftDraw() {
 /** Every pairing action answers with the whole draw, which replaces the cached one. */
 function useDrawAction<V>(fn: (v: V) => Promise<GiftDrawResponse>) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: fn, onSuccess: (res) => qc.setQueryData(DRAW, res) });
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (res) => {
+      qc.setQueryData(DRAW, res);
+      void qc.invalidateQueries({ queryKey: ["gift-exchange"] });
+    },
+  });
 }
+
+export const useStartGiftCountdown = () =>
+  useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/start", {}));
+
+export const useSetGiftDrawTarget = () =>
+  useDrawAction((targetDate: string) => api.patch<GiftDrawResponse>("/admin/gift-exchange/draw/target", { targetDate }));
+
+export const useShuffleGiftDrawNow = () =>
+  useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/shuffle", {}));
 
 export const useRedoGiftDraw = () =>
   useDrawAction((group?: GiftPairGroup) => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/redo", group ? { group } : {}));

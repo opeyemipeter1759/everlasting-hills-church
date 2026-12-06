@@ -29,7 +29,8 @@ export class MemberBirthdaysService {
 
   async getUpcomingBirthdays(daysAhead = 7) {
     const members = await this.prisma.member.findMany({
-      where: { tenantId: this.tenantId, dateOfBirth: { not: null } },
+      // Deactivated, transferred or deceased members no longer show.
+      where: { tenantId: this.tenantId, status: 'ACTIVE', dateOfBirth: { not: null } },
       select: {
         id: true,
         firstName: true,
