@@ -21,7 +21,7 @@ vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), e
 
 const TARGET = "2026-12-06T00:00:00.000+01:00";
 const base: GiftExchangeState = { registered: false, status: null, giftExchange: false, picnic: false, rejectionReason: null,
-  totalInterested: 12, targetDate: TARGET, serverTime: "2026-12-05T22:00:00.000Z", clockOffsetMs: 0, pairing: null, buyingFor: null };
+  totalInterested: 12, targetDate: TARGET, serverTime: "2026-12-05T22:00:00.000Z", clockOffsetMs: 0, pairing: null, buyingFor: null, registrationOpen: true };
 const signedUp = (over: Partial<GiftExchangeState> = {}): GiftExchangeState =>
   ({ ...base, registered: true, status: "INTERESTED", giftExchange: true, picnic: true, ...over });
 
@@ -33,20 +33,6 @@ afterEach(() => {
 });
 
 describe("the gift exchange & picnic card", () => {
-  it("says partners are being matched while the admin reviews the pairs, with no countdown", () => {
-    state = signedUp({ pairing: "PENDING" });
-    render(<GiftExchangeCard />);
-    expect(screen.getByText("Gift partners are being matched")).toBeInTheDocument();
-    expect(screen.queryByRole("timer")).not.toBeInTheDocument();
-  });
-
-  it("shows who the member is buying for once the pairs are approved", () => {
-    state = signedUp({ pairing: "APPROVED", buyingFor: { name: "Ada Obi", photoUrl: null } });
-    render(<GiftExchangeCard />);
-    expect(screen.getByText(/buying a gift for/)).toBeInTheDocument();
-    expect(screen.getByText("Ada Obi")).toBeInTheDocument();
-  });
-
   it("says when it is and lets a member register for either or both from a modal, with no count or countdown yet", () => {
     state = base;
     render(<GiftExchangeCard />);

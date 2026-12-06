@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GiftEntryStatus, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
@@ -8,6 +8,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { giftExchangeTarget, toLagosIso } from './gift-exchange-target';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 import type { GiftExchangeChoiceDto } from './dto/gift-exchange.dto';
+
+const CLOSED_MESSAGE =
+  'Gift partners have been confirmed, so sign-ups for the gift exchange and picnic are closed. Please speak to a church admin if you need a change.';
 
 const REJECTED_MESSAGE =
   "Your interest in the gift exchange and picnic was declined by the church admin, so you can't register again. Please speak to an admin if you think this is a mistake.";
@@ -20,6 +23,7 @@ const REJECTED_MESSAGE =
  */
 @Injectable()
 export class GiftExchangeService {
+  private readonly logger = new Logger(GiftExchangeService.name);
   private readonly tenantId: string;
   private readonly targetOverride?: string;
 
@@ -40,9 +44,19 @@ export class GiftExchangeService {
         : null,
       this.prisma.giftExchangeEntry.count({ where: { tenantId: this.tenantId, status: GiftEntryStatus.INTERESTED } }),
     ]);
-    // Pairing only concerns members in the gift exchange (the picnic includes it).
+    // Pairing only concerns members in the gift exchange (the picnic includes it). If the
+    // pairing lookup fails, the card still shows: just without pairing, and sign-ups open.
     const inExchange = !!actor.memberId && entry?.status === GiftEntryStatus.INTERESTED && entry.giftExchange;
-    const match = inExchange ? await this.draws.forMember(actor.memberId!, now) : { pairing: null, buyingFor: null };
+    let match: Awaited<ReturnType<GiftExchangeDrawService['forMember']>> = { pairing: null, buyingFor: null };
+    let registrationOpen = true;
+    try {
+      [match, registrationOpen] = await Promise.all([
+        inExchange ? this.draws.forMember(actor.memberId!, now) : match,
+        this.draws.registrationOpen(now),
+      ]);
+    } catch (err) {
+      this.logger.error(`Gift exchange pairing lookup failed: ${(err as Error).message}`);
+    }
     return {
       registered: !!entry,
       status: entry?.status ?? null,
@@ -57,6 +71,8 @@ export class GiftExchangeService {
       pairing: match.pairing,
       /** Who this member buys for, once the pairs are approved. */
       buyingFor: match.buyingFor,
+      /** Joining, changing and withdrawing stay open until the admins approve the pairs. */
+      registrationOpen,
     };
   }
 
@@ -73,6 +89,7 @@ export class GiftExchangeService {
     const data = { giftExchange: choice.giftExchange || choice.picnic, picnic: choice.picnic };
     const existing = await this.prisma.giftExchangeEntry.findUnique({ where: { memberId }, select: { status: true } });
     if (existing?.status === GiftEntryStatus.REJECTED) throw new ForbiddenException(REJECTED_MESSAGE);
+    await this.requireOpen();
     if (existing) {
       await this.prisma.giftExchangeEntry.update({ where: { memberId }, data });
     } else {
@@ -84,15 +101,23 @@ export class GiftExchangeService {
         await this.prisma.giftExchangeEntry.updateMany({ where: { memberId, status: GiftEntryStatus.INTERESTED }, data });
       }
     }
+    // After the countdown, a late sign-up (or a change of group) joins the draft pairs straight away.
+    await this.draws.syncMember(memberId);
     return this.me(actor);
   }
 
   /** Withdraws. Not registered: nothing to do. Rejected: left as it is. */
   async withdraw(actor: AuthUser) {
     if (actor.memberId) {
+      await this.requireOpen();
       await this.prisma.giftExchangeEntry.deleteMany({ where: { memberId: actor.memberId, status: GiftEntryStatus.INTERESTED } });
+      await this.draws.syncMember(actor.memberId);
     }
     return this.me(actor);
+  }
+
+  private async requireOpen() {
+    if (!(await this.draws.registrationOpen())) throw new ForbiddenException(CLOSED_MESSAGE);
   }
 
   private memberIdOf(actor: AuthUser): string {

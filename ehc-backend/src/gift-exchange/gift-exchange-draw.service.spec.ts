@@ -28,7 +28,7 @@ function build(draw: unknown = null) {
       createMany: jest.fn().mockReturnValue('create'),
       update: jest.fn().mockImplementation((args) => args),
     },
-    giftExchangeEntry: { findMany: jest.fn().mockResolvedValue(entries) },
+    giftExchangeEntry: { findMany: jest.fn().mockResolvedValue(entries), findUnique: jest.fn().mockResolvedValue(null) },
     member: {
       findMany: jest.fn().mockImplementation(({ where }) => Promise.resolve(where.id.in.map((id: string) => ({ id, firstName: id.toUpperCase(), lastName: 'X' })))),
       findUnique: jest.fn().mockImplementation(({ where }) => Promise.resolve({ firstName: where.id.toUpperCase(), lastName: 'X', photoUrl: null })),
@@ -117,5 +117,51 @@ describe('GiftExchangeDrawService', () => {
     expect(prisma.giftExchangePair.deleteMany).toHaveBeenCalledWith({ where: { drawId: 'd1', group: { in: [GiftPairGroup.PICNIC] } } });
     const created = prisma.giftExchangePair.createMany.mock.calls[0][0].data;
     expect(created.map((p: { giverId: string }) => p.giverId).sort()).toEqual(['p1', 'p2']);
+  });
+
+  describe('keeping the draft in step with sign-ups', () => {
+    const now = () => jest.useFakeTimers({ now: AFTER });
+    afterEach(() => jest.useRealTimers());
+
+    it('slots a late sign-up into their group, changing one link', async () => {
+      now();
+      const { svc, prisma } = build(draft());
+      prisma.giftExchangeEntry.findUnique.mockResolvedValue({ status: 'INTERESTED', giftExchange: true, picnic: true });
+      await svc.syncMember('late');
+      const ops = prisma.$transaction.mock.calls[0][0];
+      expect(prisma.giftExchangePair.update).toHaveBeenCalledTimes(1);
+      expect(prisma.giftExchangePair.update.mock.calls[0][0].data).toEqual({ receiverId: 'late' });
+      expect(prisma.giftExchangePair.createMany.mock.calls[0][0].data).toEqual([
+        expect.objectContaining({ drawId: 'd1', group: GiftPairGroup.PICNIC, giverId: 'late' }),
+      ]);
+      expect(ops).toHaveLength(2);
+    });
+
+    it('closes the gap when a paired member withdraws', async () => {
+      now();
+      const { svc, prisma } = build(draft());
+      await svc.syncMember('g2');
+      expect(prisma.giftExchangePair.deleteMany).toHaveBeenCalledWith({ where: { drawId: 'd1', giverId: { in: ['g2'] } } });
+      expect(prisma.giftExchangePair.update.mock.calls[0][0]).toEqual({
+        where: { drawId_giverId: { drawId: 'd1', giverId: 'g1' } }, data: { receiverId: 'g3' },
+      });
+    });
+
+    it('leaves approved pairs alone', async () => {
+      now();
+      const { svc, prisma } = build(draft(GiftDrawStatus.APPROVED));
+      await svc.syncMember('g2');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(await svc.registrationOpen()).toBe(false);
+    });
+
+    it('does nothing before the countdown ends', async () => {
+      jest.useFakeTimers({ now: BEFORE });
+      const { svc, prisma } = build(null);
+      prisma.giftExchangeDraw.findFirst.mockResolvedValue(null);
+      await svc.syncMember('g2');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(await svc.registrationOpen()).toBe(true);
+    });
   });
 });
