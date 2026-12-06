@@ -47,11 +47,11 @@ export function WrappedStory({ data, onClose, autoMs }: { data: WrappedResponse;
         <X size={18} aria-hidden="true" />
       </button>
 
-      <div data-testid="story-slide" data-slide={slide} className="relative flex flex-1 items-center justify-center px-6">
+      <div data-testid="story-slide" data-slide={slide} className="pointer-events-none relative z-20 flex flex-1 items-center justify-center px-6">
         <SlideView key={slide} slide={slide} data={data} />
       </div>
 
-      {/* Tap zones over the slide: left third back, the rest forward. */}
+      {/* Tap zones under the slide (which lets taps through, except its own buttons): left third back, the rest forward. */}
       <button type="button" aria-label="Previous" onClick={prev} className="absolute bottom-0 left-0 top-16 w-1/3 cursor-w-resize opacity-0" />
       <button type="button" aria-label="Next" onClick={next} className="absolute bottom-0 right-0 top-16 w-2/3 cursor-e-resize opacity-0" />
     </div>
