@@ -15,6 +15,15 @@ describe("useStoryPlayer", () => {
     expect(result.current.index).toBe(1);
   });
 
+  it("waits on the last slide, so the member can share before it closes", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useStoryPlayer(2));
+    act(() => vi.advanceTimersByTime(6000));
+    act(() => vi.advanceTimersByTime(60000));
+    expect(result.current.index).toBe(1);
+    expect(result.current.done).toBe(false);
+  });
+
   it("does not advance while paused", () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useStoryPlayer(3));
