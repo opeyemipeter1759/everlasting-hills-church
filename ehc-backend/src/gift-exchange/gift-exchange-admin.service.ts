@@ -4,7 +4,7 @@ import { GiftEntryStatus } from '@prisma/client';
 import type { Env } from '../config/env.validation';
 import type { AuthUser } from '../auth/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
-import { giftExchangeTarget, toLagosIso } from './gift-exchange-target';
+import { toLagosIso } from './gift-exchange-target';
 import { GiftActivity } from './dto/gift-exchange-admin.dto';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 
@@ -12,15 +12,12 @@ import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 @Injectable()
 export class GiftExchangeAdminService {
   private readonly tenantId: string;
-  private readonly targetOverride?: string;
-
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService<Env, true>,
     private readonly draws: GiftExchangeDrawService,
   ) {
     this.tenantId = config.get('DEFAULT_TENANT_ID', { infer: true });
-    this.targetOverride = config.get('GIFT_EXCHANGE_TARGET_DATE', { infer: true }) || undefined;
   }
 
   async list(status?: GiftEntryStatus, activity?: GiftActivity) {
@@ -47,7 +44,7 @@ export class GiftExchangeAdminService {
     ]);
     const countOf = (s: GiftEntryStatus) => grouped.find((g) => g.status === s)?._count._all ?? 0;
     return {
-      targetDate: toLagosIso(giftExchangeTarget(new Date(), this.targetOverride)),
+      targetDate: toLagosIso(await this.draws.targetDate()),
       counts: {
         INTERESTED: countOf(GiftEntryStatus.INTERESTED),
         REJECTED: countOf(GiftEntryStatus.REJECTED),

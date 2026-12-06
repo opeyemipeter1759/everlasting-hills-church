@@ -17,9 +17,8 @@ const drawInclude = { Pairs: { select: { id: true, group: true, giverId: true, r
 type DrawWithPairs = Prisma.GiftExchangeDrawGetPayload<{ include: typeof drawInclude }>;
 
 /**
- * Gift exchange pairing. When the countdown ends, the first request that asks for
- * the draw (the admin page or any member's card) makes it: a one-way circle per
- * group. Admins can reshuffle a group, change who a member buys for, and approve.
+ * Gift exchange pairing. Admins control the countdown and explicitly shuffle
+ * sign-ups into one-way circles. They can then edit and approve the pairs.
  * Members only see who they buy for once it is approved.
  */
 @Injectable()
@@ -36,16 +35,82 @@ export class GiftExchangeDrawService {
   }
 
   /**
-   * The draw that matters now: once the countdown has ended, this exchange's (made
-   * on first ask); before it, the last exchange's for a while after it took place.
+   * The configured draw, or the previous draw briefly after the default annual
+   * exchange. Countdown expiry never creates a draw by itself.
    */
   async currentDraw(now = new Date()): Promise<DrawWithPairs | null> {
-    const targetDate = giftExchangeTarget(now, this.targetOverride);
-    if (now.getTime() >= targetDate.getTime()) return this.ensureDraw(targetDate);
+    const control = await this.prisma.giftExchangeControl.findUnique({
+      where: { tenantId: this.tenantId },
+      select: { targetDate: true },
+    });
+    const targetDate = control?.targetDate ?? giftExchangeTarget(now, this.targetOverride);
+    const active = await this.prisma.giftExchangeDraw.findUnique({
+      where: { tenantId_targetDate: { tenantId: this.tenantId, targetDate } },
+      include: drawInclude,
+    });
+    if (active || control) return active;
     return this.prisma.giftExchangeDraw.findFirst({
       where: { tenantId: this.tenantId, targetDate: { lte: now, gte: new Date(now.getTime() - KEEP_SHOWING_MS) } },
       orderBy: { targetDate: 'desc' },
       include: drawInclude,
+    });
+  }
+
+  /** Shared countdown target, or the legacy annual date before an admin sets one. */
+  async targetDate(now = new Date()): Promise<Date> {
+    const control = await this.prisma.giftExchangeControl.findUnique({
+      where: { tenantId: this.tenantId },
+      select: { targetDate: true },
+    });
+    return control?.targetDate ?? giftExchangeTarget(now, this.targetOverride);
+  }
+
+  /** Start or restart the shared countdown at three hours from now. */
+  async startCountdown(actor: AuthUser, now = new Date()) {
+    await this.saveTarget(new Date(now.getTime() + 3 * 60 * 60 * 1000), actor.profileId ?? actor.userId);
+    return this.adminView(now);
+  }
+
+  /** Change the countdown deadline before pairs have been generated. */
+  async setTarget(actor: AuthUser, targetDate: Date, now = new Date()) {
+    if (!Number.isFinite(targetDate.getTime()) || targetDate <= now) {
+      throw new BadRequestException('Choose a countdown deadline in the future.');
+    }
+    const currentTarget = await this.targetDate(now);
+    const draw = await this.prisma.giftExchangeDraw.findUnique({
+      where: { tenantId_targetDate: { tenantId: this.tenantId, targetDate: currentTarget } },
+      select: { id: true },
+    });
+    if (draw) throw new ConflictException('Pairs have already been shuffled. Adjust the pairs or start a new countdown.');
+    await this.saveTarget(targetDate, actor.profileId ?? actor.userId);
+    return this.adminView(now);
+  }
+
+  /** Stop the countdown now and make a draft draw for the active sign-ups. */
+  async shuffleNow(actor: AuthUser, now = new Date()) {
+    const targetDate = await this.targetDate(now);
+    const existing = await this.prisma.giftExchangeDraw.findUnique({
+      where: { tenantId_targetDate: { tenantId: this.tenantId, targetDate } },
+      include: drawInclude,
+    });
+    if (existing?.status === GiftDrawStatus.APPROVED) {
+      throw new ConflictException('The draw is approved. Reopen it before reshuffling.');
+    }
+    if (existing) {
+      await this.redo();
+    } else {
+      const immediate = new Date(Math.floor(now.getTime() / 1000) * 1000);
+      await this.saveTarget(immediate, actor.profileId ?? actor.userId);
+      await this.ensureDraw(immediate);
+    }
+    return this.adminView(now);
+  }
+
+  private saveTarget(targetDate: Date, updatedBy: string) {
+    return this.prisma.giftExchangeControl.upsert({
+      where: { tenantId: this.tenantId },
+      create: { id: randomUUID(), tenantId: this.tenantId, targetDate, updatedBy },
+      update: { targetDate, updatedBy },
     });
   }
 
@@ -59,7 +124,7 @@ export class GiftExchangeDrawService {
    * Keeps a draft draw in step with one member's sign-up: joining slots them into
    * their group's circle, withdrawing (or being rejected) closes the gap, and
    * switching group moves them. Only one or two links change, so the admins' own
-   * changes stay. Before the countdown ends there is no draw; once approved it is locked.
+   * changes stay. Before the admin shuffles there is no draw; once approved it is locked.
    */
   async syncMember(memberId: string, now = new Date()) {
     const draw = await this.currentDraw(now);
@@ -110,7 +175,7 @@ export class GiftExchangeDrawService {
 
   /** The admin's view: the draw with names, who signed up since, and who left since. */
   async adminView(now = new Date()) {
-    const opensAt = toLagosIso(giftExchangeTarget(now, this.targetOverride));
+    const opensAt = toLagosIso(await this.targetDate(now));
     const draw = await this.currentDraw(now);
     if (!draw) return { opensAt, draw: null };
 
@@ -197,7 +262,7 @@ export class GiftExchangeDrawService {
   /** Back to draft so pairs can be changed again; members stop seeing their match until it is approved again. */
   async reopen() {
     const draw = await this.currentDraw();
-    if (!draw) throw new NotFoundException('There is no draw yet. Pairing starts when the countdown ends.');
+    if (!draw) throw new NotFoundException('There is no draw yet. Shuffle the members to start pairing.');
     if (draw.status !== GiftDrawStatus.APPROVED) throw new ConflictException('The draw is not approved.');
     await this.prisma.giftExchangeDraw.update({ where: { id: draw.id }, data: { status: GiftDrawStatus.DRAFT, approvedById: null, approvedAt: null } });
     return this.adminView();
@@ -205,7 +270,7 @@ export class GiftExchangeDrawService {
 
   private async draftOrThrow() {
     const draw = await this.currentDraw();
-    if (!draw) throw new NotFoundException('There is no draw yet. Pairing starts when the countdown ends.');
+    if (!draw) throw new NotFoundException('There is no draw yet. Shuffle the members to start pairing.');
     if (draw.status !== GiftDrawStatus.DRAFT) throw new ConflictException('The draw is approved. Reopen it to make changes.');
     return draw;
   }

@@ -98,7 +98,7 @@ describe("the gift exchange & picnic card", () => {
     render(<GiftExchangeCard />);
     expect(screen.getByRole("timer")).toHaveAccessibleName("0 days, 0 hours, 1 minutes left");
     act(() => vi.advanceTimersByTime(60_000));
-    expect(screen.getByText("Gift partners are revealed today.")).toBeInTheDocument();
+    expect(screen.getByText("Countdown complete. The admin will shuffle the gift partners soon.")).toBeInTheDocument();
     expect(vi.getTimerCount()).toBe(0);
   });
 

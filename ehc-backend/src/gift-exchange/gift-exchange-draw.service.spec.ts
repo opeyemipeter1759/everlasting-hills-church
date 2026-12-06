@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import { GiftDrawStatus, GiftPairGroup, Prisma } from '@prisma/client';
+import { GiftDrawStatus, GiftPairGroup } from '@prisma/client';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 
 const TARGET = '2026-12-06T09:00:00+01:00';
@@ -14,14 +14,21 @@ const entries = [
 ];
 
 function build(draw: unknown = null) {
+  let savedDraw = draw;
+  let control: { targetDate: Date } | null = null;
   const prisma = {
     giftExchangeDraw: {
-      findUnique: jest.fn().mockResolvedValue(draw),
+      findUnique: jest.fn().mockImplementation(() => Promise.resolve(savedDraw)),
       findFirst: jest.fn().mockResolvedValue(draw),
-      findUniqueOrThrow: jest.fn().mockResolvedValue(draw),
+      findUniqueOrThrow: jest.fn().mockImplementation(() => Promise.resolve(savedDraw)),
       create: jest.fn().mockImplementation(({ data }) =>
-        Promise.resolve({ ...data, status: GiftDrawStatus.DRAFT, createdAt: AFTER, approvedAt: null, Pairs: data.Pairs.create })),
+        Promise.resolve((savedDraw = { ...data, status: GiftDrawStatus.DRAFT, createdAt: AFTER, approvedAt: null, Pairs: data.Pairs.create }))),
       update: jest.fn().mockResolvedValue({}),
+    },
+    giftExchangeControl: {
+      findUnique: jest.fn().mockImplementation(() => Promise.resolve(control)),
+      upsert: jest.fn().mockImplementation(({ create, update }) =>
+        Promise.resolve((control = { ...(control ?? create), ...update, targetDate: update.targetDate ?? create.targetDate }))),
     },
     giftExchangePair: {
       deleteMany: jest.fn().mockReturnValue('delete'),
@@ -57,9 +64,16 @@ describe('GiftExchangeDrawService', () => {
     expect(prisma.giftExchangeDraw.create).not.toHaveBeenCalled();
   });
 
-  it('makes the draw automatically once the countdown ends, one circle per group', async () => {
+  it('does not make the draw automatically when the countdown ends', async () => {
     const { svc, prisma } = build();
     const view = await svc.adminView(AFTER);
+    expect(prisma.giftExchangeDraw.create).not.toHaveBeenCalled();
+    expect(view.draw).toBeNull();
+  });
+
+  it('shuffles both groups when the admin chooses to shuffle now', async () => {
+    const { svc, prisma } = build();
+    const view = await svc.shuffleNow(admin, AFTER);
     expect(prisma.giftExchangeDraw.create).toHaveBeenCalledTimes(1);
     expect(view.draw!.status).toBe(GiftDrawStatus.DRAFT);
     const [gift, picnic] = view.draw!.groups;
@@ -69,11 +83,14 @@ describe('GiftExchangeDrawService', () => {
     expect(view.draw!.noLongerIn).toEqual([]);
   });
 
-  it('settles on the existing draw when two first requests race', async () => {
+  it('starts a three-hour countdown and allows the admin to move its deadline', async () => {
     const { svc, prisma } = build();
-    prisma.giftExchangeDraw.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'x' }));
-    prisma.giftExchangeDraw.findUniqueOrThrow.mockResolvedValue(draft());
-    expect((await svc.currentDraw(AFTER))!.id).toBe('d1');
+    await svc.startCountdown(admin, BEFORE);
+    expect(prisma.giftExchangeControl.upsert).toHaveBeenLastCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ targetDate: new Date(BEFORE.getTime() + 3 * 60 * 60 * 1000) }),
+    }));
+    await svc.setTarget(admin, new Date('2026-12-06T12:00:00Z'), BEFORE);
+    expect(await svc.targetDate(BEFORE)).toEqual(new Date('2026-12-06T12:00:00Z'));
   });
 
   it('hides the match from members until approved, then shows who they buy for', async () => {

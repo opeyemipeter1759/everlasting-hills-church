@@ -6,7 +6,7 @@ import { GiftExchangeService } from './gift-exchange.service';
 import { GiftExchangeAdminService } from './gift-exchange-admin.service';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 
-/** Gift exchange: members show interest with one tap; admins review the list. When the countdown ends, members are paired automatically; admins review and approve. */
+/** Gift exchange: admins control the countdown, shuffle and edit pairs, then approve them for members. */
 @Module({
   imports: [PrismaModule],
   controllers: [GiftExchangeController, GiftExchangeAdminController],

@@ -1,6 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GiftEntryStatus, GiftPairGroup } from '@prisma/client';
-import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+
+export class SetGiftDrawTargetDto {
+  @ApiProperty({ description: 'The new countdown deadline as an ISO date-time' })
+  @IsDateString()
+  targetDate!: string;
+}
 
 export class RedoGiftDrawDto {
   @ApiPropertyOptional({ enum: GiftPairGroup, description: 'Only reshuffle this group; both when left out' })

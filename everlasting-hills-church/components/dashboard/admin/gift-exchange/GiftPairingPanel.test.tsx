@@ -8,12 +8,18 @@ const redo = vi.fn();
 const setReceiver = vi.fn();
 const approve = vi.fn();
 const reopen = vi.fn();
+const startCountdown = vi.fn();
+const setTarget = vi.fn();
+const shuffleNow = vi.fn();
 vi.mock("@/lib/api/gift-exchange-draw", () => ({
   useGiftDraw: () => ({ data: response, isLoading: false, isError: false, refetch: vi.fn() }),
   useRedoGiftDraw: () => ({ mutate: redo, isPending: false }),
   useSetGiftReceiver: () => ({ mutate: setReceiver, isPending: false }),
   useApproveGiftDraw: () => ({ mutate: approve, isPending: false }),
   useReopenGiftDraw: () => ({ mutate: reopen, isPending: false }),
+  useStartGiftCountdown: () => ({ mutate: startCountdown, isPending: false }),
+  useSetGiftDrawTarget: () => ({ mutate: setTarget, isPending: false }),
+  useShuffleGiftDrawNow: () => ({ mutate: shuffleNow, isPending: false }),
 }));
 vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -40,10 +46,16 @@ afterEach(() => {
 });
 
 describe("gift partners (admin)", () => {
-  it("says when pairing happens before the countdown ends", () => {
+  it("lets the admin control the countdown and shuffle at any time", () => {
     response = { opensAt: OPENS, draw: null };
     render(<GiftPairingPanel />);
-    expect(screen.getByText(/paired automatically when the countdown ends/)).toBeInTheDocument();
+    expect(screen.getByText(/system shuffles the registered members/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Save deadline/ }));
+    expect(setTarget).toHaveBeenCalledWith("2026-12-06T08:00:00.000Z", expect.any(Object));
+    fireEvent.click(screen.getByRole("button", { name: /Start 3-hour countdown/ }));
+    expect(startCountdown).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: /Shuffle now/ }));
+    expect(shuffleNow).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: /Approve/ })).not.toBeInTheDocument();
   });
 
