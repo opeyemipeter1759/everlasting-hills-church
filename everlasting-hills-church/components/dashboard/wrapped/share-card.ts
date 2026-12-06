@@ -1,15 +1,24 @@
 "use client";
 
 import type { WrappedResponse } from "@/lib/api/wrapped";
-import { cssFont, drawCover, loadImage } from "@/components/picnic/status-canvas";
-import { initials, plural } from "./slides/copy";
+import { cssFont, drawCover, loadImage, roundRect } from "@/components/picnic/status-canvas";
+import { persona } from "./persona";
+import { initials } from "./slides/copy";
 
 const W = 1080;
 const H = 1920;
 
+function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, colour);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
 /**
- * The share image, 1080×1920 (a phone status): the member's own year only.
- * No other member's name or figures are ever drawn on it.
+ * The share image, 1080×1920 (a phone status), drawn like the summary slide:
+ * the member's own year only. No other member's name or figures are drawn.
  */
 export function drawShareCard(ctx: CanvasRenderingContext2D, data: WrappedResponse, photo: HTMLImageElement | null): void {
   const serif = cssFont("--nf-playfair", "Georgia, serif");
@@ -18,94 +27,104 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: WrappedRespon
   const w = data.word;
 
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#4A0818");
+  bg.addColorStop(0, "#2A0410");
   bg.addColorStop(0.55, "#87102C");
   bg.addColorStop(1, "#C2185B");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
+  glow(ctx, 120, 220, 620, "rgba(255,183,3,0.45)");
+  glow(ctx, 980, 1250, 700, "rgba(123,44,191,0.55)");
   ctx.textAlign = "center";
-  ctx.fillStyle = "#FFFFFF";
+  ctx.textBaseline = "alphabetic";
 
-  // The member's photo in a circle, or their initial.
-  const cx = W / 2, cy = 380, r = 150;
+  // The member's photo in a white ring, or their initial.
+  const cx = W / 2, cy = 360, r = 170;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 12, 0, Math.PI * 2);
+  ctx.fill();
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.closePath();
-  ctx.fillStyle = "rgba(255,255,255,0.2)";
-  ctx.fill();
-  if (photo) {
-    ctx.clip();
-    drawCover(ctx, photo, cx - r, cy - r, r * 2, r * 2);
-  } else {
+  ctx.clip();
+  ctx.fillStyle = "#C2185B";
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  if (photo) drawCover(ctx, photo, cx - r, cy - r, r * 2, r * 2);
+  else {
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 120px ${sans}`;
+    ctx.font = `800 150px ${sans}`;
     ctx.textBaseline = "middle";
-    ctx.fillText(initials(data.member?.firstName ?? "") || "EH", cx, cy + 6);
+    ctx.fillText(initials(data.member?.firstName ?? "") || "EH", cx, cy + 8);
   }
   ctx.restore();
 
   ctx.fillStyle = "#FFFFFF";
-  ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
-  ctx.font = `600 40px ${sans}`;
+  ctx.font = `700 44px ${sans}`;
   ctx.fillText(data.member?.firstName ? `${data.member.firstName}'s` : "My", W / 2, 640);
-  ctx.font = `800 120px ${serif}`;
-  ctx.fillText(`${data.year ?? ""} Wrapped`, W / 2, 780);
+  ctx.font = `900 128px ${serif}`;
+  ctx.fillText(`${data.year ?? ""} Wrapped`, W / 2, 770);
 
-  const rows: [string, string][] = [
-    [String(g?.attended ?? 0), `of ${plural(g?.held ?? 0, "services")} attended`],
-    [String(g?.longestRun ?? 0), "in a row, my longest run"],
-    [`about ${w?.minutes ?? 0}`, "minutes of sermons"],
-    [String(w?.planDays ?? 0), w?.planDays === 1 ? "reading plan day" : "reading plan days"],
+  const p = persona(data);
+  ctx.fillStyle = "rgba(255,255,255,0.16)";
+  roundRect(ctx, 190, 820, 700, 96, 48);
+  ctx.fill();
+  ctx.fillStyle = "#FFD166";
+  ctx.font = `800 50px ${sans}`;
+  ctx.fillText(p.title, W / 2, 886);
+
+  const tiles: [string, string][] = [
+    [String(g?.attended ?? 0), "services"],
+    [String(g?.longestRun ?? 0), "in a row"],
+    [`about ${w?.minutes ?? 0}`, "sermon minutes"],
+    [String(w?.planDays ?? 0), "reading plan days"],
   ];
-  rows.forEach(([big, label], i) => {
-    const y = 980 + i * 200;
-    ctx.font = `900 110px ${sans}`;
-    ctx.fillText(big, W / 2, y);
-    ctx.font = `500 38px ${sans}`;
-    ctx.fillStyle = "rgba(255,255,255,0.8)";
-    ctx.fillText(label, W / 2, y + 56);
+  tiles.forEach(([big, label], i) => {
+    const x = 90 + (i % 2) * 460;
+    const y = 980 + Math.floor(i / 2) * 330;
+    ctx.fillStyle = "rgba(255,255,255,0.13)";
+    roundRect(ctx, x, y, 440, 300, 44);
+    ctx.fill();
     ctx.fillStyle = "#FFFFFF";
+    ctx.font = `900 ${big.length > 6 ? 84 : 120}px ${sans}`;
+    ctx.fillText(big, x + 220, y + 175);
+    ctx.font = `600 38px ${sans}`;
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.fillText(label, x + 220, y + 240);
   });
 
-  ctx.font = `700 40px ${serif}`;
-  ctx.fillText("Everlasting Hills Church", W / 2, H - 120);
-}
-
-async function memberPhoto(url: string | null | undefined): Promise<HTMLImageElement | null> {
-  if (!url) return null;
-  try {
-    return await loadImage(url, true);
-  } catch {
-    return null; // drawn as initials instead
+  const top = w?.topSermons[0];
+  if (top) {
+    ctx.fillStyle = "rgba(255,255,255,0.8)";
+    ctx.font = `600 36px ${sans}`;
+    ctx.fillText("My top sermon", W / 2, 1710);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `800 46px ${sans}`;
+    ctx.fillText(top.title.length > 34 ? `${top.title.slice(0, 33)}…` : top.title, W / 2, 1768);
   }
+  ctx.font = `700 40px ${serif}`;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText("Everlasting Hills Church", W / 2, H - 70);
 }
 
-/**
- * Builds the PNG and opens the share sheet when the device can share files,
- * otherwise downloads it. A dismissed share sheet rejects with AbortError.
- */
-export async function shareWrapped(data: WrappedResponse): Promise<"shared" | "downloaded"> {
+function render(data: WrappedResponse, photo: HTMLImageElement | null): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas is not available");
-  drawShareCard(ctx, data, await memberPhoto(data.member?.photoUrl));
-  const blob = await new Promise<Blob>((resolve, reject) =>
+  if (!ctx) return Promise.reject(new Error("Canvas is not available"));
+  drawShareCard(ctx, data, photo);
+  return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not create the image"))), "image/png"));
-  const name = `ehc-wrapped-${data.year}.png`;
-  const file = new File([blob], name, { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], text: `My ${data.year} Wrapped at Everlasting Hills Church` });
-    return "shared";
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  return "downloaded";
+}
+
+/**
+ * Builds the share PNG. A photo that fails to load, or that the browser will
+ * not let us export, is drawn as initials instead.
+ */
+export async function makeShareImage(data: WrappedResponse): Promise<Blob> {
+  const url = data.member?.photoUrl;
+  const photo = url ? await loadImage(url, true).catch(() => null) : null;
+  if (!photo) return render(data, null);
+  return render(data, photo).catch(() => render(data, null));
 }

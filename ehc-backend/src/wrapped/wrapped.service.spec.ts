@@ -44,7 +44,7 @@ function build(o: Opts = {}) {
 describe('WrappedService.me', () => {
   it('is closed outside December and January', async () => {
     expect(await build().svc.me(member, new Date('2026-07-01T12:00:00Z'))).toEqual(
-      { open: false, year: null, member: null, gathering: null, word: null, awards: [] });
+      { open: false, year: null, member: null, gathering: null, word: null, church: null, awards: [] });
   });
 
   it('counts only services already held, and the run across them', async () => {
@@ -73,6 +73,22 @@ describe('WrappedService.me', () => {
     const { svc, totals } = build();
     expect((await svc.me(member, new Date('2027-01-15T10:00:00Z'))).year).toBe(2026);
     expect(totals.forYear).toHaveBeenCalledWith(2026, expect.any(Date));
+  });
+
+  it('adds attendance by month, the first service, top sermons and the church together', async () => {
+    const { svc, prisma } = build({ held: ['s1', 's2', 's3'], attended: ['s1', 's3'], faithful: { a: 9, b: 4 } });
+    prisma.listenProgress.findMany.mockResolvedValue([
+      { positionSec: 600, completed: false, Sermon: { title: 'Grace', speaker: 'P', series: 'S', thumbnailUrl: null } },
+      { positionSec: 3000, completed: true, Sermon: { title: 'Faith', speaker: 'Q', series: 'S', thumbnailUrl: 'https://t/f' } },
+    ]);
+    const res = await svc.me(member, DEC_6);
+    expect(res.gathering!.byMonth).toEqual([2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(res.gathering!.firstService).toBe('2026-01-04T09:00:00.000Z');
+    expect(res.word!.topSermons).toEqual([
+      { title: 'Faith', speaker: 'Q', thumbnailUrl: 'https://t/f', minutes: 50 },
+      { title: 'Grace', speaker: 'P', thumbnailUrl: null, minutes: 10 },
+    ]);
+    expect(res.church).toEqual({ people: 2, checkIns: 13, minutes: 0, planDays: 0, books: 0 });
   });
 
   it('answers with zeros for an account without a member record', async () => {
@@ -104,6 +120,14 @@ describe('WrappedTotalsService', () => {
     jest.setSystemTime(DEC_6.getTime() + 11 * 60_000);
     await svc.forYear(2026, DEC_6);
     expect(prisma.member.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves super admins out of every award', async () => {
+    const { svc, prisma } = totals();
+    await svc.forYear(2026, DEC_6);
+    expect(prisma.member.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: 'ACTIVE', Profile: { RoleGrantOf: { none: { role: 'SUPER_ADMIN' } } } }),
+    }));
   });
 
   it('turns listening seconds into minutes and reading plan days onto members', async () => {
