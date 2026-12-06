@@ -4,16 +4,12 @@ import { useCallback, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Gift, Loader2 } from "lucide-react";
 import { showToast } from "@/components/ui/toast/toast";
-import {
-  useGiftExchange,
-  useRegisterGiftExchange,
-  useWithdrawGiftExchange,
-  type GiftChoice,
-} from "@/lib/api/gift-exchange";
+import { useGiftExchange, useRegisterGiftExchange, useWithdrawGiftExchange, type GiftChoice } from "@/lib/api/gift-exchange";
 import { usePicnicDayLabel } from "@/lib/api/picnic";
 import { GiftCountdown, giftDayLabel } from "./GiftCountdown";
 import { GIFT_OPTIONS, GiftChoiceForm } from "./GiftChoiceForm";
 import { GiftJoinedSummary } from "./GiftJoinedSummary";
+import { GiftPartnerReveal } from "./GiftPartnerReveal";
 import { GiftPartyHeader } from "./GiftPartyHeader";
 import { GiftRegisterModal } from "./GiftRegisterModal";
 import { bodyText, btnPrimary, btnSecondary, card, linkCl, metaText } from "./tokens";
@@ -32,7 +28,7 @@ const swap = {
  * Members never see who else is in, or how many. Once in, a countdown appears.
  */
 export function GiftExchangeCard() {
-  const { data } = useGiftExchange();
+  const { data, refetch } = useGiftExchange();
   const register = useRegisterGiftExchange();
   const withdraw = useWithdrawGiftExchange();
   const [choosing, setChoosing] = useState(false);
@@ -116,7 +112,8 @@ export function GiftExchangeCard() {
           {view === "joined" && (
             <motion.div key="joined" {...swap} className="flex flex-col gap-4">
               <GiftJoinedSummary joined={joined} />
-              {data.targetDate && <GiftCountdown targetDate={data.targetDate} clockOffsetMs={data.clockOffsetMs} />}
+              {data.pairing ? <GiftPartnerReveal pairing={data.pairing} buyingFor={data.buyingFor} />
+                : data.targetDate && <GiftCountdown targetDate={data.targetDate} clockOffsetMs={data.clockOffsetMs} onDone={() => void refetch()} />}
               <div className="flex items-center gap-4">
                 <button type="button" onClick={() => setChoosing(true)} className={linkCl}>
                   Change

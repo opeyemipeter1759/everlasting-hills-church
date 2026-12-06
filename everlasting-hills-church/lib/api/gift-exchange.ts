@@ -21,7 +21,13 @@ export interface GiftExchangeMe extends GiftChoice {
   /** When it begins (Lagos time, with its UTC offset). Sent even before joining; the countdown shows only once in. */
   targetDate: string | null;
   serverTime: string;
+  /** null before the countdown ends; PENDING while admins review the pairs; APPROVED once members can see them. */
+  pairing: GiftPairingStatus | null;
+  /** Who this member buys a gift for, once the pairs are approved. */
+  buyingFor: { name: string; photoUrl: string | null } | null;
 }
+
+export type GiftPairingStatus = "PENDING" | "APPROVED";
 
 /** The server's answer plus how far this device's clock is behind it (ms), measured when it arrived. */
 export type GiftExchangeState = GiftExchangeMe & { clockOffsetMs: number };
@@ -51,8 +57,22 @@ const ME = [...ROOT, "me"] as const;
 
 const withOffset = (me: GiftExchangeMe): GiftExchangeState => ({ ...me, clockOffsetMs: Date.parse(me.serverTime) - Date.now() });
 
+/** While pairs wait for approval (or the countdown has ended and the draw is being made), check again every minute. */
+const PAIRING_POLL_MS = 60_000;
+
+function pairingPoll(d: GiftExchangeState | undefined): number | false {
+  if (!d || d.status !== "INTERESTED" || !d.giftExchange) return false;
+  if (d.pairing === "PENDING") return PAIRING_POLL_MS;
+  const ended = !d.pairing && !!d.targetDate && Date.parse(d.targetDate) <= Date.now() + d.clockOffsetMs;
+  return ended ? PAIRING_POLL_MS : false;
+}
+
 export function useGiftExchange() {
-  return useQuery({ queryKey: ME, queryFn: () => api.get<GiftExchangeMe>("/gift-exchange/me").then(withOffset) });
+  return useQuery({
+    queryKey: ME,
+    queryFn: () => api.get<GiftExchangeMe>("/gift-exchange/me").then(withOffset),
+    refetchInterval: (query) => pairingPoll(query.state.data),
+  });
 }
 
 /** Join, or change what you joined; the answer replaces the card's state, so the countdown starts straight away. */
@@ -107,3 +127,4 @@ export function useReinstateGiftEntry() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ROOT }),
   });
 }
+

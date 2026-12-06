@@ -40,7 +40,7 @@ import {
   type NavPermissionsMap,
 } from "@/lib/nav-permissions-core";
 // A signed-in person with no church role: a couple dashboard account goes to its dashboard, anyone else to their profile.
-import { rolelessHome } from "@/lib/auth/couple-routing";
+import { CHANGE_PASSWORD_PATH, rolelessHome } from "@/lib/auth/couple-routing";
 import { ownerPageFor } from "@/lib/nav-owner-page";
 
 // Sermon management is PASTOR+ by role, but every member of the Audio
@@ -302,7 +302,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!normalizeRole(effectiveRole)) {
-    if (pathname === rolelessHome(claims)) {
+    if (pathname === rolelessHome(claims) || pathname === CHANGE_PASSWORD_PATH) {
       return withSessionCookies(
         NextResponse.next(downstreamHeaders ? { request: { headers: downstreamHeaders } } : undefined),
         refreshedSession,

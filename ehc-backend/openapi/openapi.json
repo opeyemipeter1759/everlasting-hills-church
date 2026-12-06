@@ -3351,6 +3351,19 @@
         ],
         "type": "object"
       },
+      "RedoGiftDrawDto": {
+        "properties": {
+          "group": {
+            "description": "Only reshuffle this group; both when left out",
+            "enum": [
+              "GIFT_ONLY",
+              "PICNIC"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RefreshTokenDto": {
         "properties": {
           "refresh_token": {
@@ -3892,6 +3905,18 @@
         "required": [
           "memberId",
           "present"
+        ],
+        "type": "object"
+      },
+      "SetGiftReceiverDto": {
+        "properties": {
+          "receiverId": {
+            "description": "Member id the giver should buy for instead",
+            "type": "string"
+          }
+        },
+        "required": [
+          "receiverId"
         ],
         "type": "object"
       },
@@ -5904,6 +5929,270 @@
         "summary": "Get first-timer pipeline stats",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw": {
+      "get": {
+        "operationId": "GiftExchangeAdminController_draw",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "The gift exchange pairs (made automatically when the countdown ends), or when pairing opens",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/approve": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_approve",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Approve the pairs: members can then see who they buy for",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/pairs/{giverId}": {
+      "patch": {
+        "operationId": "GiftExchangeAdminController_setReceiver",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "giverId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGiftReceiverDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Change who a member buys for; whoever was buying for that person takes their old receiver (draft only)",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/redo": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_redo",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedoGiftDrawDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Reshuffle one group, or both, from who is signed up now (draft only)",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/reopen": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_reopen",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Take back approval so pairs can be changed; members stop seeing their match until approved again",
+        "tags": [
+          "gift-exchange"
         ]
       }
     },
@@ -12618,6 +12907,333 @@
         "summary": "Download a single service as .ics",
         "tags": [
           "calendar"
+        ]
+      }
+    },
+    "/care-check-ins": {
+      "get": {
+        "operationId": "CareCheckInsController_feed",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Every check-in, newest first, with filters (SUPER_ADMIN)",
+        "tags": [
+          "care-check-ins"
+        ]
+      },
+      "post": {
+        "operationId": "CareCheckInsController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Log a check-in; it is also posted on the person’s Follow Up thread (leaders)",
+        "tags": [
+          "care-check-ins"
+        ]
+      }
+    },
+    "/care-check-ins/authors": {
+      "get": {
+        "operationId": "CareCheckInsController_authors",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "The leaders who have logged check-ins, for the filters (SUPER_ADMIN)",
+        "tags": [
+          "care-check-ins"
+        ]
+      }
+    },
+    "/care-check-ins/mine": {
+      "get": {
+        "operationId": "CareCheckInsController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "The check-ins the caller logged, newest first (leaders)",
+        "tags": [
+          "care-check-ins"
+        ]
+      }
+    },
+    "/care-check-ins/people": {
+      "get": {
+        "operationId": "CareCheckInsController_searchPeople",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Members and first-timers to check in on, by name, phone or email (leaders)",
+        "tags": [
+          "care-check-ins"
+        ]
+      }
+    },
+    "/care-check-ins/people/{kind}/{id}": {
+      "get": {
+        "operationId": "CareCheckInsController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "One person and every check-in logged about them, newest first (leaders)",
+        "tags": [
+          "care-check-ins"
+        ]
+      }
+    },
+    "/care-check-ins/summary": {
+      "get": {
+        "operationId": "CareCheckInsController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Check-in figures for the last 30 days (SUPER_ADMIN)",
+        "tags": [
+          "care-check-ins"
         ]
       }
     },

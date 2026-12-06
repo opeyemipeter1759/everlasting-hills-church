@@ -16,7 +16,6 @@ import { ServingSection } from "./ServingSection";
 import { CertificatesSection } from "./CertificatesSection";
 import { FooterCta } from "./FooterCta";
 import ScrollReveal from "@/components/home/ScrollReveal";
-import { SecurityTab } from "@/components/dashboard/profile/SecurityTab";
 
 export default function ProfileView({ profile }: { profile: ProfileViewModel }) {
   const displayName = `${profile.firstName ?? ""} ${profile.lastName ?? ""}`.trim() || "Member";
@@ -30,20 +29,6 @@ export default function ProfileView({ profile }: { profile: ProfileViewModel }) 
   return (
     <div className="space-y-8">
       <PageHeader memberId={profile.id ?? null} />
-
-      <section
-        id="account-security"
-        aria-labelledby="account-security-heading"
-        className="rounded-2xl border border-[#E7CDD3]/60 bg-white p-5 shadow-sm dark:border-white/[0.09] dark:bg-white/[0.03] sm:p-6"
-      >
-        <h2 id="account-security-heading" className="mb-1 text-lg font-bold text-[#111] dark:text-white">
-          Account security
-        </h2>
-        <p className="mb-5 text-sm text-[#8a7e80] dark:text-white/55">
-          Change your password and sign out of all devices.
-        </p>
-        <SecurityTab />
-      </section>
 
       <HeroAndStorySection profile={profile} displayName={displayName} initials={initials} role={role} tenure={tenure} />
 

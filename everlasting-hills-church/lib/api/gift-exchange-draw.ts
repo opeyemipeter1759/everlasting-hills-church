@@ -1,0 +1,59 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api/request";
+
+// ── Admin: gift exchange pairing ────────────────────────────────────────────────────────────
+
+export type GiftPairGroup = "GIFT_ONLY" | "PICNIC";
+
+export interface GiftPair {
+  giverId: string;
+  giverName: string;
+  receiverId: string;
+  receiverName: string;
+}
+
+export interface GiftDraw {
+  id: string;
+  status: "DRAFT" | "APPROVED";
+  targetDate: string;
+  createdAt: string;
+  approvedAt: string | null;
+  /** Gift exchange only, then gift exchange + picnic; each a one-way circle in order. */
+  groups: { group: GiftPairGroup; pairs: GiftPair[] }[];
+  /** Signed up (or switched group) after the draw, or alone in their group. */
+  notInDraw: { memberId: string; name: string; group: GiftPairGroup }[];
+  /** In the draw but withdrew, were rejected, or switched group since. */
+  noLongerIn: { memberId: string; name: string }[];
+}
+
+export interface GiftDrawResponse {
+  /** When pairing happens (the countdown target). */
+  opensAt: string;
+  draw: GiftDraw | null;
+}
+
+/** Under the gift exchange root, so actions that invalidate it refresh the pairs too. */
+const DRAW = ["gift-exchange", "draw"] as const;
+
+export function useGiftDraw() {
+  return useQuery({ queryKey: DRAW, queryFn: () => api.get<GiftDrawResponse>("/admin/gift-exchange/draw") });
+}
+
+/** Every pairing action answers with the whole draw, which replaces the cached one. */
+function useDrawAction<V>(fn: (v: V) => Promise<GiftDrawResponse>) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: (res) => qc.setQueryData(DRAW, res) });
+}
+
+export const useRedoGiftDraw = () =>
+  useDrawAction((group?: GiftPairGroup) => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/redo", group ? { group } : {}));
+
+export const useSetGiftReceiver = () =>
+  useDrawAction(({ giverId, receiverId }: { giverId: string; receiverId: string }) =>
+    api.patch<GiftDrawResponse>(`/admin/gift-exchange/draw/pairs/${encodeURIComponent(giverId)}`, { receiverId }));
+
+export const useApproveGiftDraw = () => useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/approve", {}));
+
+export const useReopenGiftDraw = () => useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/reopen", {}));

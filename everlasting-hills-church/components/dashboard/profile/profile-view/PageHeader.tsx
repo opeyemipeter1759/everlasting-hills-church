@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Award, KeyRound, LayoutDashboard, Users } from "lucide-react";
+import { CHANGE_PASSWORD_PATH } from "@/lib/auth/couple-routing";
 import { ease } from "./constants";
 
 /** Section 1 — section label + page title + breadcrumb. */
@@ -35,12 +36,12 @@ export function PageHeader({ memberId = null }: { memberId?: string | null }) {
           >
             <Users size={15} aria-hidden="true" /> Browse the church family
           </Link>
-          <a
-            href="#account-security"
+          <Link
+            href={CHANGE_PASSWORD_PATH}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#E7CDD3] px-4 text-sm font-semibold text-[#87102C] transition-colors hover:bg-[#FFF4F6] dark:border-white/[0.14] dark:text-[#FFB3C1] dark:hover:bg-white/[0.06]"
           >
             <KeyRound size={15} aria-hidden="true" /> Change password
-          </a>
+          </Link>
         </div>
       </div>
 

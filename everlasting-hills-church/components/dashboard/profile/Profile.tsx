@@ -1,5 +1,4 @@
 'use client';
-
 import { useState } from 'react';
 import { User, Shield } from 'lucide-react';
 import { GeneralTab } from './GeneralTab';
