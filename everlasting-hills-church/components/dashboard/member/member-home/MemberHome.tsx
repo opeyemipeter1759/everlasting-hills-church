@@ -21,6 +21,7 @@ import { OneOnOneCard } from "./OneOnOneCard";
 import { GiftExchangeCard } from "./GiftExchangeCard";
 import { SpouseRequestsInbox } from "@/components/dashboard/settings/SpouseLink";
 import LatestSermonSummary from "@/components/sermon-digest/LatestSermonSummary";
+import { WrappedDashboardCard } from "@/components/dashboard/wrapped/WrappedDashboardCard";
 import { DashboardColumns, MainColumn, SideColumn, Tile } from "@/components/ui/layout/DashboardColumns";
 
 const DEFAULT_STREAK: StreakState = {
@@ -96,6 +97,7 @@ export default function MemberHome(props: MemberHomePropsOptional) {
         </MainColumn>
 
         <SideColumn>
+          <Tile order={1}><WrappedDashboardCard /></Tile>
           <Tile order={3}>
             <CheckInPanel todayService={todayService} hasCheckedInToday={hasCheckedInToday} nextService={nextService} />
           </Tile>
