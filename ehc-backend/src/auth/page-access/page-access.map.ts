@@ -108,7 +108,18 @@ export const PAGE_ACCESS: PageAccessEntry[] = [
   {
     href: '/dashboard/follow-up/overview',
     role: Role.FIRST_TIMER_CONTACT,
-    paths: ['/follow-up/overview', '/follow-up/pipeline', '/follow-up/first-timers'],
+    // Rows log activity (/care-check-ins) and open the first-timer page, which
+    // reads activity history, approvals, the opening message and notes.
+    paths: [
+      '/follow-up/overview',
+      '/follow-up/pipeline',
+      '/follow-up/first-timers',
+      '/follow-up/notes',
+      '/care-check-ins',
+      '/approvals/subject',
+      '/approvals/access',
+      '/opening-message/first-timers',
+    ],
   },
 
   // ── Departments, units, ushering ──────────────────────────────────────────

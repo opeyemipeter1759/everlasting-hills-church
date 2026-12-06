@@ -190,3 +190,26 @@ describe('PageAccessGuard — view-only grants', () => {
     expect(req.user?.role).toBe(Role.MEMBER);
   });
 });
+
+describe('PageAccessGuard — First-timer overview', () => {
+  // The Overview logs activity on a row, and its rows open the first-timer page,
+  // which reads activity history, approvals, the opening message and notes.
+  it.each([
+    '/follow-up/overview/2026',
+    '/follow-up/pipeline',
+    '/follow-up/first-timers/v1',
+    '/care-check-ins',
+    '/care-check-ins/people/VISITOR/v1',
+    '/approvals/subject/v1',
+    '/approvals/access',
+    '/opening-message/first-timers/v1',
+    '/follow-up/notes/visitor/v1',
+  ])('lets a member given the page work as the first-timer contact on %s', async (path) => {
+    const { service } = grants('/dashboard/follow-up/overview');
+    const { req, ctx } = makeRequest(makeUser(Role.MEMBER), path);
+
+    await new PageAccessGuard(service).canActivate(ctx);
+
+    expect(req.user?.effectiveRoles).toContain(Role.FIRST_TIMER_CONTACT);
+  });
+});
