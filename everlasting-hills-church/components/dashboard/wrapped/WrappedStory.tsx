@@ -3,13 +3,9 @@
 import { useEffect, useMemo } from "react";
 import { X } from "lucide-react";
 import type { WrappedResponse } from "@/lib/api/wrapped";
-import { buildSlides, type SlideKey } from "./wrapped-slides";
+import { buildSlides } from "./wrapped-slides";
 import { useStoryPlayer } from "./useStoryPlayer";
-
-/** One slide's content. Replaced by the real slides. */
-function SlideView({ slide }: { slide: SlideKey; data: WrappedResponse }) {
-  return <p className="text-2xl font-bold">{slide}</p>;
-}
+import { SlideView } from "./SlideView";
 
 /**
  * The Wrapped story, full screen: a progress bar per slide, tap the left third to go
@@ -52,7 +48,7 @@ export function WrappedStory({ data, onClose, autoMs }: { data: WrappedResponse;
       </button>
 
       <div data-testid="story-slide" data-slide={slide} className="relative flex flex-1 items-center justify-center px-6">
-        <SlideView slide={slide} data={data} />
+        <SlideView key={slide} slide={slide} data={data} />
       </div>
 
       {/* Tap zones over the slide: left third back, the rest forward. */}
