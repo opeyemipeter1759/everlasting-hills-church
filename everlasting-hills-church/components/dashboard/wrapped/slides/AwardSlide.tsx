@@ -1,36 +1,65 @@
-import type { WrappedAward } from "@/lib/api/wrapped";
-import { SlideFrame } from "./SlideFrame";
-import { initials, plural } from "./copy";
+"use client";
 
-function Face({ name, photoUrl }: { name: string; photoUrl: string | null }) {
-  const ring = "h-20 w-20 rounded-full border-4 border-white/80 shadow-lg";
-  return photoUrl
-    // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={photoUrl} alt={name} className={`${ring} object-cover`} />
-    : <span aria-hidden="true" className={`${ring} flex items-center justify-center bg-white/20 text-2xl font-black`}>{initials(name)}</span>;
+import type { WrappedAward } from "@/lib/api/wrapped";
+import { Crown, Trophy } from "lucide-react";
+import { Confetti } from "../motion/Confetti";
+import { Pop, Rise } from "../motion/Rise";
+import { Face } from "./Face";
+import { SlideFrame } from "./SlideFrame";
+import { plural } from "./copy";
+
+type Winner = WrappedAward["winners"][number];
+
+/** One winner: photo (big for a single winner), crown for the first, name under it. */
+function Podium({ winner, size, crown, delay }: { winner: Winner; size: string; crown: boolean; delay: number }) {
+  return (
+    <Pop delay={delay} className="flex min-w-0 flex-col items-center gap-2">
+      <span className="relative">
+        {crown && <Crown aria-hidden="true" size={44} className="absolute -top-9 left-1/2 -translate-x-1/2 rotate-[-8deg] fill-[#FFD60A] text-[#FFD60A] drop-shadow-lg" />}
+        <Face name={winner.name} photoUrl={winner.photoUrl} size={size} />
+      </span>
+      <span className="max-w-[9rem] text-center text-base font-bold leading-tight">{winner.name}</span>
+    </Pop>
+  );
 }
 
-/** One award: the church's winner(s), with photos, and where the member placed. */
+/** One award: the church's winner(s) with their photos on a podium, and where the member placed. */
 export function AwardSlide({ award }: { award: WrappedAward }) {
   const { winners, othersCount, mine, unit } = award;
   const you = `You: ${plural(mine.value, unit)}${mine.topPercent !== null ? ` · Top ${mine.topPercent}%` : ""}`;
+  // The first winner stands in the middle, raised.
+  const order = winners.length === 3 ? [winners[1]!, winners[0]!, winners[2]!] : winners;
   return (
-    <SlideFrame label={award.title}>
+    <SlideFrame label="Church award">
+      {winners.length > 0 && <Confetti />}
+      <Rise>
+        <p className="font-display text-[40px] font-black leading-[1.05] text-[#FFD60A]">{award.title}</p>
+      </Rise>
       {winners.length === 0 ? (
-        <p className="text-3xl font-black">No winner yet</p>
+        <Pop delay={0.3} className="flex flex-col items-center gap-3">
+          <span className="flex h-36 w-36 items-center justify-center rounded-full bg-white/10"><Trophy size={64} aria-hidden="true" /></span>
+          <p className="font-display text-3xl font-black">No winner yet</p>
+        </Pop>
       ) : (
         <>
-          <div className="flex justify-center -space-x-3">
-            {winners.map((w) => <Face key={w.name} name={w.name} photoUrl={w.photoUrl} />)}
+          <div className={`mt-8 flex w-full items-end justify-center ${winners.length > 1 ? "gap-3" : ""}`}>
+            {order.map((w) => {
+              const first = w === winners[0];
+              const size = winners.length === 1 ? "h-48 w-48 text-[30px]" : first ? "h-32 w-32 text-[22px]" : "h-24 w-24 text-[18px]";
+              return <Podium key={`${w.name}-${winners.indexOf(w)}`} winner={w} size={size} crown={first} delay={first ? 0.35 : 0.6} />;
+            })}
           </div>
-          <p className="text-2xl font-black">
-            {winners.map((w) => w.name).join(", ")}
-            {othersCount > 0 && <span className="font-semibold text-white/80"> and {othersCount} others</span>}
-          </p>
-          <p className="text-white/80">{plural(winners[0]!.value, unit)}</p>
+          <Rise delay={0.8}>
+            <p className="text-lg font-semibold">
+              {plural(winners[0]!.value, unit)}
+              {othersCount > 0 && <span className="opacity-80"> · and {othersCount} others</span>}
+            </p>
+          </Rise>
         </>
       )}
-      <p className="mt-4 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold">{you}</p>
+      <Rise delay={1}>
+        <p className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#240046] shadow-lg">{you}</p>
+      </Rise>
     </SlideFrame>
   );
 }

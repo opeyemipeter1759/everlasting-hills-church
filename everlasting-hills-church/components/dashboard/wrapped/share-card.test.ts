@@ -28,6 +28,7 @@ describe("drawShareCard", () => {
     expect(text).toContain("2026");
     expect(text).toContain("18");
     expect(text).toContain("about 116");
+    expect(text).toContain("The Listener");
     expect(text).not.toContain("Ada Obi");
   });
 

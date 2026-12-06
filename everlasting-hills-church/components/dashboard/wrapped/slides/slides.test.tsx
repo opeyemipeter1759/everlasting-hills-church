@@ -6,6 +6,7 @@ import { IntroSlide } from "./IntroSlide";
 import { sampleYear, zeroYear } from "../wrapped-fixtures";
 
 afterEach(cleanup);
+const exact = (t: string) => screen.getByText(t, { selector: ".sr-only" });
 
 describe("Gathering and Word slides", () => {
   it("shows zeros as zeros, with no missed count", () => {
@@ -14,17 +15,15 @@ describe("Gathering and Word slides", () => {
     expect(screen.queryByText(/missed/i)).not.toBeInTheDocument();
   });
 
-  it("shows the run and the best month", () => {
-    const { unmount } = render(<GatheringSlide kind="run" data={sampleYear} />);
-    expect(screen.getByText(/6 services in a row/)).toBeInTheDocument();
-    unmount();
-    render(<GatheringSlide kind="month" data={sampleYear} />);
-    expect(screen.getByText(/September/)).toBeInTheDocument();
+  it("shows the run", () => {
+    render(<GatheringSlide kind="run" data={sampleYear} />);
+    expect(screen.getByText(/services in a row/)).toBeInTheDocument();
+    expect(exact("6")).toBeInTheDocument();
   });
 
-  it("shows a best month of none yet at zero", () => {
-    render(<GatheringSlide kind="month" data={zeroYear} />);
-    expect(screen.getByText("0")).toBeInTheDocument();
+  it("names the day it all started", () => {
+    render(<GatheringSlide kind="first" data={sampleYear} />);
+    expect(screen.getByText("Sunday, 11 January")).toBeInTheDocument();
   });
 
   it('says "about" for minutes', () => {
@@ -38,8 +37,16 @@ describe("Gathering and Word slides", () => {
     expect(screen.getByText(/Faith/)).toBeInTheDocument();
     unmount();
     render(<WordSlide kind="reading" data={sampleYear} />);
-    expect(screen.getByText("25")).toBeInTheDocument();
+    expect(exact("25")).toBeInTheDocument();
     expect(screen.getByText(/1 book finished/)).toBeInTheDocument();
+  });
+
+  it("lists the top sermons in order", () => {
+    render(<WordSlide kind="topSermons" data={sampleYear} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Walking by Faith");
+    expect(items[1]).toHaveTextContent("Grace Abounds");
+    expect(items[0]).toHaveTextContent("52 min");
   });
 
   it("greets the member for the year", () => {

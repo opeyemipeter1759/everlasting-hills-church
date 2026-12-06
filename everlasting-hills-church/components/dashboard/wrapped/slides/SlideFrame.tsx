@@ -1,24 +1,24 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { Rise } from "../motion/Rise";
 
 /**
- * The shared layout of a Wrapped slide: a small label, an optional big number,
- * and the line under it. Fades and rises in unless reduced motion is on.
+ * The layout every slide shares: a small label at the top and the slide's
+ * content filling the rest, centred. Colours and motion come from the story.
  */
-export function SlideFrame({ label, big, children }: { label: string; big?: ReactNode; children?: ReactNode }) {
-  const still = useReducedMotion();
+export function SlideFrame({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <motion.div
-      initial={still ? false : { opacity: 0, y: 24 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      className="flex w-full max-w-sm flex-col items-center gap-4 text-center"
-    >
-      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-white/70">{label}</p>
-      {big !== undefined && <p className="font-display text-7xl font-black leading-none sm:text-8xl">{big}</p>}
-      {children}
-    </motion.div>
+    <div className={`relative flex h-full w-full flex-col px-7 pb-20 pt-20 ${className}`}>
+      <Rise className="text-center">
+        <span className="inline-block rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em] backdrop-blur-sm">
+          {label}
+        </span>
+      </Rise>
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">{children}</div>
+    </div>
   );
 }
+
+/** The huge number style used across the slides. */
+export const BIG = "font-display text-[88px] font-black leading-[0.9] tracking-tight sm:text-[104px]";
