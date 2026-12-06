@@ -26,6 +26,12 @@ describe("year slides", () => {
     expect(screen.getByText(/68 of us/)).toBeInTheDocument();
   });
 
+  it("leaves zero figures off the summary", () => {
+    render(<OutroSlide data={{ ...sampleYear, word: { ...sampleYear.word!, minutes: 0 } }} />);
+    expect(screen.queryByText("sermon minutes")).not.toBeInTheDocument();
+    expect(screen.getByText("services")).toBeInTheDocument();
+  });
+
   it("sums the year up with share and watch again", () => {
     const onReplay = vi.fn();
     render(<OutroSlide data={sampleYear} onReplay={onReplay} />);

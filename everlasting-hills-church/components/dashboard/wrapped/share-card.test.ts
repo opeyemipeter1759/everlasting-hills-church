@@ -32,6 +32,12 @@ describe("drawShareCard", () => {
     expect(text).not.toContain("Ada Obi");
   });
 
+  it("leaves zero figures off the image", () => {
+    const ctx = fakeCanvasContext();
+    drawShareCard(ctx, { ...sampleYear, word: { ...sampleYear.word!, minutes: 0 } }, null);
+    expect(ctx.texts).not.toContain("sermon minutes");
+  });
+
   it("draws initials when there is no photo", () => {
     const ctx = fakeCanvasContext();
     drawShareCard(ctx, { ...sampleYear, member: { firstName: "Kemi", photoUrl: null } }, null);

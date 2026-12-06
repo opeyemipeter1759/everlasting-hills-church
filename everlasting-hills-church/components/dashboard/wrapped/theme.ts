@@ -21,7 +21,7 @@ const THEMES = {
 
 const BY_SLIDE: Partial<Record<SlideKey, Theme>> = {
   intro: THEMES.maroon, attended: THEMES.sunset, first: THEMES.ocean, months: THEMES.violet, run: THEMES.ember,
-  sermons: THEMES.ocean, topSermons: THEMES.midnight, speaker: THEMES.violet, reading: THEMES.forest,
+  sermons: THEMES.ocean, topSermons: THEMES.midnight, speaker: THEMES.violet, reading: THEMES.forest, writing: THEMES.sunset,
   persona: THEMES.sunset, church: THEMES.ember, outro: THEMES.maroon,
 };
 

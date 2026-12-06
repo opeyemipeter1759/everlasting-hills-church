@@ -7,17 +7,23 @@ afterEach(cleanup);
 
 describe("AwardSlide", () => {
   it("names winners with photos, initials without, and the others count", () => {
-    render(<AwardSlide award={{ ...faithful, winners: [{ name: "Ada Obi", photoUrl: "https://x/a.jpg", value: 25 }, { name: "Tunde Bello", photoUrl: null, value: 25 }], othersCount: 4 }} />);
+    render(<AwardSlide award={{ ...faithful, winners: [{ name: "Ada Obi", photoUrl: "https://x/a.jpg", value: 25, detail: null }, { name: "Tunde Bello", photoUrl: null, value: 25, detail: null }], othersCount: 4 }} />);
     expect(screen.getByRole("img", { name: "Ada Obi" })).toBeInTheDocument();
     expect(screen.getByText("TB")).toBeInTheDocument();
     expect(screen.getByText(/and 4 others/)).toBeInTheDocument();
   });
 
-  it("shows the member placing, or just the zero", () => {
+  it("names the winning article", () => {
+    render(<AwardSlide award={{ ...faithful, key: "BEST_ARTICLE", title: "Most Loved Article", unit: "likes",
+      winners: [{ name: "Ada Obi", photoUrl: null, value: 13, detail: "Grace upon grace" }] }} />);
+    expect(screen.getByText("“Grace upon grace”")).toBeInTheDocument();
+  });
+
+  it("shows the member placing, and nothing about them at zero", () => {
     const { rerender } = render(<AwardSlide award={{ ...faithful, mine: { value: 18, topPercent: 15 } }} />);
     expect(screen.getByText("You: 18 services · Top 15%")).toBeInTheDocument();
     rerender(<AwardSlide award={{ ...faithful, mine: { value: 0, topPercent: null } }} />);
-    expect(screen.getByText("You: 0 services")).toBeInTheDocument();
+    expect(screen.queryByText(/^You:/)).not.toBeInTheDocument();
   });
 
   it("uses the singular for one", () => {

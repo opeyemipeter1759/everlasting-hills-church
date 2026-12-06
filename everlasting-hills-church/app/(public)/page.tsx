@@ -8,6 +8,7 @@ import HeroSection from "@/components/home/HeroSection";
 import SermonsSection from "@/components/home/SermonsSection";
 import AttendanceSection from "@/components/home/AttendanceSection";
 import HomeAnnouncementBar from "@/components/home/HomeAnnouncementBar";
+import WrappedHomeBanner from "@/components/home/WrappedHomeBanner";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
 import { getAllSiteSettings, SETMAN_FALLBACK, type SermonsContent, type SetmanContent } from "@/lib/site-settings";
 import { getStructuredContent } from "@/lib/cms-page";
@@ -66,6 +67,7 @@ export default async function HomePage({
       )}
       <HeroSection content={settings.HERO} />
       <HomeAnnouncementBar />
+      <WrappedHomeBanner />
       {/* <PublicDailyScriptureSection />
       <WordOfTheDaySection /> */}
       <SetmanSection content={home.setman} />

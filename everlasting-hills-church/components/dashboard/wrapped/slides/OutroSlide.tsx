@@ -45,10 +45,12 @@ export function OutroSlide({ data, onReplay }: { data: WrappedResponse; onReplay
 
   const g = data.gathering;
   const w = data.word;
-  const stats = [
+  // Only what the member took part in.
+  const stats = ([
     [g?.attended ?? 0, "services"], [g?.longestRun ?? 0, "in a row"],
     [w?.minutes ?? 0, "sermon minutes"], [w?.planDays ?? 0, "plan days"],
-  ] as const;
+    [data.writing?.published ?? 0, "articles"],
+  ] as [number, string][]).filter(([value]) => value > 0).slice(0, 4);
   const top = w?.topSermons[0];
   return (
     <SlideFrame label="That's a wrap" className="!pt-16">
@@ -60,29 +62,31 @@ export function OutroSlide({ data, onReplay }: { data: WrappedResponse; onReplay
             <p className="font-display text-3xl font-black text-[#FFD166]">{persona(data).title}</p>
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {stats.map(([n, label]) => (
-            <div key={label} className="rounded-2xl bg-white/10 p-3 text-left">
-              <p className="font-display text-3xl font-black">{n.toLocaleString()}</p>
-              <p className="text-xs font-semibold opacity-75">{label}</p>
-            </div>
-          ))}
-        </div>
+        {stats.length > 0 ? (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {stats.map(([n, label]) => (
+              <div key={label} className="rounded-2xl bg-white/10 p-3 text-left">
+                <p className="font-display text-3xl font-black">{n.toLocaleString()}</p>
+                <p className="text-xs font-semibold opacity-75">{label}</p>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {top && <p className="mt-3 text-left text-sm"><span className="opacity-75">Top sermon </span><span className="font-bold">{top.title}</span></p>}
       </Rise>
       <Rise delay={0.4} className="flex w-full flex-col gap-2">
-        <button type="button" onClick={share} disabled={phase === "working"} {...own}
+        <button type="button" onClick={share} disabled={phase === "working"} data-noshare="" {...own}
           className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 font-bold text-[#87102C] shadow-xl transition active:scale-95 disabled:opacity-70">
           <Share2 size={18} aria-hidden="true" /> Share my Wrapped
         </button>
         {onReplay && (
-          <button type="button" onClick={onReplay} {...own}
+          <button type="button" onClick={onReplay} data-noshare="" {...own}
             className="pointer-events-auto inline-flex items-center justify-center gap-2 rounded-full border border-white/50 px-6 py-3 font-semibold transition active:scale-95">
             <RotateCcw size={16} aria-hidden="true" /> Watch again
           </button>
         )}
       </Rise>
-      <p role="status" className="min-h-[1.25rem] text-sm opacity-90">{NOTE[phase]}</p>
+      <p role="status" data-noshare="" className="min-h-[1.25rem] text-sm opacity-90">{NOTE[phase]}</p>
     </SlideFrame>
   );
 }

@@ -73,12 +73,14 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, data: WrappedRespon
   ctx.font = `800 50px ${sans}`;
   ctx.fillText(p.title, W / 2, 886);
 
-  const tiles: [string, string][] = [
-    [String(g?.attended ?? 0), "services"],
-    [String(g?.longestRun ?? 0), "in a row"],
-    [`about ${w?.minutes ?? 0}`, "sermon minutes"],
-    [String(w?.planDays ?? 0), "reading plan days"],
-  ];
+  // Only what the member took part in.
+  const tiles = ([
+    [g?.attended ?? 0, String(g?.attended ?? 0), "services"],
+    [g?.longestRun ?? 0, String(g?.longestRun ?? 0), "in a row"],
+    [w?.minutes ?? 0, `about ${w?.minutes ?? 0}`, "sermon minutes"],
+    [w?.planDays ?? 0, String(w?.planDays ?? 0), "reading plan days"],
+    [data.writing?.published ?? 0, String(data.writing?.published ?? 0), "articles"],
+  ] as [number, string, string][]).filter(([n]) => n > 0).slice(0, 4).map(([, big, label]) => [big, label] as [string, string]);
   tiles.forEach(([big, label], i) => {
     const x = 90 + (i % 2) * 460;
     const y = 980 + Math.floor(i / 2) * 330;

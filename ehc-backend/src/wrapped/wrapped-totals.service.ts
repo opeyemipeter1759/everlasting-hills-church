@@ -13,7 +13,9 @@ const dateBounds = (year: number) => ({ gte: new Date(Date.UTC(year, 0, 1)), lt:
 
 /**
  * Each active member's figure for each award, for one year up to now: services
- * attended, sermon minutes, reading plan days, books finished. Super admins are left out.
+ * attended, sermon minutes, reading plan days, books finished, articles written
+ * this year, comments this year on their most-commented article, and likes on
+ * their most-loved article of the year. Super admins are left out.
  */
 @Injectable()
 export class WrappedTotalsService {
@@ -39,7 +41,7 @@ export class WrappedTotalsService {
     const { start, end } = yearBounds(year);
     const until = now < end ? now : end;
     const tenantId = this.tenantId;
-    const [members, attendance, listening, plan, books] = await Promise.all([
+    const [members, attendance, listening, plan, books, articles] = await Promise.all([
       // Anyone who is or ever was a super admin (system and test accounts included) is left out.
       this.prisma.member.findMany({
         where: { tenantId, status: 'ACTIVE', Profile: { RoleGrantOf: { none: { role: 'SUPER_ADMIN' } } } },
@@ -65,6 +67,11 @@ export class WrappedTotalsService {
         where: { tenantId, readAt: { gte: start, lt: end } },
         _count: { _all: true },
       }),
+      // Every published article, with the comments it drew this year.
+      this.prisma.memberArticle.findMany({
+        where: { tenantId, status: 'PUBLISHED' },
+        select: { authorId: true, likeCount: true, publishedAt: true, _count: { select: { Comments: { where: { createdAt: { gte: start, lt: end } } } } } },
+      }),
     ]);
 
     const active = new Set(members.map((m) => m.id));
@@ -72,7 +79,24 @@ export class WrappedTotalsService {
     const keep = (rows: { id: string | undefined; value: number }[]) =>
       new Map(rows.filter((r): r is { id: string; value: number } => !!r.id && active.has(r.id) && r.value > 0).map((r) => [r.id, r.value]));
 
+    const written = new Map<string, number>();
+    const comments = new Map<string, number>();
+    const bestLikes = new Map<string, number>();
+    for (const a of articles) {
+      const id = memberOfProfile.get(a.authorId);
+      if (!id) continue;
+      // The member's single most-commented article this year.
+      comments.set(id, Math.max(comments.get(id) ?? 0, a._count.Comments));
+      if (!a.publishedAt || a.publishedAt < start || a.publishedAt >= end) continue;
+      written.set(id, (written.get(id) ?? 0) + 1);
+      bestLikes.set(id, Math.max(bestLikes.get(id) ?? 0, a.likeCount));
+    }
+    const rows = (m: Map<string, number>) => [...m].map(([id, value]) => ({ id, value }));
+
     return {
+      TOP_WRITER: keep(rows(written)),
+      MOST_COMMENTED: keep(rows(comments)),
+      BEST_ARTICLE: keep(rows(bestLikes)),
       FAITHFUL: keep(attendance.map((r) => ({ id: r.memberId, value: r._count._all }))),
       LISTENER: keep(listening.map((r) => ({ id: r.memberId, value: Math.round((r._sum.positionSec ?? 0) / 60) }))),
       IN_THE_WORD: keep(plan.map((r) => ({ id: memberOfProfile.get(r.profileId), value: r._count._all }))),
