@@ -5062,6 +5062,51 @@ model GiftExchangeEntry {
   @@index([tenantId, status])
 }
 
+enum GiftDrawStatus {
+  /// Made automatically when the countdown ends; admins can reshuffle and change pairs.
+  DRAFT
+  /// Admin approved: members see who they are buying for; pairs are locked.
+  APPROVED
+}
+
+/// Which circle a pair belongs to. Gift-exchange-only members are paired among
+/// themselves; members also coming to the picnic are paired among themselves.
+enum GiftPairGroup {
+  GIFT_ONLY
+  PICNIC
+}
+
+/// One gift exchange draw per exchange day: a one-way circle per group (A buys for B,
+/// B for C, … the last for A). Member ids are stored plainly, without relations.
+model GiftExchangeDraw {
+  id           String             @id
+  tenantId     String
+  /// The exchange moment this draw is for (the countdown target).
+  targetDate   DateTime
+  status       GiftDrawStatus     @default(DRAFT)
+  /// Profile.id of the admin who approved it.
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  Pairs        GiftExchangePair[]
+
+  @@unique([tenantId, targetDate])
+}
+
+/// The giver buys a gift for the receiver. Each member gives once and receives once within a draw.
+model GiftExchangePair {
+  id         String           @id
+  drawId     String
+  group      GiftPairGroup
+  giverId    String
+  receiverId String
+  Draw       GiftExchangeDraw @relation(fields: [drawId], references: [id], onDelete: Cascade)
+
+  @@unique([drawId, giverId])
+  @@index([drawId, receiverId])
+}
+
 /// A program: the identity and rhythm of a ministry meeting (Prayer Watch, Furnace).
 /// Public at /programs once PUBLISHED. Dates are computed in its timezone by ProgramsOccurrences.
 model Program {

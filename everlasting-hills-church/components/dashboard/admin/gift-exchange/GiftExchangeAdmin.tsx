@@ -7,6 +7,7 @@ import GiftAdminHero from "./GiftAdminHero";
 import GiftStats, { type GiftFilter } from "./GiftStats";
 import GiftEntryRow from "./GiftEntryRow";
 import PublicPicnicSignups from "./PublicPicnicSignups";
+import GiftPairingPanel from "./GiftPairingPanel";
 
 const TITLES: Record<GiftFilter | "all", string> = {
   all: "Members who signed up",
@@ -38,6 +39,7 @@ export default function GiftExchangeAdmin() {
     <div className="mx-auto max-w-5xl space-y-5 px-3 sm:space-y-6 sm:px-5">
       <GiftAdminHero targetDate={data?.targetDate ?? null} />
       <GiftStats counts={data?.counts ?? null} selected={filter} onSelect={setFilter} />
+      <GiftPairingPanel />
 
       <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-white/[0.02]">
         <header className="flex flex-col gap-3 border-b border-gray-100 px-4 py-4 sm:flex-row sm:items-center sm:px-5 dark:border-white/[0.06]">

@@ -6,6 +6,8 @@
  */
 export const COUPLE_HOME = "/couple-dashboard";
 const ROLELESS_HOME = "/dashboard/profile";
+/** Changing your password: open to everyone signed in, roleless accounts included. */
+export const CHANGE_PASSWORD_PATH = "/dashboard/profile/password";
 
 export function isCoupleAccount(appMetadata: { [key: string]: unknown } | null | undefined): boolean {
   return appMetadata?.account === "counselling_couple";

@@ -1,6 +1,21 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { GiftEntryStatus } from '@prisma/client';
-import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { GiftEntryStatus, GiftPairGroup } from '@prisma/client';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+
+export class RedoGiftDrawDto {
+  @ApiPropertyOptional({ enum: GiftPairGroup, description: 'Only reshuffle this group; both when left out' })
+  @IsOptional()
+  @IsEnum(GiftPairGroup)
+  group?: GiftPairGroup;
+}
+
+export class SetGiftReceiverDto {
+  @ApiProperty({ description: 'Member id the giver should buy for instead' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  receiverId!: string;
+}
 
 export enum GiftActivity {
   GIFT_EXCHANGE = 'GIFT_EXCHANGE',

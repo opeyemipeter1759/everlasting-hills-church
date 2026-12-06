@@ -11,19 +11,19 @@ describe('the gift exchange countdown target', () => {
   });
 
   it("uses this year's date until it has passed", () => {
-    expect(toLagosIso(giftExchangeTarget(new Date('2026-11-15T10:00:00Z')))).toBe('2026-12-06T00:00:00.000+01:00');
+    expect(toLagosIso(giftExchangeTarget(new Date('2026-11-15T10:00:00Z')))).toBe('2026-12-06T09:00:00.000+01:00');
   });
 
   it('keeps pointing at the day itself while it is that Sunday, so the countdown shows the day has come', () => {
-    expect(toLagosIso(giftExchangeTarget(new Date('2026-12-06T12:00:00Z')))).toBe('2026-12-06T00:00:00.000+01:00');
+    expect(toLagosIso(giftExchangeTarget(new Date('2026-12-06T12:00:00Z')))).toBe('2026-12-06T09:00:00.000+01:00');
   });
 
   it("moves to next year's once the day is over", () => {
-    expect(toLagosIso(giftExchangeTarget(new Date('2026-12-06T23:00:00Z')))).toBe('2027-12-05T00:00:00.000+01:00');
+    expect(toLagosIso(giftExchangeTarget(new Date('2026-12-06T23:00:00Z')))).toBe('2027-12-05T09:00:00.000+01:00');
   });
 
   it('uses Lagos time to decide the year (New Year’s Eve 23:30 UTC is already January in Lagos)', () => {
-    expect(toLagosIso(giftExchangeTarget(new Date('2026-12-31T23:30:00Z')))).toBe('2027-12-05T00:00:00.000+01:00');
+    expect(toLagosIso(giftExchangeTarget(new Date('2026-12-31T23:30:00Z')))).toBe('2027-12-05T09:00:00.000+01:00');
   });
 
   it('uses GIFT_EXCHANGE_TARGET_DATE when it is set, even if it has passed', () => {
