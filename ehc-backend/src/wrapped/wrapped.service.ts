@@ -115,6 +115,7 @@ export class WrappedService {
       likes: written.reduce((n, a) => n + a.likeCount, 0),
       reads: written.reduce((n, a) => n + a.viewCount, 0),
       commentsReceived: myArticles.reduce((n, a) => n + a._count.Comments, 0),
+      mostComments: myArticles.reduce((n, a) => Math.max(n, a._count.Comments), 0),
       commentsMade,
       topArticle: top ? { title: top.title, likes: top.likeCount, coverImageUrl: top.coverImageUrl ?? null } : null,
     };
@@ -122,7 +123,7 @@ export class WrappedService {
     // The member's own figures come from the same numbers as their slides.
     const mine: Record<AwardKey, number> = {
       FAITHFUL: gathering.attended, LISTENER: word.minutes, IN_THE_WORD: word.planDays, BOOKWORM: word.booksRead,
-      TOP_WRITER: writing.published, MOST_COMMENTED: writing.commentsReceived, BEST_ARTICLE: writing.topArticle?.likes ?? 0,
+      TOP_WRITER: writing.published, MOST_COMMENTED: writing.mostComments, BEST_ARTICLE: writing.topArticle?.likes ?? 0,
     };
     const awards = await this.awards(totals, memberId, mine, year);
     return {
@@ -141,19 +142,25 @@ export class WrappedService {
     };
   }
 
-  /** Each winning author's most-liked article published this year (profileId → title). */
-  private async bestArticleTitles(ids: string[], byId: Map<string, { profileId: string }>, year: number): Promise<Map<string, string>> {
-    const authors = ids.map((id) => byId.get(id)?.profileId).filter((p): p is string => !!p);
-    if (!authors.length) return new Map();
+  /** Each winning author's most-loved article published this year, and most-commented article (profileId → title). */
+  private async articleTitles(ids: string[], byId: Map<string, { profileId: string }>, year: number) {
+    const loved = new Map<string, string>();
+    const commented = new Map<string, string>();
+    const authors = [...new Set(ids.map((id) => byId.get(id)?.profileId).filter((p): p is string => !!p))];
+    if (!authors.length) return { loved, commented };
     const { start, end } = yearBounds(year);
     const rows = await this.prisma.memberArticle.findMany({
-      where: { tenantId: this.tenantId, status: 'PUBLISHED', authorId: { in: authors }, publishedAt: { gte: start, lt: end } },
-      orderBy: { likeCount: 'desc' },
-      select: { authorId: true, title: true },
+      where: { tenantId: this.tenantId, status: 'PUBLISHED', authorId: { in: authors } },
+      select: { authorId: true, title: true, likeCount: true, publishedAt: true, _count: { select: { Comments: { where: { createdAt: { gte: start, lt: end } } } } } },
     });
-    const titles = new Map<string, string>();
-    for (const r of rows) if (!titles.has(r.authorId)) titles.set(r.authorId, r.title);
-    return titles;
+    const best = new Map<string, number>();
+    const most = new Map<string, number>();
+    for (const r of rows) {
+      const thisYear = !r.publishedAt || (r.publishedAt >= start && r.publishedAt < end);
+      if (thisYear && r.likeCount > (best.get(r.authorId) ?? -1)) { best.set(r.authorId, r.likeCount); loved.set(r.authorId, r.title); }
+      if (r._count.Comments > (most.get(r.authorId) ?? -1)) { most.set(r.authorId, r._count.Comments); commented.set(r.authorId, r.title); }
+    }
+    return { loved, commented };
   }
 
   private async awards(totals: Awaited<ReturnType<WrappedTotalsService['forYear']>>, memberId: string | null, mine: Record<AwardKey, number>, year: number): Promise<WrappedAward[]> {
@@ -163,7 +170,8 @@ export class WrappedService {
       ? await this.prisma.member.findMany({ where: { id: { in: ids } }, select: { id: true, profileId: true, firstName: true, lastName: true, photoUrl: true } })
       : [];
     const byId = new Map(people.map((p) => [p.id, p]));
-    const titles = await this.bestArticleTitles(picks.find((p) => p.key === 'BEST_ARTICLE')?.pick?.ids ?? [], byId, year);
+    const winnerIds = picks.filter((p) => p.key === 'BEST_ARTICLE' || p.key === 'MOST_COMMENTED').flatMap((p) => p.pick?.ids ?? []);
+    const titles = await this.articleTitles(winnerIds, byId, year);
 
     return picks.map(({ key, title, unit, pick }) => {
       const value = memberId ? mine[key] : 0;
@@ -176,7 +184,8 @@ export class WrappedService {
         unit,
         winners: (pick?.ids ?? []).flatMap((id) => {
           const p = byId.get(id);
-          const detail = key === 'BEST_ARTICLE' ? titles.get(p?.profileId ?? '') ?? null : null;
+          const detail = key === 'BEST_ARTICLE' ? titles.loved.get(p?.profileId ?? '') ?? null
+            : key === 'MOST_COMMENTED' ? titles.commented.get(p?.profileId ?? '') ?? null : null;
           return p ? [{ name: `${p.firstName} ${p.lastName}`.trim(), photoUrl: p.photoUrl ?? null, value: pick!.value, detail }] : [];
         }),
         othersCount: pick?.othersCount ?? 0,

@@ -14,8 +14,8 @@ const dateBounds = (year: number) => ({ gte: new Date(Date.UTC(year, 0, 1)), lt:
 /**
  * Each active member's figure for each award, for one year up to now: services
  * attended, sermon minutes, reading plan days, books finished, articles written
- * this year, comments received this year, and likes on their best article of the
- * year. Super admins are left out.
+ * this year, comments this year on their most-commented article, and likes on
+ * their most-loved article of the year. Super admins are left out.
  */
 @Injectable()
 export class WrappedTotalsService {
@@ -85,7 +85,8 @@ export class WrappedTotalsService {
     for (const a of articles) {
       const id = memberOfProfile.get(a.authorId);
       if (!id) continue;
-      comments.set(id, (comments.get(id) ?? 0) + a._count.Comments);
+      // The member's single most-commented article this year.
+      comments.set(id, Math.max(comments.get(id) ?? 0, a._count.Comments));
       if (!a.publishedAt || a.publishedAt < start || a.publishedAt >= end) continue;
       written.set(id, (written.get(id) ?? 0) + 1);
       bestLikes.set(id, Math.max(bestLikes.get(id) ?? 0, a.likeCount));

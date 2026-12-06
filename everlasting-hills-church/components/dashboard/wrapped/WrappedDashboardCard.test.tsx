@@ -17,7 +17,7 @@ describe("WrappedDashboardCard", () => {
     render(<WrappedDashboardCard />);
     expect(screen.getByRole("link", { name: /Your 2026 Wrapped is here/ })).toHaveAttribute("href", "/dashboard/wrapped");
     cleanup();
-    mockWrapped({ open: false, year: null, member: null, gathering: null, word: null, church: null, awards: [] });
+    mockWrapped({ open: false, year: null, member: null, gathering: null, word: null, writing: null, church: null, awards: [] });
     const { container } = render(<WrappedDashboardCard />);
     expect(container).toBeEmptyDOMElement();
   });

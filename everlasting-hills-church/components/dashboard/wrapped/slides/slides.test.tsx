@@ -9,9 +9,9 @@ afterEach(cleanup);
 const exact = (t: string) => screen.getByText(t, { selector: ".sr-only" });
 
 describe("Gathering and Word slides", () => {
-  it("shows zeros as zeros, with no missed count", () => {
-    render(<GatheringSlide kind="attended" data={zeroYear} />);
-    expect(screen.getByText(/You came to 0 of 12 services/)).toBeInTheDocument();
+  it("shows services attended, with no missed count", () => {
+    render(<GatheringSlide kind="attended" data={sampleYear} />);
+    expect(screen.getByText(/You came to 18 of 75 services/)).toBeInTheDocument();
     expect(screen.queryByText(/missed/i)).not.toBeInTheDocument();
   });
 

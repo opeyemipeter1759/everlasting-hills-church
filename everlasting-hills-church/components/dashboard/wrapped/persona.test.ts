@@ -17,6 +17,9 @@ describe("persona", () => {
   it("is the Scholar when reading leads", () => {
     expect(persona({ ...zeroYear, word: { ...zeroYear.word!, planDays: 120 } }).key).toBe("SCHOLAR");
   });
+  it("is the Storyteller when writing leads", () => {
+    expect(persona({ ...zeroYear, writing: { ...zeroYear.writing!, published: 4 } })).toMatchObject({ key: "WRITER", title: "The Storyteller" });
+  });
   it("is the Spark for a little of everything", () => {
     expect(persona(withG(2, 50)).key).toBe("SPARK");
   });

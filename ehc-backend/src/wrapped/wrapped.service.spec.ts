@@ -13,6 +13,7 @@ interface Opts {
   faithful?: Record<string, number>;
   bookworm?: Record<string, number>;
   best?: Record<string, number>;
+  commented?: Record<string, number>;
 }
 
 function build(o: Opts = {}) {
@@ -25,7 +26,7 @@ function build(o: Opts = {}) {
   const map = (r: Record<string, number> = {}) => new Map(Object.entries(r));
   const totalsByKey: Record<AwardKey, Map<string, number>> = {
     FAITHFUL: map(o.faithful), LISTENER: map(), IN_THE_WORD: map(), BOOKWORM: map(o.bookworm),
-    TOP_WRITER: map(), MOST_COMMENTED: map(), BEST_ARTICLE: map(o.best),
+    TOP_WRITER: map(), MOST_COMMENTED: map(o.commented), BEST_ARTICLE: map(o.best),
   };
   const prisma = {
     member: {
@@ -95,21 +96,23 @@ describe('WrappedService.me', () => {
     expect(res.church).toEqual({ people: 2, checkIns: 13, minutes: 0, planDays: 0, books: 0, articles: 0, comments: 0 });
   });
 
-  it("adds the member's writing, and names the article of the year", async () => {
-    const { svc, prisma } = build({ best: { a: 12 } });
+  it("adds the member's writing, and names the winning articles", async () => {
+    const { svc, prisma } = build({ best: { a: 12 }, commented: { a: 4 } });
     prisma.memberArticle.findMany.mockImplementation(({ where }) => Promise.resolve(where.authorId === 'p1'
       ? [
           { title: 'Mine', likeCount: 5, viewCount: 40, coverImageUrl: null, publishedAt: new Date('2026-03-01T10:00:00Z'), _count: { Comments: 3 } },
           { title: 'Old', likeCount: 9, viewCount: 90, coverImageUrl: null, publishedAt: new Date('2025-03-01T10:00:00Z'), _count: { Comments: 2 } },
         ]
-      : [{ authorId: 'p-a', title: 'Grace upon grace' }]));
+      : [{ authorId: 'p-a', title: 'Grace upon grace', likeCount: 12, _count: { Comments: 1 } }, { authorId: 'p-a', title: 'Talked about', likeCount: 2, _count: { Comments: 4 } }]));
     prisma.articleComment.count.mockResolvedValue(4);
     const res = await svc.me(member, DEC_6);
-    expect(res.writing).toEqual({ published: 1, likes: 5, reads: 40, commentsReceived: 5, commentsMade: 4, topArticle: { title: 'Mine', likes: 5, coverImageUrl: null } });
+    expect(res.writing).toEqual({ published: 1, likes: 5, reads: 40, commentsReceived: 5, mostComments: 3, commentsMade: 4, topArticle: { title: 'Mine', likes: 5, coverImageUrl: null } });
     const best = res.awards.find((a) => a.key === 'BEST_ARTICLE')!;
     expect(best.winners).toEqual([{ name: 'A X', photoUrl: 'https://img/a', value: 12, detail: 'Grace upon grace' }]);
-    expect(best.mine.value).toBe(5);
-    expect(res.awards.find((a) => a.key === 'MOST_COMMENTED')!.mine.value).toBe(5);
+    expect(best).toMatchObject({ title: 'Most Loved Article', mine: { value: 5 } });
+    const talked = res.awards.find((a) => a.key === 'MOST_COMMENTED')!;
+    expect(talked).toMatchObject({ title: 'Most Commented Article', mine: { value: 3 } });
+    expect(talked.winners[0].detail).toBe('Talked about');
   });
 
   it('answers with zeros for an account without a member record', async () => {
@@ -155,8 +158,8 @@ describe('WrappedTotalsService', () => {
     const t = await svc.forYear(2026, DEC_6);
     expect(t.TOP_WRITER.get('m1')).toBe(2);
     expect(t.TOP_WRITER.has('m2')).toBe(false);
-    expect(t.MOST_COMMENTED.get('m2')).toBe(6);
-    expect(t.MOST_COMMENTED.get('m1')).toBe(3);
+    expect(t.MOST_COMMENTED.get('m2')).toBe(6); // one article's comments, not the sum
+    expect(t.MOST_COMMENTED.get('m1')).toBe(2);
     expect(t.BEST_ARTICLE.get('m1')).toBe(7);
     expect(t.BEST_ARTICLE.has('m2')).toBe(false); // published last year
   });

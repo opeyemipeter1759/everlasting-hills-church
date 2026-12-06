@@ -6,9 +6,9 @@ export const AWARDS: { key: AwardKey; title: string; unit: string }[] = [
   { key: 'LISTENER', title: 'Top Listener', unit: 'minutes' },
   { key: 'IN_THE_WORD', title: 'In the Word', unit: 'reading plan days' },
   { key: 'BOOKWORM', title: 'Bookworm', unit: 'books' },
-  { key: 'TOP_WRITER', title: 'Most Articles', unit: 'articles' },
-  { key: 'MOST_COMMENTED', title: 'Most Talked About', unit: 'comments' },
-  { key: 'BEST_ARTICLE', title: 'Article of the Year', unit: 'likes' },
+  { key: 'TOP_WRITER', title: 'Most Articles Published', unit: 'articles' },
+  { key: 'MOST_COMMENTED', title: 'Most Commented Article', unit: 'comments' },
+  { key: 'BEST_ARTICLE', title: 'Most Loved Article', unit: 'likes' },
 ];
 
 export interface WrappedAward {
@@ -16,7 +16,7 @@ export interface WrappedAward {
   title: string;
   unit: string;
   /** Up to three tied winners; empty when nobody is above zero. */
-  /** `detail` is the winning article's title for Article of the Year, otherwise null. */
+  /** `detail` is the winning article's title for the two article awards, otherwise null. */
   winners: { name: string; photoUrl: string | null; value: number; detail: string | null }[];
   /** More tied winners not shown. */
   othersCount: number;
@@ -56,6 +56,8 @@ export interface WrappedWriting {
   likes: number;
   reads: number;
   commentsReceived: number;
+  /** Comments this year on the member's most-commented article. */
+  mostComments: number;
   commentsMade: number;
   topArticle: { title: string; likes: number; coverImageUrl: string | null } | null;
 }

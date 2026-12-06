@@ -1,14 +1,14 @@
 "use client";
 
 import type { WrappedResponse } from "@/lib/api/wrapped";
-import { BookOpen, Flame, Headphones, Landmark, Sprout, type LucideIcon } from "lucide-react";
+import { BookOpen, Flame, Headphones, Landmark, PenLine, Sprout, type LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { persona, type PersonaKey } from "../persona";
 import { Pop, Rise } from "../motion/Rise";
 import { SlideFrame } from "./SlideFrame";
 
 export const PERSONA_ICON: Record<PersonaKey, LucideIcon> = {
-  PILLAR: Landmark, LISTENER: Headphones, SCHOLAR: BookOpen, SPARK: Flame, SEED: Sprout,
+  PILLAR: Landmark, LISTENER: Headphones, SCHOLAR: BookOpen, WRITER: PenLine, SPARK: Flame, SEED: Sprout,
 };
 
 /** The member's church personality, revealed with a spinning halo. */
