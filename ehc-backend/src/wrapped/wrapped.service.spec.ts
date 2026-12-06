@@ -12,6 +12,7 @@ interface Opts {
   attended?: string[];
   faithful?: Record<string, number>;
   bookworm?: Record<string, number>;
+  best?: Record<string, number>;
 }
 
 function build(o: Opts = {}) {
@@ -24,18 +25,21 @@ function build(o: Opts = {}) {
   const map = (r: Record<string, number> = {}) => new Map(Object.entries(r));
   const totalsByKey: Record<AwardKey, Map<string, number>> = {
     FAITHFUL: map(o.faithful), LISTENER: map(), IN_THE_WORD: map(), BOOKWORM: map(o.bookworm),
+    TOP_WRITER: map(), MOST_COMMENTED: map(), BEST_ARTICLE: map(o.best),
   };
   const prisma = {
     member: {
       findUnique: jest.fn().mockResolvedValue({ firstName: 'Kemi', photoUrl: null, profileId: 'p1' }),
       findMany: jest.fn().mockImplementation(({ where }) =>
-        Promise.resolve(where.id.in.map((id: string) => ({ id, firstName: id.toUpperCase(), lastName: 'X', photoUrl: `https://img/${id}` })))),
+        Promise.resolve(where.id.in.map((id: string) => ({ id, profileId: `p-${id}`, firstName: id.toUpperCase(), lastName: 'X', photoUrl: `https://img/${id}` })))),
     },
     service: { findMany: jest.fn().mockResolvedValue(services) },
     attendanceRecord: { findMany: jest.fn().mockResolvedValue(attended) },
     listenProgress: { findMany: jest.fn().mockResolvedValue([]) },
     memberPlanProgress: { count: jest.fn().mockResolvedValue(0) },
     memberBookRead: { count: jest.fn().mockResolvedValue(0) },
+    memberArticle: { findMany: jest.fn().mockResolvedValue([]) },
+    articleComment: { count: jest.fn().mockResolvedValue(0) },
   };
   const totals = { forYear: jest.fn().mockResolvedValue(totalsByKey) };
   return { svc: new WrappedService(prisma as never, config as never, totals as never), prisma, totals };
@@ -44,7 +48,7 @@ function build(o: Opts = {}) {
 describe('WrappedService.me', () => {
   it('is closed outside December and January', async () => {
     expect(await build().svc.me(member, new Date('2026-07-01T12:00:00Z'))).toEqual(
-      { open: false, year: null, member: null, gathering: null, word: null, church: null, awards: [] });
+      { open: false, year: null, member: null, gathering: null, word: null, writing: null, church: null, awards: [] });
   });
 
   it('counts only services already held, and the run across them', async () => {
@@ -56,16 +60,16 @@ describe('WrappedService.me', () => {
     const res = await build({ attended: ['s1'], faithful: { a: 9, b: 9, c: 9, d: 9, m1: 1 } }).svc.me(member, DEC_6);
     expect(res.awards[0]).toMatchObject({ key: 'FAITHFUL', title: 'Most Faithful in the House', unit: 'services', othersCount: 1 });
     expect(res.awards[0].winners).toEqual([
-      { name: 'A X', photoUrl: 'https://img/a', value: 9 },
-      { name: 'B X', photoUrl: 'https://img/b', value: 9 },
-      { name: 'C X', photoUrl: 'https://img/c', value: 9 },
+      { name: 'A X', photoUrl: 'https://img/a', value: 9, detail: null },
+      { name: 'B X', photoUrl: 'https://img/b', value: 9, detail: null },
+      { name: 'C X', photoUrl: 'https://img/c', value: 9, detail: null },
     ]);
     expect(res.awards[0].mine).toEqual({ value: 1, topPercent: 100 });
   });
 
   it('shows a zero with no rank, and no winner when nobody has any', async () => {
     const res = await build({ bookworm: {} }).svc.me(member, DEC_6);
-    expect(res.awards.map((a) => a.key)).toEqual(['FAITHFUL', 'LISTENER', 'IN_THE_WORD', 'BOOKWORM']);
+    expect(res.awards.map((a) => a.key)).toEqual(['FAITHFUL', 'LISTENER', 'IN_THE_WORD', 'BOOKWORM', 'TOP_WRITER', 'MOST_COMMENTED', 'BEST_ARTICLE']);
     expect(res.awards[3]).toMatchObject({ winners: [], othersCount: 0, mine: { value: 0, topPercent: null } });
   });
 
@@ -88,7 +92,24 @@ describe('WrappedService.me', () => {
       { title: 'Faith', speaker: 'Q', thumbnailUrl: 'https://t/f', minutes: 50 },
       { title: 'Grace', speaker: 'P', thumbnailUrl: null, minutes: 10 },
     ]);
-    expect(res.church).toEqual({ people: 2, checkIns: 13, minutes: 0, planDays: 0, books: 0 });
+    expect(res.church).toEqual({ people: 2, checkIns: 13, minutes: 0, planDays: 0, books: 0, articles: 0, comments: 0 });
+  });
+
+  it("adds the member's writing, and names the article of the year", async () => {
+    const { svc, prisma } = build({ best: { a: 12 } });
+    prisma.memberArticle.findMany.mockImplementation(({ where }) => Promise.resolve(where.authorId === 'p1'
+      ? [
+          { title: 'Mine', likeCount: 5, viewCount: 40, coverImageUrl: null, publishedAt: new Date('2026-03-01T10:00:00Z'), _count: { Comments: 3 } },
+          { title: 'Old', likeCount: 9, viewCount: 90, coverImageUrl: null, publishedAt: new Date('2025-03-01T10:00:00Z'), _count: { Comments: 2 } },
+        ]
+      : [{ authorId: 'p-a', title: 'Grace upon grace' }]));
+    prisma.articleComment.count.mockResolvedValue(4);
+    const res = await svc.me(member, DEC_6);
+    expect(res.writing).toEqual({ published: 1, likes: 5, reads: 40, commentsReceived: 5, commentsMade: 4, topArticle: { title: 'Mine', likes: 5, coverImageUrl: null } });
+    const best = res.awards.find((a) => a.key === 'BEST_ARTICLE')!;
+    expect(best.winners).toEqual([{ name: 'A X', photoUrl: 'https://img/a', value: 12, detail: 'Grace upon grace' }]);
+    expect(best.mine.value).toBe(5);
+    expect(res.awards.find((a) => a.key === 'MOST_COMMENTED')!.mine.value).toBe(5);
   });
 
   it('answers with zeros for an account without a member record', async () => {
@@ -105,6 +126,7 @@ describe('WrappedTotalsService', () => {
       member: { findMany: jest.fn().mockResolvedValue([]) },
       attendanceRecord: { groupBy: groupBy() }, listenProgress: { groupBy: groupBy() },
       memberPlanProgress: { groupBy: groupBy() }, memberBookRead: { groupBy: groupBy() },
+      memberArticle: { findMany: jest.fn().mockResolvedValue([]) },
     };
     return { svc: new WrappedTotalsService(prisma as never, config as never), prisma };
   }
@@ -120,6 +142,23 @@ describe('WrappedTotalsService', () => {
     jest.setSystemTime(DEC_6.getTime() + 11 * 60_000);
     await svc.forYear(2026, DEC_6);
     expect(prisma.member.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts articles written this year, comments received this year, and the best article by likes', async () => {
+    const { svc, prisma } = totals();
+    prisma.member.findMany.mockResolvedValue([{ id: 'm1', profileId: 'p1' }, { id: 'm2', profileId: 'p2' }]);
+    prisma.memberArticle.findMany.mockResolvedValue([
+      { authorId: 'p1', likeCount: 7, publishedAt: new Date('2026-02-01T10:00:00Z'), _count: { Comments: 2 } },
+      { authorId: 'p1', likeCount: 3, publishedAt: new Date('2026-05-01T10:00:00Z'), _count: { Comments: 1 } },
+      { authorId: 'p2', likeCount: 50, publishedAt: new Date('2025-05-01T10:00:00Z'), _count: { Comments: 6 } },
+    ]);
+    const t = await svc.forYear(2026, DEC_6);
+    expect(t.TOP_WRITER.get('m1')).toBe(2);
+    expect(t.TOP_WRITER.has('m2')).toBe(false);
+    expect(t.MOST_COMMENTED.get('m2')).toBe(6);
+    expect(t.MOST_COMMENTED.get('m1')).toBe(3);
+    expect(t.BEST_ARTICLE.get('m1')).toBe(7);
+    expect(t.BEST_ARTICLE.has('m2')).toBe(false); // published last year
   });
 
   it('leaves super admins out of every award', async () => {

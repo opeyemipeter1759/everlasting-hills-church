@@ -6,11 +6,11 @@ import type { AuthUser } from '../auth/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { WrappedTotalsService } from './wrapped-totals.service';
 import { bestMonth, lagosMonth, longestRun, pickWinners, topPercent, wrappedYear, yearBounds } from './wrapped-stats';
-import { AWARDS, type AwardKey, type WrappedAward, type WrappedGathering, type WrappedResponse, type WrappedWord } from './wrapped.types';
+import { AWARDS, type AwardKey, type WrappedAward, type WrappedGathering, type WrappedResponse, type WrappedWord, type WrappedWriting } from './wrapped.types';
 
 const NO_MEMBER = '__no-member__';
 
-const CLOSED: WrappedResponse = { open: false, year: null, member: null, gathering: null, word: null, church: null, awards: [] };
+const CLOSED: WrappedResponse = { open: false, year: null, member: null, gathering: null, word: null, writing: null, church: null, awards: [] };
 
 const sum = (m: Map<string, number>) => [...m.values()].reduce((n, v) => n + v, 0);
 
@@ -82,12 +82,18 @@ export class WrappedService {
     };
 
     const dates = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
-    const [planDays, booksRead] = me
+    const thisYear = { gte: start, lt: end };
+    const [planDays, booksRead, myArticles, commentsMade] = me
       ? await Promise.all([
           this.prisma.memberPlanProgress.count({ where: { tenantId, profileId: me.profileId, completedOn: dates } }),
-          this.prisma.memberBookRead.count({ where: { tenantId, memberId: memberId!, readAt: { gte: start, lt: end } } }),
+          this.prisma.memberBookRead.count({ where: { tenantId, memberId: memberId!, readAt: thisYear } }),
+          this.prisma.memberArticle.findMany({
+            where: { tenantId, authorId: me.profileId, status: 'PUBLISHED' },
+            select: { title: true, likeCount: true, viewCount: true, coverImageUrl: true, publishedAt: true, _count: { select: { Comments: { where: { createdAt: thisYear } } } } },
+          }),
+          this.prisma.articleComment.count({ where: { tenantId, profileId: me.profileId, createdAt: thisYear } }),
         ])
-      : [0, 0];
+      : [0, 0, [], 0];
     const word: WrappedWord = {
       sermonsStarted: listens.length,
       sermonsFinished: listens.filter((l) => l.completed).length,
@@ -102,32 +108,62 @@ export class WrappedService {
       })),
     };
 
+    const written = myArticles.filter((a) => a.publishedAt && a.publishedAt >= start && a.publishedAt < end);
+    const top = [...written].sort((a, b) => b.likeCount - a.likeCount)[0];
+    const writing: WrappedWriting = {
+      published: written.length,
+      likes: written.reduce((n, a) => n + a.likeCount, 0),
+      reads: written.reduce((n, a) => n + a.viewCount, 0),
+      commentsReceived: myArticles.reduce((n, a) => n + a._count.Comments, 0),
+      commentsMade,
+      topArticle: top ? { title: top.title, likes: top.likeCount, coverImageUrl: top.coverImageUrl ?? null } : null,
+    };
+
     // The member's own figures come from the same numbers as their slides.
     const mine: Record<AwardKey, number> = {
       FAITHFUL: gathering.attended, LISTENER: word.minutes, IN_THE_WORD: word.planDays, BOOKWORM: word.booksRead,
+      TOP_WRITER: writing.published, MOST_COMMENTED: writing.commentsReceived, BEST_ARTICLE: writing.topArticle?.likes ?? 0,
     };
-    const awards = await this.awards(totals, memberId, mine);
+    const awards = await this.awards(totals, memberId, mine, year);
     return {
       open: true,
       year,
       member: me ? { firstName: me.firstName, photoUrl: me.photoUrl ?? null } : null,
       gathering,
       word,
+      writing,
       church: {
         people: totals.FAITHFUL.size, checkIns: sum(totals.FAITHFUL), minutes: sum(totals.LISTENER),
         planDays: sum(totals.IN_THE_WORD), books: sum(totals.BOOKWORM),
+        articles: sum(totals.TOP_WRITER), comments: sum(totals.MOST_COMMENTED),
       },
       awards,
     };
   }
 
-  private async awards(totals: Awaited<ReturnType<WrappedTotalsService['forYear']>>, memberId: string | null, mine: Record<AwardKey, number>): Promise<WrappedAward[]> {
+  /** Each winning author's most-liked article published this year (profileId → title). */
+  private async bestArticleTitles(ids: string[], byId: Map<string, { profileId: string }>, year: number): Promise<Map<string, string>> {
+    const authors = ids.map((id) => byId.get(id)?.profileId).filter((p): p is string => !!p);
+    if (!authors.length) return new Map();
+    const { start, end } = yearBounds(year);
+    const rows = await this.prisma.memberArticle.findMany({
+      where: { tenantId: this.tenantId, status: 'PUBLISHED', authorId: { in: authors }, publishedAt: { gte: start, lt: end } },
+      orderBy: { likeCount: 'desc' },
+      select: { authorId: true, title: true },
+    });
+    const titles = new Map<string, string>();
+    for (const r of rows) if (!titles.has(r.authorId)) titles.set(r.authorId, r.title);
+    return titles;
+  }
+
+  private async awards(totals: Awaited<ReturnType<WrappedTotalsService['forYear']>>, memberId: string | null, mine: Record<AwardKey, number>, year: number): Promise<WrappedAward[]> {
     const picks = AWARDS.map((a) => ({ ...a, pick: pickWinners(totals[a.key]) }));
     const ids = [...new Set(picks.flatMap((p) => p.pick?.ids ?? []))];
     const people = ids.length
-      ? await this.prisma.member.findMany({ where: { id: { in: ids } }, select: { id: true, firstName: true, lastName: true, photoUrl: true } })
+      ? await this.prisma.member.findMany({ where: { id: { in: ids } }, select: { id: true, profileId: true, firstName: true, lastName: true, photoUrl: true } })
       : [];
     const byId = new Map(people.map((p) => [p.id, p]));
+    const titles = await this.bestArticleTitles(picks.find((p) => p.key === 'BEST_ARTICLE')?.pick?.ids ?? [], byId, year);
 
     return picks.map(({ key, title, unit, pick }) => {
       const value = memberId ? mine[key] : 0;
@@ -140,7 +176,8 @@ export class WrappedService {
         unit,
         winners: (pick?.ids ?? []).flatMap((id) => {
           const p = byId.get(id);
-          return p ? [{ name: `${p.firstName} ${p.lastName}`.trim(), photoUrl: p.photoUrl ?? null, value: pick!.value }] : [];
+          const detail = key === 'BEST_ARTICLE' ? titles.get(p?.profileId ?? '') ?? null : null;
+          return p ? [{ name: `${p.firstName} ${p.lastName}`.trim(), photoUrl: p.photoUrl ?? null, value: pick!.value, detail }] : [];
         }),
         othersCount: pick?.othersCount ?? 0,
         mine: { value, topPercent: topPercent(value, [...all.values()].filter((v) => v > 0)) },
