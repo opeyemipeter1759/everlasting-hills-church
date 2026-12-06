@@ -40,6 +40,7 @@ import { OverviewModule } from './overview/overview.module';
 import { MemberHomeModule } from './member-home/member-home.module';
 import { ServiceReadinessModule } from './service-readiness/service-readiness.module';
 import { GiftExchangeModule } from './gift-exchange/gift-exchange.module';
+import { WrappedModule } from './wrapped/wrapped.module';
 import { SessionsModule } from './sessions/sessions.module';
 import { AdminModule } from './admin/admin.module';
 import { ReportsModule } from './reports/reports.module';
@@ -167,6 +168,7 @@ import { ProgramsModule } from './programs/programs.module';
     MemberHomeModule,
     ServiceReadinessModule,
     GiftExchangeModule,
+    WrappedModule,
     SessionsModule,
     AdminModule,
     ReportsModule,

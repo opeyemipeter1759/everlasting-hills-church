@@ -49530,6 +49530,53 @@
           "visitors"
         ]
       }
+    },
+    "/wrapped/me": {
+      "get": {
+        "operationId": "WrappedController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "My Year Wrapped (open 1 December to 31 January): Gathering, The Word, and the four awards with winners",
+        "tags": [
+          "wrapped"
+        ]
+      }
     }
   },
   "servers": [],
