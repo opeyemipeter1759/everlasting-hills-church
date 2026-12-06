@@ -25,6 +25,8 @@ export interface GiftExchangeMe extends GiftChoice {
   pairing: GiftPairingStatus | null;
   /** Who this member buys a gift for, once the pairs are approved. */
   buyingFor: { name: string; photoUrl: string | null } | null;
+  /** Joining, changing and withdrawing stay open until the admins approve the pairs. */
+  registrationOpen: boolean;
 }
 
 export type GiftPairingStatus = "PENDING" | "APPROVED";

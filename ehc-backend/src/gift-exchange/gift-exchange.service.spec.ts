@@ -15,15 +15,24 @@ function build(entry: { status: string; rejectionReason?: string | null } | null
       count: jest.fn().mockResolvedValue(total),
       create: jest.fn().mockResolvedValue({}),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-      findFirst: jest.fn().mockResolvedValue(entry ? { id: 'e1' } : null),
+      findFirst: jest.fn().mockResolvedValue(entry ? { id: 'e1', memberId: 'm1' } : null),
       update: jest.fn().mockResolvedValue({ id: 'e1' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       groupBy: jest.fn().mockResolvedValue([]),
       findMany: jest.fn().mockResolvedValue([]),
     },
   };
-  const draws = { forMember: jest.fn().mockResolvedValue({ pairing: null, buyingFor: null }) };
-  return { svc: new GiftExchangeService(prisma as never, config() as never, draws as never), admin: new GiftExchangeAdminService(prisma as never, config() as never), prisma };
+  const draws = {
+    forMember: jest.fn().mockResolvedValue({ pairing: null, buyingFor: null }),
+    registrationOpen: jest.fn().mockResolvedValue(true),
+    syncMember: jest.fn().mockResolvedValue(undefined),
+  };
+  return {
+    svc: new GiftExchangeService(prisma as never, config() as never, draws as never),
+    admin: new GiftExchangeAdminService(prisma as never, config() as never, draws as never),
+    prisma,
+    draws,
+  };
 }
 
 const both = { giftExchange: true, picnic: true };
@@ -127,5 +136,44 @@ describe('admins reviewing entries', () => {
   it('returns 404 for an entry that does not exist', async () => {
     await expect(build(null).admin.reject(member(), 'nope')).rejects.toBeInstanceOf(NotFoundException);
     await expect(build(null).admin.reinstate(member(), 'nope')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('sign-ups around pairing', () => {
+  it('stays open after the countdown and slots a late sign-up into the draft pairs', async () => {
+    const { svc, draws } = build();
+    const res = await svc.register(member(), giftOnly);
+    expect(draws.syncMember).toHaveBeenCalledWith('m1');
+    expect(res.registrationOpen).toBe(true);
+  });
+
+  it('takes a withdrawing member out of the draft pairs', async () => {
+    const { svc, draws } = build({ status: 'INTERESTED' });
+    await svc.withdraw(member());
+    expect(draws.syncMember).toHaveBeenCalledWith('m1');
+  });
+
+  it('closes joining, changing and withdrawing once the pairs are approved', async () => {
+    const { svc, draws, prisma } = build({ status: 'INTERESTED' });
+    draws.registrationOpen.mockResolvedValue(false);
+    await expect(svc.register(member(), giftOnly)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc.withdraw(member())).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.giftExchangeEntry.deleteMany).not.toHaveBeenCalled();
+    expect((await svc.me(member())).registrationOpen).toBe(false);
+  });
+
+  it('still shows the card when the pairing lookup fails', async () => {
+    const { svc, draws } = build({ status: 'INTERESTED', giftExchange: true } as never);
+    draws.forMember.mockRejectedValue(new Error('table missing'));
+    const res = await svc.me(member());
+    expect(res).toMatchObject({ registered: true, pairing: null, buyingFor: null, registrationOpen: true });
+  });
+
+  it('keeps the draft pairs in step when an admin rejects or reinstates someone', async () => {
+    const { admin, draws } = build({ status: 'INTERESTED' });
+    await admin.reject({ profileId: 'p-admin' } as never, 'e1');
+    await admin.reinstate({ profileId: 'p-admin' } as never, 'e1');
+    expect(draws.syncMember).toHaveBeenCalledTimes(2);
+    expect(draws.syncMember).toHaveBeenCalledWith('m1');
   });
 });

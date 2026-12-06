@@ -6,6 +6,7 @@ import type { AuthUser } from '../auth/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { giftExchangeTarget, toLagosIso } from './gift-exchange-target';
 import { GiftActivity } from './dto/gift-exchange-admin.dto';
+import { GiftExchangeDrawService } from './gift-exchange-draw.service';
 
 /** The admin side of the gift exchange & picnic: who signed up for what, and rejecting or reinstating an entry. */
 @Injectable()
@@ -16,6 +17,7 @@ export class GiftExchangeAdminService {
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService<Env, true>,
+    private readonly draws: GiftExchangeDrawService,
   ) {
     this.tenantId = config.get('DEFAULT_TENANT_ID', { infer: true });
     this.targetOverride = config.get('GIFT_EXCHANGE_TARGET_DATE', { infer: true }) || undefined;
@@ -63,25 +65,32 @@ export class GiftExchangeAdminService {
   }
 
   async reject(actor: AuthUser, id: string, reason?: string) {
-    await this.findOrThrow(id);
-    return this.prisma.giftExchangeEntry.update({
+    const memberId = await this.findOrThrow(id);
+    const res = await this.prisma.giftExchangeEntry.update({
       where: { id },
       data: { status: GiftEntryStatus.REJECTED, rejectionReason: reason?.trim() || null, reviewedById: actor.profileId, reviewedAt: new Date() },
       select: { id: true, status: true, rejectionReason: true, reviewedAt: true },
     });
+    // While the pairs are a draft, a rejected member leaves their circle.
+    await this.draws.syncMember(memberId);
+    return res;
   }
 
   async reinstate(actor: AuthUser, id: string) {
-    await this.findOrThrow(id);
-    return this.prisma.giftExchangeEntry.update({
+    const memberId = await this.findOrThrow(id);
+    const res = await this.prisma.giftExchangeEntry.update({
       where: { id },
       data: { status: GiftEntryStatus.INTERESTED, rejectionReason: null, reviewedById: actor.profileId, reviewedAt: new Date() },
       select: { id: true, status: true, rejectionReason: true, reviewedAt: true },
     });
+    await this.draws.syncMember(memberId);
+    return res;
   }
 
-  private async findOrThrow(id: string) {
-    const entry = await this.prisma.giftExchangeEntry.findFirst({ where: { id, tenantId: this.tenantId }, select: { id: true } });
+  /** The entry's member id, or 404. */
+  private async findOrThrow(id: string): Promise<string> {
+    const entry = await this.prisma.giftExchangeEntry.findFirst({ where: { id, tenantId: this.tenantId }, select: { memberId: true } });
     if (!entry) throw new NotFoundException('Gift exchange entry not found');
+    return entry.memberId;
   }
 }

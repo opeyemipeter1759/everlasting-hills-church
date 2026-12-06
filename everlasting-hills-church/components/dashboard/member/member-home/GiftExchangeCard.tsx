@@ -10,6 +10,7 @@ import { GiftCountdown, giftDayLabel } from "./GiftCountdown";
 import { GIFT_OPTIONS, GiftChoiceForm } from "./GiftChoiceForm";
 import { GiftJoinedSummary } from "./GiftJoinedSummary";
 import { GiftPartnerReveal } from "./GiftPartnerReveal";
+import { GiftCardNotice } from "./GiftCardNotice";
 import { GiftPartyHeader } from "./GiftPartyHeader";
 import { GiftRegisterModal } from "./GiftRegisterModal";
 import { bodyText, btnPrimary, btnSecondary, card, linkCl, metaText } from "./tokens";
@@ -44,7 +45,8 @@ export function GiftExchangeCard() {
   const inNow = data.status === "INTERESTED";
   const busy = register.isPending || withdraw.isPending;
   const joined = GIFT_OPTIONS.filter((o) => data[o.key]);
-  const view = data.status === "REJECTED" ? "rejected" : !inNow ? "open" : confirming ? "confirm" : "joined";
+  const open = data.registrationOpen !== false;
+  const view = data.status === "REJECTED" ? "rejected" : !inNow ? (open ? "open" : "closed") : confirming ? "confirm" : "joined";
 
   const save = (choice: GiftChoice) =>
     register.mutate(choice, {
@@ -66,12 +68,8 @@ export function GiftExchangeCard() {
       <GiftPartyHeader titleId="gift-exchange-title" kicker="End-of-year fellowship" title="Picnic & gift exchange" dayLabel={dayLabel} />
 
       <div className="px-5 py-5">
-          {view === "rejected" && (
-            <motion.p key="rejected" {...swap}
-              className="rounded-xl border border-[#E7CDD3] bg-[#FFF5F7] px-4 py-3 text-sm text-[#4a4244] dark:border-white/10 dark:bg-white/[0.04] dark:text-white/75">
-              Your sign-up wasn&apos;t accepted this time{data.rejectionReason ? `: ${data.rejectionReason}` : "."} Please speak to a
-              church admin if you have questions.
-            </motion.p>
+          {(view === "rejected" || view === "closed") && (
+            <motion.div key={view} {...swap}><GiftCardNotice kind={view} reason={data.rejectionReason} /></motion.div>
           )}
 
           {view === "open" && (
@@ -114,7 +112,7 @@ export function GiftExchangeCard() {
               <GiftJoinedSummary joined={joined} />
               {data.pairing ? <GiftPartnerReveal pairing={data.pairing} buyingFor={data.buyingFor} />
                 : data.targetDate && <GiftCountdown targetDate={data.targetDate} clockOffsetMs={data.clockOffsetMs} onDone={() => void refetch()} />}
-              <div className="flex items-center gap-4">
+              {open && <div className="flex items-center gap-4">
                 <button type="button" onClick={() => setChoosing(true)} className={linkCl}>
                   Change
                 </button>
@@ -122,7 +120,7 @@ export function GiftExchangeCard() {
                   className="text-xs font-semibold text-[#8a7e80] hover:underline dark:text-white/45">
                   Withdraw
                 </button>
-              </div>
+              </div>}
             </motion.div>
           )}
       </div>

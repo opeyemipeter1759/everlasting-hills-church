@@ -1,5 +1,5 @@
 import { GiftPairGroup } from '@prisma/client';
-import { circle, drawPairs, inCircleOrder, swapReceiver, type GiftPairLink } from './gift-exchange-pairing';
+import { circle, drawPairs, inCircleOrder, insertIntoCircle, removeFromCircle, swapReceiver, type GiftPairLink } from './gift-exchange-pairing';
 
 const { GIFT_ONLY, PICNIC } = GiftPairGroup;
 
@@ -93,5 +93,57 @@ describe('swapReceiver', () => {
 
   it('does nothing when the receiver is already theirs', () => {
     expect(swapReceiver(ring, 'a', 'b')).toEqual({ changes: [] });
+  });
+});
+
+/** Applies an edit to a list of pairs, as the database would. */
+function apply(pairs: GiftPairLink[], edit: ReturnType<typeof removeFromCircle>): GiftPairLink[] {
+  return [
+    ...pairs
+      .filter((p) => !edit.deletes.includes(p.giverId))
+      .map((p) => ({ ...p, receiverId: edit.updates.find((u) => u.giverId === p.giverId)?.receiverId ?? p.receiverId })),
+    ...edit.creates,
+  ];
+}
+
+describe('removeFromCircle / insertIntoCircle', () => {
+  const ring = (ids: string[], group = GIFT_ONLY): GiftPairLink[] => ids.map((g, i) => ({ group, giverId: g, receiverId: ids[(i + 1) % ids.length] }));
+
+  it('closes the gap when someone leaves', () => {
+    const next = apply(ring(['a', 'b', 'c', 'd']), removeFromCircle(ring(['a', 'b', 'c', 'd']), 'b'));
+    expectValidCircle(next, ['a', 'c', 'd']);
+    expect(next.find((p) => p.giverId === 'a')!.receiverId).toBe('c');
+  });
+
+  it('drops the last person too when only two were left', () => {
+    expect(apply(ring(['a', 'b']), removeFromCircle(ring(['a', 'b']), 'a'))).toEqual([]);
+  });
+
+  it('does nothing for someone not in the draw', () => {
+    expect(removeFromCircle(ring(['a', 'b']), 'zz')).toEqual({ deletes: [], updates: [], creates: [] });
+  });
+
+  it.each([2, 3, 6])('slots a newcomer into a circle of %i, leaving everyone else valid', (n) => {
+    const ids = Array.from({ length: n }, (_, i) => `m${i}`);
+    for (let run = 0; run < 10; run++) {
+      const next = apply(ring(ids), insertIntoCircle(ring(ids), GIFT_ONLY, 'new', null));
+      expectValidCircle(next, [...ids, 'new']);
+    }
+  });
+
+  it('changes only one existing link, so the admin’s own changes survive', () => {
+    const edit = insertIntoCircle(ring(['a', 'b', 'c', 'd']), GIFT_ONLY, 'new', null, () => 0);
+    expect(edit).toEqual({ deletes: [], updates: [{ giverId: 'a', receiverId: 'new' }], creates: [{ group: GIFT_ONLY, giverId: 'new', receiverId: 'b' }] });
+  });
+
+  it('pairs a newcomer with someone left alone in an empty group, or waits', () => {
+    const picnic = ring(['g1', 'g2']);
+    expect(apply(picnic, insertIntoCircle(picnic, PICNIC, 'p2', 'p1')).filter((p) => p.group === PICNIC))
+      .toEqual([{ group: PICNIC, giverId: 'p2', receiverId: 'p1' }, { group: PICNIC, giverId: 'p1', receiverId: 'p2' }]);
+    expect(insertIntoCircle(picnic, PICNIC, 'p2', null).creates).toEqual([]);
+  });
+
+  it('does not add someone already in the group', () => {
+    expect(insertIntoCircle(ring(['a', 'b']), GIFT_ONLY, 'a', null)).toEqual({ deletes: [], updates: [], creates: [] });
   });
 });
