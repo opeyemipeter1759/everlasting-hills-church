@@ -5,12 +5,14 @@ import type { Env } from '../config/env.validation';
 import type { AuthUser } from '../auth/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { WrappedTotalsService } from './wrapped-totals.service';
-import { bestMonth, longestRun, pickWinners, topPercent, wrappedYear, yearBounds } from './wrapped-stats';
+import { bestMonth, lagosMonth, longestRun, pickWinners, topPercent, wrappedYear, yearBounds } from './wrapped-stats';
 import { AWARDS, type AwardKey, type WrappedAward, type WrappedGathering, type WrappedResponse, type WrappedWord } from './wrapped.types';
 
 const NO_MEMBER = '__no-member__';
 
-const CLOSED: WrappedResponse = { open: false, year: null, member: null, gathering: null, word: null, awards: [] };
+const CLOSED: WrappedResponse = { open: false, year: null, member: null, gathering: null, word: null, church: null, awards: [] };
+
+const sum = (m: Map<string, number>) => [...m.values()].reduce((n, v) => n + v, 0);
 
 /** The sermon speaker or series with most listening, or null. */
 function topBy(rows: { key: string | null; sec: number }[]): string | null {
@@ -61,7 +63,7 @@ export class WrappedService {
       }),
       this.prisma.listenProgress.findMany({
         where: { tenantId, memberId: memberId ?? NO_MEMBER, positionSec: { gt: 0 }, updatedAt: { gte: start, lt: end } },
-        select: { positionSec: true, completed: true, Sermon: { select: { speaker: true, series: true } } },
+        select: { positionSec: true, completed: true, Sermon: { select: { title: true, speaker: true, series: true, thumbnailUrl: true } } },
       }),
     ]);
 
@@ -75,6 +77,8 @@ export class WrappedService {
       bestMonth: bestMonth(came.map((a) => a.Service.scheduledAt)),
       sunday: came.filter((a) => a.Service.serviceType === ServiceType.SUNDAY).length,
       midweek: came.filter((a) => a.Service.serviceType !== ServiceType.SUNDAY).length,
+      byMonth: Array.from({ length: 12 }, (_, m) => came.filter((a) => lagosMonth(a.Service.scheduledAt) === m).length),
+      firstService: came.length ? new Date(Math.min(...came.map((a) => a.Service.scheduledAt.getTime()))).toISOString() : null,
     };
 
     const dates = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
@@ -92,6 +96,10 @@ export class WrappedService {
       topSeries: topBy(listens.map((l) => ({ key: l.Sermon.series, sec: l.positionSec }))),
       planDays,
       booksRead,
+      topSermons: [...listens].sort((a, b) => b.positionSec - a.positionSec).slice(0, 3).map((l) => ({
+        title: l.Sermon.title, speaker: l.Sermon.speaker, thumbnailUrl: l.Sermon.thumbnailUrl ?? null,
+        minutes: Math.max(1, Math.round(l.positionSec / 60)),
+      })),
     };
 
     // The member's own figures come from the same numbers as their slides.
@@ -105,6 +113,10 @@ export class WrappedService {
       member: me ? { firstName: me.firstName, photoUrl: me.photoUrl ?? null } : null,
       gathering,
       word,
+      church: {
+        people: totals.FAITHFUL.size, checkIns: sum(totals.FAITHFUL), minutes: sum(totals.LISTENER),
+        planDays: sum(totals.IN_THE_WORD), books: sum(totals.BOOKWORM),
+      },
       awards,
     };
   }

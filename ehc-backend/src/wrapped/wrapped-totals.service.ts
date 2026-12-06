@@ -13,7 +13,7 @@ const dateBounds = (year: number) => ({ gte: new Date(Date.UTC(year, 0, 1)), lt:
 
 /**
  * Each active member's figure for each award, for one year up to now: services
- * attended, sermon minutes, reading plan days, books finished.
+ * attended, sermon minutes, reading plan days, books finished. Super admins are left out.
  */
 @Injectable()
 export class WrappedTotalsService {
@@ -40,7 +40,11 @@ export class WrappedTotalsService {
     const until = now < end ? now : end;
     const tenantId = this.tenantId;
     const [members, attendance, listening, plan, books] = await Promise.all([
-      this.prisma.member.findMany({ where: { tenantId, status: 'ACTIVE' }, select: { id: true, profileId: true } }),
+      // Anyone who is or ever was a super admin (system and test accounts included) is left out.
+      this.prisma.member.findMany({
+        where: { tenantId, status: 'ACTIVE', Profile: { RoleGrantOf: { none: { role: 'SUPER_ADMIN' } } } },
+        select: { id: true, profileId: true },
+      }),
       this.prisma.attendanceRecord.groupBy({
         by: ['memberId'],
         where: { tenantId, present: true, Service: { scheduledAt: { gte: start, lte: until }, cancelledAt: null } },

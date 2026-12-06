@@ -27,6 +27,10 @@ export interface WrappedGathering {
   bestMonth: { month: number; count: number } | null;
   sunday: number;
   midweek: number;
+  /** Services attended in each month, January first. */
+  byMonth: number[];
+  /** When the member first came this year (ISO), or null. */
+  firstService: string | null;
 }
 
 export interface WrappedWord {
@@ -38,6 +42,17 @@ export interface WrappedWord {
   topSeries: string | null;
   planDays: number;
   booksRead: number;
+  /** The member's most-listened sermons, up to three. */
+  topSermons: { title: string; speaker: string; thumbnailUrl: string | null; minutes: number }[];
+}
+
+/** The whole church this year, for the "together" slide: no names. */
+export interface WrappedChurch {
+  people: number;
+  checkIns: number;
+  minutes: number;
+  planDays: number;
+  books: number;
 }
 
 export interface WrappedResponse {
@@ -47,6 +62,7 @@ export interface WrappedResponse {
   member: { firstName: string; photoUrl: string | null } | null;
   gathering: WrappedGathering | null;
   word: WrappedWord | null;
+  church: WrappedChurch | null;
   awards: WrappedAward[];
 }
 

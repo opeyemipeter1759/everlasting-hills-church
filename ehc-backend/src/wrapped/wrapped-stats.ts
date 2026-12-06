@@ -35,6 +35,9 @@ export function longestRun(heldInOrder: string[], attended: ReadonlySet<string>)
 }
 
 /** The Lagos month (1–12) with most dates; the earliest month wins a tie. */
+/** The Lagos month of an instant, 0 for January. */
+export const lagosMonth = (d: Date) => lagos(d).getUTCMonth();
+
 export function bestMonth(dates: Date[]): { month: number; count: number } | null {
   const counts = new Array<number>(12).fill(0);
   for (const d of dates) counts[lagos(d).getUTCMonth()]++;
