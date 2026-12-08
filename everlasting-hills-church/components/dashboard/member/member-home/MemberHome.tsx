@@ -18,6 +18,7 @@ import { PushOptInCard } from "./PushOptInCard";
 import { EvangelismTallyCard } from "./EvangelismTallyCard";
 import { PrayerWatchCard } from "./PrayerWatchCard";
 import { OneOnOneCard } from "./OneOnOneCard";
+import { PremaritalCard } from "./PremaritalCard";
 import { GiftExchangeCard } from "./GiftExchangeCard";
 import { SpouseRequestsInbox } from "@/components/dashboard/settings/SpouseLink";
 import LatestSermonSummary from "@/components/sermon-digest/LatestSermonSummary";
@@ -101,6 +102,7 @@ export default function MemberHome(props: MemberHomePropsOptional) {
           <Tile order={3}>
             <CheckInPanel todayService={todayService} hasCheckedInToday={hasCheckedInToday} nextService={nextService} />
           </Tile>
+          <Tile order={2}><PremaritalCard /></Tile>
           <Tile order={2}><GiftExchangeCard /></Tile>
           <Tile order={5}>
             <WarmStreakStat
