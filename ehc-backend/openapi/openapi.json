@@ -3908,6 +3908,18 @@
         ],
         "type": "object"
       },
+      "SetGiftDrawTargetDto": {
+        "properties": {
+          "targetDate": {
+            "description": "The new countdown deadline as an ISO date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetDate"
+        ],
+        "type": "object"
+      },
       "SetGiftReceiverDto": {
         "properties": {
           "receiverId": {
@@ -5973,7 +5985,7 @@
             "access-token": []
           }
         ],
-        "summary": "The gift exchange pairs (made automatically when the countdown ends), or when pairing opens",
+        "summary": "The current gift exchange pairs, or the countdown target if pairing has not started",
         "tags": [
           "gift-exchange"
         ]
@@ -6191,6 +6203,157 @@
           }
         ],
         "summary": "Take back approval so pairs can be changed; members stop seeing their match until approved again",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/shuffle": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_shuffleNow",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Stop the countdown and shuffle the current sign-ups into pairs now",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/start": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_startCountdown",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Start a three-hour gift exchange countdown",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/target": {
+      "patch": {
+        "operationId": "GiftExchangeAdminController_setTarget",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetGiftDrawTargetDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Adjust the gift exchange countdown deadline",
         "tags": [
           "gift-exchange"
         ]
