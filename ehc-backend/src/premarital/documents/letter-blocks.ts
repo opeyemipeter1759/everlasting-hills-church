@@ -342,9 +342,10 @@ export const SEED_BODIES_V3: Record<CounsellingLetterKind, Block[]> = {
  * as lines to write on, one medical letter for both partners, uploads from
  * the dashboard, signed off by the Senior Pastors. Each couple still gets
  * their own reference and dates. The upload sentences are part of the
- * wording here, so the return-instructions settings are not used.
+ * wording here, so the return-instructions settings are not used. Kept to
+ * recognise an untouched v4 seed (live as v5).
  */
-export const SEED_BODIES: Record<CounsellingLetterKind, Block[]> = {
+export const SEED_BODIES_V4: Record<CounsellingLetterKind, Block[]> = {
   PARENTAL_CONSENT: [
     REF,
     { type: 'title', text: 'PARENTAL CONSENT AND BLESSING' },
@@ -400,4 +401,29 @@ export const SEED_BODIES: Record<CounsellingLetterKind, Block[]> = {
     },
     { type: 'signoff', closing: 'Yours in Christ,', lines: ['**Pastor Opeyemi and Faith Peter**', 'Senior Pastors', 'Everlasting Hills Church'] },
   ],
+};
+
+/**
+ * Version 6 (2026-12-08): the church's wording, with the couple's names
+ * printed where the paper letters left lines to write on. The consent letter
+ * names the partner it is for and the person they are marrying; the medical
+ * letter greets both by name.
+ */
+export const SEED_BODIES: Record<CounsellingLetterKind, Block[]> = {
+  PARENTAL_CONSENT: SEED_BODIES_V4.PARENTAL_CONSENT.flatMap((block): Block[] => {
+    if (block.type === 'blankLine') return [];
+    if (block.type !== 'paragraph') return [block];
+    if (block.text === 'I, the undersigned, am a parent or guardian of') {
+      return [{ type: 'paragraph', text: 'I, the undersigned, am a parent or guardian of **{personName}**, the {personRole}. I confirm that I am aware of their intention to be joined in marriage to **{partnerName}**.' }];
+    }
+    if (block.text === 'I give my consent and blessing to this union, and I support') {
+      return [{ type: 'paragraph', text: 'I give my consent and blessing to this union, and I support **{personName}**’s participation in the Pre-Marital Counselling programme of Everlasting Hills Church as they prepare for a marriage that honours God.' }];
+    }
+    // The two lines these sentences ran over onto are now part of the sentences above.
+    if (block.text.startsWith('the {personRole}. I confirm') || block.text.startsWith('Counselling programme of Everlasting Hills Church')) return [];
+    return [block];
+  }),
+  MEDICAL_SCREENING: SEED_BODIES_V4.MEDICAL_SCREENING.map((block): Block =>
+    block.type === 'paragraph' && block.text.startsWith('Dear _') ? { type: 'paragraph', text: 'Dear **{groomName}** and **{brideName}**,' } : block,
+  ),
 };

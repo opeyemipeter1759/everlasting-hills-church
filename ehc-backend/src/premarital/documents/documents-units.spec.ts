@@ -6,7 +6,7 @@ import { DEFAULT_DOCUMENTS_CONFIG, readDocumentsConfig, valuesOf } from './docum
 import { DocumentCrypto } from './document-crypto';
 import { coupleOf, isMedical, kindsOf, letterRef, letterVars, longDate, mayOpen, mayReview, maySeeRow, mayUpload, REQUIREMENT_KINDS, roleOf, validFrom } from './document-rules';
 import { SAMPLE_VARS } from './document-letters.service';
-import { blocksSchema, fill, placeholderProblems, SEED_BODIES, SEED_BODIES_V1, SEED_BODIES_V2, SEED_BODIES_V3, textsOf } from './letter-blocks';
+import { blocksSchema, fill, placeholderProblems, SEED_BODIES, SEED_BODIES_V1, SEED_BODIES_V2, SEED_BODIES_V3, SEED_BODIES_V4, textsOf } from './letter-blocks';
 import { LetterRenderer, SAFE } from './letter-renderer';
 import { detectType, UploadInspector } from './upload-inspector';
 
@@ -102,19 +102,34 @@ describe('counselling letters', () => {
   });
 
   it('is the church\'s PDFs word for word (v4): names left to write in, one medical letter for both, uploads from the dashboard', () => {
-    const consent = textsOf(SEED_BODIES.PARENTAL_CONSENT).join(' ');
-    const medical = textsOf(SEED_BODIES.MEDICAL_SCREENING).join(' ');
+    const consent = textsOf(SEED_BODIES_V4.PARENTAL_CONSENT).join(' ');
+    const medical = textsOf(SEED_BODIES_V4.MEDICAL_SCREENING).join(' ');
     for (const text of [consent, medical]) {
       expect(text).not.toMatch(/\{(personName|partnerName|groomName|brideName|returnInstructions)\}/);
       expect(text).toContain('from your dashboard, or bring');
       expect(text).not.toContain('secure link in your email');
     }
-    expect(SEED_BODIES.PARENTAL_CONSENT.filter((b) => b.type === 'blankLine')).toHaveLength(3);
+    expect(SEED_BODIES_V4.PARENTAL_CONSENT.filter((b) => b.type === 'blankLine')).toHaveLength(3);
     expect(consent).toContain('the {personRole}. I confirm that I am aware');
-    expect(textsOf(SEED_BODIES.MEDICAL_SCREENING)).toContain('Dear _________________ and _________________,');
+    expect(textsOf(SEED_BODIES_V4.MEDICAL_SCREENING)).toContain('Dear _________________ and _________________,');
     expect(medical).toContain('**each of you** is required');
     expect(medical).toContain("will not share one partner's results with the other");
   });
+  it('prints the couple\'s names where the paper letters left lines (v6), and otherwise keeps their wording', () => {
+    const consent = textsOf(SEED_BODIES.PARENTAL_CONSENT).join(' ');
+    const medical = textsOf(SEED_BODIES.MEDICAL_SCREENING).join(' ');
+    expect(SEED_BODIES.PARENTAL_CONSENT.filter((b) => b.type === 'blankLine')).toHaveLength(0);
+    expect(consent).toContain('parent or guardian of **{personName}**, the {personRole}');
+    expect(consent).toContain('joined in marriage to **{partnerName}**.');
+    expect(consent).toContain('I support **{personName}**’s participation in the Pre-Marital Counselling programme');
+    expect(textsOf(SEED_BODIES.MEDICAL_SCREENING)).toContain('Dear **{groomName}** and **{brideName}**,');
+    expect(medical).not.toContain('_____');
+    for (const text of [consent, medical]) expect(text).toContain('from your dashboard, or bring');
+    const filled = fill(textsOf(SEED_BODIES.PARENTAL_CONSENT).join(' '), SAMPLE_VARS);
+    expect(filled).toContain('Tunde Adeyemi');
+    expect(filled).toContain('Ada Eze');
+  });
+
 
   it('fits each signed letter on one page, the tests and laboratories in two columns', async () => {
     for (const kind of ['PARENTAL_CONSENT', 'MEDICAL_SCREENING'] as const) {
