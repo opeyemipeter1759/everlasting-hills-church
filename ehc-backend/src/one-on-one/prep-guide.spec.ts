@@ -14,35 +14,35 @@ describe('one-on-one preparation template', () => {
   });
 
   it('attaches the template to "request sent", with a link and reassuring copy', () => {
-    const s = prepSection('RECEIVED', 'Pastor Tunde');
+    const s = prepSection('RECEIVED');
     expect(s?.attachments).toEqual([{ filename: PREP_GUIDE_FILENAME, content: expect.any(Buffer) }]);
     expect(s?.extra.link.href).toMatch(/\/resources\/annual-growth-template\.pdf$/);
     const copy = s!.extra.paragraphs.join(' ');
     expect(copy).toContain('We’ve attached a template to help you prepare before your session');
     expect(copy).toContain('don’t need to have all the answers');
     expect(copy).not.toMatch(/fill in|N\/A|mark/i);
-    expect(copy).toContain('sit down with Pastor Tunde');
+    expect(copy).toContain('when it is time for your one-on-one');
     expect(copy).not.toMatch(new RegExp(String.fromCharCode(0x2014)));
   });
 
   it('still sends the link when the file is missing', () => {
     resetPrepGuideCache();
     expect(prepGuidePdf('assets/one-on-one/missing.pdf')).toBeNull();
-    const s = prepSection('RECEIVED', 'one of our pastors');
+    const s = prepSection('RECEIVED');
     expect(s?.attachments).toBeUndefined();
     expect(s?.extra.paragraphs[0]).toContain('Here’s a template to help you prepare');
     expect(s?.extra.link.href).toMatch(/annual-growth-template\.pdf$/);
   });
 
   it('reminds them the day before, without attaching it again', () => {
-    const s = prepSection('REMINDER_DAY', 'Pastor Tunde');
+    const s = prepSection('REMINDER_DAY');
     expect(s?.attachments).toBeUndefined();
     expect(s?.extra.heading).toBe('Before tomorrow');
   });
 
   it('leaves every other email alone', () => {
     for (const e of ['VERIFY', 'APPROVED', 'PROPOSED', 'DECLINED', 'CANCELLED_BY_HOST', 'LAPSED', 'LINK_UPDATED', 'REMINDER_HOUR'] as const) {
-      expect(prepSection(e, 'Pastor Tunde')).toBeNull();
+      expect(prepSection(e)).toBeNull();
     }
   });
 

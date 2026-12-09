@@ -26,9 +26,9 @@ export default function PrepareGuide({ pastor, className = "" }: { pastor?: stri
             Prepare for your conversation
           </h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-[#3B2A2E] dark:text-white/80">
-            Before your session, take some time to go through this template. It covers your walk with God, your habits, your relationships, your work or
-            studies, your money and what you are learning. Going through it ahead of time will help you think about what you want to talk about, so you come
-            with something to say. You don’t need to have all the answers.
+            This template covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning. Go through
+            it ahead of time to prepare adequately. You don’t need to have all the answers. It is simply there to help you come with something to say when it
+            is time for your one-on-one.
           </p>
         </div>
       </div>

@@ -91,7 +91,7 @@ function firstName(full: string): string {
  * the day before. The point is to arrive with something to say, not to have
  * every answer, so the copy says so.
  */
-export function prepSection(event: RequesterEvent, pastors: string) {
+export function prepSection(event: RequesterEvent) {
   const link = { label: 'Download the template (PDF)', href: prepGuideUrl() };
   if (event === 'RECEIVED') {
     const pdf = prepGuidePdf();
@@ -100,7 +100,7 @@ export function prepSection(event: RequesterEvent, pastors: string) {
         heading: 'Prepare for your conversation',
         paragraphs: [
           `${pdf ? 'We’ve attached a template' : 'Here’s a template'} to help you prepare before your session. It covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.`,
-          `Go through it ahead of time and think about the areas that matter most to you right now. You don’t need to have all the answers. It is simply there to help you come with something to say when you sit down with ${pastors}.`,
+          'Go through it ahead of time to prepare adequately. You don’t need to have all the answers. It is simply there to help you come with something to say when it is time for your one-on-one.',
         ],
         link,
       },
@@ -367,7 +367,7 @@ export class OneOnOneNotifyService {
         },
       };
       const copy = all[event];
-      const prep = prepSection(event, pastors);
+      const prep = prepSection(event);
 
       // A cancelled, declined or lapsed request goes straight back to the same session's calendar.
       const rebook = event === 'LAPSED' || event === 'DECLINED' || event === 'CANCELLED_BY_HOST';
