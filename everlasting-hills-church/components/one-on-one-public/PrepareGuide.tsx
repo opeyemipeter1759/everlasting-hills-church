@@ -26,8 +26,9 @@ export default function PrepareGuide({ pastor, className = "" }: { pastor?: stri
             Prepare for your conversation
           </h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-[#3B2A2E] dark:text-white/80">
-            This planning template walks through your walk with God, your habits, your relationships, your work or studies, your money and what you are
-            learning. You don’t need every answer. Fill in what you can, mark anything that doesn’t fit your life as N/A, and bring your notes with you.
+            Before your session, take some time to go through this template. It covers your walk with God, your habits, your relationships, your work or
+            studies, your money and what you are learning. Going through it ahead of time will help you think about what you want to talk about, so you come
+            with something to say. You don’t need to have all the answers.
           </p>
         </div>
       </div>

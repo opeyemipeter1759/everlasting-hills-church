@@ -99,8 +99,8 @@ export function prepSection(event: RequesterEvent, pastors: string) {
       extra: {
         heading: 'Prepare for your conversation',
         paragraphs: [
-          `${pdf ? 'We’ve attached a planning template' : 'Here’s a planning template'} to help you get ready. It walks through your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.`,
-          `You don’t need to have all the answers. Fill in what you can, mark anything that doesn’t fit your life as N/A, and bring your notes with you. Even a few lines will give you a place to start when you sit down with ${pastors}.`,
+          `${pdf ? 'We’ve attached a template' : 'Here’s a template'} to help you prepare before your session. It covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.`,
+          `Go through it ahead of time and think about the areas that matter most to you right now. You don’t need to have all the answers. It is simply there to help you come with something to say when you sit down with ${pastors}.`,
         ],
         link,
       },
@@ -112,7 +112,7 @@ export function prepSection(event: RequesterEvent, pastors: string) {
       extra: {
         heading: 'Before tomorrow',
         paragraphs: [
-          'If you’ve filled in some of the planning template we sent, bring it along. If you haven’t had the chance, ten quiet minutes with it tonight will help you know where to start. You don’t need every answer.',
+          'If you haven’t had the chance yet, take a few quiet minutes tonight to go through the template we sent. It will help you think about what you would like to talk about tomorrow.',
         ],
         link,
       },

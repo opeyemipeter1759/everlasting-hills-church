@@ -17,7 +17,8 @@ describe("PrepareGuide", () => {
 
   it("tells them they don't need every answer, and names the pastor", () => {
     render(<PrepareGuide pastor="Pastor Tunde" />);
-    expect(screen.getByText(/You don’t need every answer/)).toBeTruthy();
+    expect(screen.getByText(/You don’t need to have all the answers/)).toBeTruthy();
+    expect(screen.queryByText(/fill in|N\/A/i)).toBeNull();
     expect(screen.getByText("What would you like Pastor Tunde to pray with you about?")).toBeTruthy();
   });
 

@@ -18,8 +18,9 @@ describe('one-on-one preparation template', () => {
     expect(s?.attachments).toEqual([{ filename: PREP_GUIDE_FILENAME, content: expect.any(Buffer) }]);
     expect(s?.extra.link.href).toMatch(/\/resources\/annual-growth-template\.pdf$/);
     const copy = s!.extra.paragraphs.join(' ');
-    expect(copy).toContain('We’ve attached a planning template');
+    expect(copy).toContain('We’ve attached a template to help you prepare before your session');
     expect(copy).toContain('don’t need to have all the answers');
+    expect(copy).not.toMatch(/fill in|N\/A|mark/i);
     expect(copy).toContain('sit down with Pastor Tunde');
     expect(copy).not.toMatch(new RegExp(String.fromCharCode(0x2014)));
   });
@@ -29,7 +30,7 @@ describe('one-on-one preparation template', () => {
     expect(prepGuidePdf('assets/one-on-one/missing.pdf')).toBeNull();
     const s = prepSection('RECEIVED', 'one of our pastors');
     expect(s?.attachments).toBeUndefined();
-    expect(s?.extra.paragraphs[0]).toContain('Here’s a planning template');
+    expect(s?.extra.paragraphs[0]).toContain('Here’s a template to help you prepare');
     expect(s?.extra.link.href).toMatch(/annual-growth-template\.pdf$/);
   });
 
