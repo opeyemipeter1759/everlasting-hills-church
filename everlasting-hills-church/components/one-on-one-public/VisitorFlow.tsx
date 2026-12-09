@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { EnvelopeSimpleOpen, Icon } from "@/components/icons";
 import Loader from "@/components/ui/feedback/Loader";
 import { useIsLoggedIn } from "@/components/home/NavUserBadge";
 import type { HostSummary } from "@/lib/api/one-on-one";
@@ -14,6 +13,7 @@ import BookingPanel from "@/components/dashboard/one-on-one/member/BookingPanel"
 import HostProfile from "@/components/dashboard/one-on-one/member/HostProfile";
 import { browserTimeZone } from "@/components/dashboard/one-on-one/member/parts";
 import VisitorRequestForm from "./VisitorRequestForm";
+import VisitorSentCard from "./VisitorSentCard";
 
 type Step =
   | { kind: "pick" }
@@ -102,21 +102,7 @@ export default function VisitorFlow({ slug, sessionSlug }: { slug?: string; sess
     );
   }
 
-  if (step.kind === "sent") {
-    return (
-      <div className="mx-auto flex max-w-xl flex-col items-start gap-4 rounded-2xl border border-[#E7CDD3]/60 bg-white p-8 dark:border-white/[0.09] dark:bg-white/[0.05]">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFE8ED] text-[#87102C] dark:bg-[#87102C]/25 dark:text-[#FFB3C1]">
-          <Icon icon={EnvelopeSimpleOpen} size={22} />
-        </span>
-        <h2 className="font-serif text-3xl font-bold text-[#111] dark:text-white">Check your email</h2>
-        <p className="text-[15px] text-[#3B2A2E] dark:text-white/80">
-          We’ve sent a link to <strong className="break-all">{step.email}</strong>. Tap it within 30 minutes to confirm your request, and it will reach{" "}
-          {anonymous ? "our pastors" : host.displayName}. If it doesn’t arrive in a few minutes, check your spam folder.
-        </p>
-        <p className="text-sm text-[#7A6A6F] dark:text-white/55">The same link lets you see, change or withdraw your request later, so keep the email.</p>
-      </div>
-    );
-  }
+  if (step.kind === "sent") return <VisitorSentCard email={step.email} pastor={anonymous ? "our pastors" : host.displayName} />;
 
   if (step.kind === "time") {
     return (

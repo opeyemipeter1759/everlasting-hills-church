@@ -12,6 +12,7 @@ import AppointmentCard from "./AppointmentCard";
 import BookingPanel from "./BookingPanel";
 import RequestForm from "./RequestForm";
 import HostProfile from "./HostProfile";
+import PrepareGuide from "@/components/one-on-one-public/PrepareGuide";
 import { Portrait, StatusPill, formatWhenLong, isOpen, pastorsOf } from "./parts";
 
 type Step =
@@ -228,14 +229,13 @@ export default function OneOnOneScreen() {
 
       {openOnes.length > 0 && step.kind === "pick" && (
         <section aria-labelledby="upcoming-title" className="flex flex-col gap-3">
-          <h2 id="upcoming-title" className="text-sm font-bold text-[#111] dark:text-white">
-            Your upcoming sessions
-          </h2>
+          <h2 id="upcoming-title" className="text-sm font-bold text-[#111] dark:text-white">Your upcoming sessions</h2>
           <div className="grid items-start gap-4 lg:grid-cols-2">
             {openOnes.map((r) => (
               <AppointmentCard key={r.id} request={r} onPickAnother={() => setStep({ kind: "time", hostId: r.hostId, typeId: r.sessionTypeId })} />
             ))}
           </div>
+          <PrepareGuide className="max-w-3xl" pastor={openOnes.length === 1 ? pastorsOf(openOnes[0]) : undefined} />
         </section>
       )}
 
