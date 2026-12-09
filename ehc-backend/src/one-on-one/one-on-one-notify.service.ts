@@ -8,6 +8,7 @@ import { NotificationEvents } from '../notifications/notification-events';
 import { buildPastoralSessionEmail } from '../notifications/templates/pastoral-session.email';
 import { PushDispatchService } from '../push/services/push-dispatch.service';
 import { OneOnOneLinksService } from './one-on-one-links.service';
+import { PREP_GUIDE_FILENAME, prepGuidePdf, prepGuideUrl } from './prep-guide';
 
 export interface NotifyBooking {
   id: string;
@@ -83,6 +84,42 @@ export function formatWhenFor(start: Date, end: Date, timeZone: string | null): 
 
 function firstName(full: string): string {
   return full.trim().split(/\s+/)[0] ?? full;
+}
+
+/**
+ * The preparation template: attached to "request sent", and mentioned again
+ * the day before. The point is to arrive with something to say, not to have
+ * every answer, so the copy says so.
+ */
+export function prepSection(event: RequesterEvent) {
+  const link = { label: 'Download the template (PDF)', href: prepGuideUrl() };
+  if (event === 'RECEIVED') {
+    const pdf = prepGuidePdf();
+    return {
+      extra: {
+        heading: 'Prepare for your conversation',
+        paragraphs: [
+          `${pdf ? 'We’ve attached a template' : 'Here’s a template'} to help you prepare before your session. It covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.`,
+          'Go through it ahead of time to prepare adequately. You don’t need to have all the answers. It is simply there to help you come with something to say when it is time for your one-on-one.',
+        ],
+        link,
+      },
+      attachments: pdf ? [{ filename: PREP_GUIDE_FILENAME, content: pdf }] : undefined,
+    };
+  }
+  if (event === 'REMINDER_DAY') {
+    return {
+      extra: {
+        heading: 'Before tomorrow',
+        paragraphs: [
+          'If you haven’t had the chance yet, take a few quiet minutes tonight to go through the template we sent. It will help you think about what you would like to talk about tomorrow.',
+        ],
+        link,
+      },
+      attachments: undefined,
+    };
+  }
+  return null;
 }
 
 /** Sends every One-on-One email and push. Never throws: a failed notification must not undo a decision. */
@@ -330,6 +367,7 @@ export class OneOnOneNotifyService {
         },
       };
       const copy = all[event];
+      const prep = prepSection(event);
 
       // A cancelled, declined or lapsed request goes straight back to the same session's calendar.
       const rebook = event === 'LAPSED' || event === 'DECLINED' || event === 'CANCELLED_BY_HOST';
@@ -345,6 +383,8 @@ export class OneOnOneNotifyService {
           details: [['With', Pastors], ['Session', b.typeName], ...copy.details, ...(b.format ? ([['How', FORMAT_LABEL[b.format]]] as [string, string][]) : [])],
           quote: note ? { label: `A note from ${pastors}`, text: note } : null,
           cta: { label: copy.cta ?? viewLabel, href },
+          extra: prep?.extra ?? null,
+          attachments: prep?.attachments,
           tag: `pastoral-requester-${event.toLowerCase()}`,
         }),
       );

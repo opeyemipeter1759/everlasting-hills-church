@@ -15,6 +15,7 @@ import { errorText } from "@/components/pray-watch/shared";
 import { btnGhost, btnPrimary } from "@/components/dashboard/one-on-one/manage/ui";
 import { AppointmentView } from "@/components/dashboard/one-on-one/member/AppointmentCard";
 import { StatusPill, formatWhenLong, pastorsOf } from "@/components/dashboard/one-on-one/member/parts";
+import PrepareGuide from "./PrepareGuide";
 
 const card = "mx-auto flex max-w-xl flex-col items-start gap-4 rounded-2xl border border-[#E7CDD3]/60 bg-white p-8 dark:border-white/[0.09] dark:bg-white/[0.05]";
 
@@ -128,6 +129,7 @@ export default function VisitorRequestStatus({ token }: { token: string }) {
           }
         }}
       />
+      <PrepareGuide className="mt-4" pastor={pastorsOf(r)} />
     </div>
   );
 }
