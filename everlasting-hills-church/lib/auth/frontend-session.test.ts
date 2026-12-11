@@ -94,9 +94,8 @@ describe("hasMinRole (hierarchy)", () => {
 });
 
 describe("getRequiredRole (route → minimum-role map)", () => {
-  it("audit-log requires SUPER_ADMIN", () => {
-    expect(getRequiredRole("/dashboard/audit-log")).toBe("SUPER_ADMIN");
-    expect(getRequiredRole("/dashboard/audit-log/123")).toBe("SUPER_ADMIN");
+  it("audit-log and leader feedback require SUPER_ADMIN", () => {
+    for (const p of ["/dashboard/audit-log", "/dashboard/audit-log/123", "/dashboard/first-timers/leader-feedback"]) expect(getRequiredRole(p)).toBe("SUPER_ADMIN");
   });
 
   it("sermon CMS + alerts + reports + giving + subscribers require PASTOR", () => {
