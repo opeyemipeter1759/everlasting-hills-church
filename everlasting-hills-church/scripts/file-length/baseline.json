@@ -150,7 +150,6 @@
     "components/dashboard/settings/ProfileStoryForm.tsx": 414,
     "components/dashboard/settings/SocialLinksForm.tsx": 165,
     "components/dashboard/settings/SpouseLink.tsx": 256,
-    "components/dashboard/shell/AnnouncementsPopover.tsx": 204,
     "components/dashboard/shell/nav-config.ts": 167,
     "components/dashboard/shell/NotificationBell.tsx": 155,
     "components/dashboard/shell/Sidebar.tsx": 223,
