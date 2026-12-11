@@ -7,18 +7,19 @@ import { PREP_GUIDE_FILENAME, prepGuidePdf, resetPrepGuideCache } from './prep-g
 describe('one-on-one preparation template', () => {
   afterEach(() => resetPrepGuideCache());
 
-  it('ships the PDF in the backend assets', () => {
+  it('ships the Word template in the backend assets', () => {
     const pdf = prepGuidePdf();
     expect(pdf).not.toBeNull();
-    expect(pdf!.subarray(0, 4).toString()).toBe('%PDF');
+    expect(pdf!.subarray(0, 2).toString()).toBe('PK'); // a .docx is a zip
+    expect(PREP_GUIDE_FILENAME).toMatch(/\.docx$/);
   });
 
   it('attaches the template to "request sent", with a link and reassuring copy', () => {
     const s = prepSection('RECEIVED');
     expect(s?.attachments).toEqual([{ filename: PREP_GUIDE_FILENAME, content: expect.any(Buffer) }]);
-    expect(s?.extra.link.href).toMatch(/\/resources\/annual-growth-template\.pdf$/);
+    expect(s?.extra.link.href).toMatch(/\/resources\/annual-growth-template\.docx$/);
     const copy = s!.extra.paragraphs.join(' ');
-    expect(copy).toContain('We’ve attached a template to help you prepare before your session');
+    expect(copy).toContain('I have attached a template to help you prepare before your session');
     expect(copy).toContain('don’t need to have all the answers');
     expect(copy).not.toMatch(/fill in|N\/A|mark/i);
     expect(copy).toContain('when it is time for your one-on-one');
@@ -27,11 +28,11 @@ describe('one-on-one preparation template', () => {
 
   it('still sends the link when the file is missing', () => {
     resetPrepGuideCache();
-    expect(prepGuidePdf('assets/one-on-one/missing.pdf')).toBeNull();
+    expect(prepGuidePdf('assets/one-on-one/missing.docx')).toBeNull();
     const s = prepSection('RECEIVED');
     expect(s?.attachments).toBeUndefined();
     expect(s?.extra.paragraphs[0]).toContain('Here’s a template to help you prepare');
-    expect(s?.extra.link.href).toMatch(/annual-growth-template\.pdf$/);
+    expect(s?.extra.link.href).toMatch(/annual-growth-template\.docx$/);
   });
 
   it('reminds them the day before, without attaching it again', () => {
