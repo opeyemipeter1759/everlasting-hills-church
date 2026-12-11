@@ -14,10 +14,10 @@ describe('one-on-one preparation template', () => {
     expect(PREP_GUIDE_FILENAME).toMatch(/\.docx$/);
   });
 
-  it('attaches the template to "request sent", with a link and reassuring copy', () => {
+  it('attaches the template to "request sent", with reassuring copy and no download link', () => {
     const s = prepSection('RECEIVED');
     expect(s?.attachments).toEqual([{ filename: PREP_GUIDE_FILENAME, content: expect.any(Buffer) }]);
-    expect(s?.extra.link.href).toMatch(/\/resources\/annual-growth-template\.docx$/);
+    expect(s?.extra).not.toHaveProperty('link');
     const copy = s!.extra.paragraphs.join(' ');
     expect(copy).toContain('I have attached a template to help you prepare before your session');
     expect(copy).toContain('don’t need to have all the answers');
@@ -26,19 +26,17 @@ describe('one-on-one preparation template', () => {
     expect(copy).not.toMatch(new RegExp(String.fromCharCode(0x2014)));
   });
 
-  it('still sends the link when the file is missing', () => {
+  it('leaves the section out when the file is missing, rather than promise an attachment', () => {
     resetPrepGuideCache();
     expect(prepGuidePdf('assets/one-on-one/missing.docx')).toBeNull();
-    const s = prepSection('RECEIVED');
-    expect(s?.attachments).toBeUndefined();
-    expect(s?.extra.paragraphs[0]).toContain('Here’s a template to help you prepare');
-    expect(s?.extra.link.href).toMatch(/annual-growth-template\.docx$/);
+    expect(prepSection('RECEIVED')).toBeNull();
   });
 
   it('reminds them the day before, without attaching it again', () => {
     const s = prepSection('REMINDER_DAY');
     expect(s?.attachments).toBeUndefined();
     expect(s?.extra.heading).toBe('Before tomorrow');
+    expect(s?.extra).not.toHaveProperty('link');
   });
 
   it('leaves every other email alone', () => {
@@ -105,6 +103,8 @@ describe('one-on-one preparation template', () => {
     expect(sent[0].attachments?.[0]).toMatchObject({ filename: PREP_GUIDE_FILENAME });
     expect(sent[1].attachments?.[0]).toMatchObject({ filename: PREP_GUIDE_FILENAME });
     expect(sent[0].text).toContain('Prepare for your conversation');
+    expect(sent[0].text).not.toMatch(/download the template|annual-growth-template/i);
+    expect(sent[0].html).not.toMatch(/annual-growth-template/i);
     expect(sent[2].attachments).toBeUndefined();
   });
 });

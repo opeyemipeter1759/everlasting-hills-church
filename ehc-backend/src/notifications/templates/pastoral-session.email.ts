@@ -13,8 +13,8 @@ interface Args {
   /** A note written by the pastor or the requester, shown quoted. */
   quote?: { label: string; text: string } | null;
   cta: { label: string; href: string };
-  /** A short section after the details, e.g. the preparation template: a few sentences and a link. */
-  extra?: { heading: string; paragraphs: string[]; link: { label: string; href: string } } | null;
+  /** A short section after the details, e.g. the preparation template: a few sentences and, optionally, a link. */
+  extra?: { heading: string; paragraphs: string[]; link?: { label: string; href: string } } | null;
   attachments?: SendEmailPayload['attachments'];
   tag: string;
 }
@@ -27,7 +27,7 @@ export function buildPastoralSessionEmail({ to, name, subject, heading, paragrap
     ...paragraphs.flatMap((p) => [p, '']),
     ...details.map(([label, value]) => `${label}: ${value}`),
     ...(quote ? ['', `${quote.label}:`, quote.text] : []),
-    ...(extra ? ['', extra.heading, ...extra.paragraphs.flatMap((p) => [p, '']), `${extra.link.label}: ${extra.link.href}`] : []),
+    ...(extra ? ['', extra.heading, ...extra.paragraphs.flatMap((p) => [p, '']), ...(extra.link ? [`${extra.link.label}: ${extra.link.href}`] : [])] : []),
     '',
     `${cta.label}: ${cta.href}`,
   ].join('\n');
@@ -53,7 +53,7 @@ export function buildPastoralSessionEmail({ to, name, subject, heading, paragrap
         ? `<div style="margin:8px 0 16px;padding:16px 18px;border-radius:10px;background:#FDF3F5">
       <p style="margin:0 0 8px;font-weight:700;color:#111">${escapeHtml(extra.heading)}</p>
       ${extra.paragraphs.map((p) => `<p style="margin:0 0 10px">${escapeHtml(p)}</p>`).join('')}
-      <p style="margin:0"><a href="${escapeHtml(extra.link.href)}" style="color:#87102C;font-weight:700">${escapeHtml(extra.link.label)}</a></p>
+      ${extra.link ? `<p style="margin:0"><a href="${escapeHtml(extra.link.href)}" style="color:#87102C;font-weight:700">${escapeHtml(extra.link.label)}</a></p>` : ''}
     </div>`
         : ''
     }
