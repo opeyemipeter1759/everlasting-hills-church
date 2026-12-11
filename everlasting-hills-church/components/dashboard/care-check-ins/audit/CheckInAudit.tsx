@@ -12,7 +12,7 @@ import { downloadCheckInsCsv } from "./export-csv";
 const BTN =
   "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5";
 
-/** Audit Log → Check-ins: every conversation leaders logged with members and first-timers, and who logged it. */
+/** First Timers → Leader feedback: every conversation leaders logged with members and first-timers, and who logged it. */
 export function CheckInAudit() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const search = useDebounced(filters.search ?? "").trim();
@@ -30,7 +30,7 @@ export function CheckInAudit() {
               <HeartHandshake size={19} className="text-[#87102C] dark:text-[#e8768a]" />
             </span>
             <div>
-              <h1 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">Check-in feedback</h1>
+              <h1 className="text-2xl font-black tracking-tight text-gray-900 dark:text-white">Leader feedback</h1>
               <p className="mt-1 max-w-xl text-sm text-gray-500 dark:text-white/50">
                 Every conversation leaders logged with members and first-timers: how the person was, what was said, and who logged it.
               </p>

@@ -125,8 +125,7 @@ export const ROUTE_ROLE_RULES: ReadonlyArray<readonly [string, UserRole]> = [
   ["/dashboard/admin/attendance/ushers-report", "HEAD_USHER"],
   ["/dashboard/admin/usher", "HEAD_USHER"],
   ["/dashboard/admin/finance", "FINANCE_HEAD"],
-  // Ushering moved out of /dashboard/admin into its own module. The old path
-  // stays above so bookmarks keep resolving to the redirect.
+  // Ushering moved out of /dashboard/admin; the old path above keeps bookmarks resolving to the redirect.
   ["/dashboard/usher", "HEAD_USHER"],
   ["/dashboard/my-department/reports", "ADMIN_HEAD"],
   ["/dashboard/my-department", "HOD"],
@@ -142,6 +141,7 @@ export const ROUTE_ROLE_RULES: ReadonlyArray<readonly [string, UserRole]> = [
   ["/dashboard/analytics/giving", "PASTOR"],
   ["/dashboard/pastor", "PASTOR"],
   ["/dashboard/members", "ADMIN"],
+  ["/dashboard/first-timers/leader-feedback", "SUPER_ADMIN"], // every leader's check-ins; the API is super-admin only
   ["/dashboard/first-timers", "FIRST_TIMER_CONTACT"], // the welcome queue; church-wide roles pass a lateral gate
   ["/dashboard/services", "ADMIN"],
   ["/dashboard/events", "ADMIN"],

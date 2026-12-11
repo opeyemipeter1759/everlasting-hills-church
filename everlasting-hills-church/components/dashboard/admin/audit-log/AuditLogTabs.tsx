@@ -3,12 +3,10 @@
 import { useState } from "react";
 import AuditLogClient from "./AuditLogClient";
 import { ActivityTrail } from "./activity/ActivityTrail";
-import { CheckInAudit } from "@/components/dashboard/care-check-ins/audit/CheckInAudit";
 
 const VIEWS = [
   { key: "activity", label: "Audit trail" },
   { key: "reports", label: "Status reports" },
-  { key: "check-ins", label: "Check-in feedback" },
 ] as const;
 
 type View = (typeof VIEWS)[number]["key"];
@@ -34,7 +32,7 @@ export default function AuditLogTabs() {
           </button>
         ))}
       </div>
-      {view === "activity" ? <ActivityTrail /> : view === "check-ins" ? <CheckInAudit /> : <AuditLogClient />}
+      {view === "activity" ? <ActivityTrail /> : <AuditLogClient />}
     </div>
   );
 }
