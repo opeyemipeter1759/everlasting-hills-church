@@ -7,37 +7,36 @@ import { PREP_GUIDE_FILENAME, prepGuidePdf, resetPrepGuideCache } from './prep-g
 describe('one-on-one preparation template', () => {
   afterEach(() => resetPrepGuideCache());
 
-  it('ships the PDF in the backend assets', () => {
+  it('ships the Word template in the backend assets', () => {
     const pdf = prepGuidePdf();
     expect(pdf).not.toBeNull();
-    expect(pdf!.subarray(0, 4).toString()).toBe('%PDF');
+    expect(pdf!.subarray(0, 2).toString()).toBe('PK'); // a .docx is a zip
+    expect(PREP_GUIDE_FILENAME).toMatch(/\.docx$/);
   });
 
-  it('attaches the template to "request sent", with a link and reassuring copy', () => {
+  it('attaches the template to "request sent", with reassuring copy and no download link', () => {
     const s = prepSection('RECEIVED');
     expect(s?.attachments).toEqual([{ filename: PREP_GUIDE_FILENAME, content: expect.any(Buffer) }]);
-    expect(s?.extra.link.href).toMatch(/\/resources\/annual-growth-template\.pdf$/);
+    expect(s?.extra).not.toHaveProperty('link');
     const copy = s!.extra.paragraphs.join(' ');
-    expect(copy).toContain('We’ve attached a template to help you prepare before your session');
+    expect(copy).toContain('I have attached a template to help you prepare before your session');
     expect(copy).toContain('don’t need to have all the answers');
     expect(copy).not.toMatch(/fill in|N\/A|mark/i);
     expect(copy).toContain('when it is time for your one-on-one');
     expect(copy).not.toMatch(new RegExp(String.fromCharCode(0x2014)));
   });
 
-  it('still sends the link when the file is missing', () => {
+  it('leaves the section out when the file is missing, rather than promise an attachment', () => {
     resetPrepGuideCache();
-    expect(prepGuidePdf('assets/one-on-one/missing.pdf')).toBeNull();
-    const s = prepSection('RECEIVED');
-    expect(s?.attachments).toBeUndefined();
-    expect(s?.extra.paragraphs[0]).toContain('Here’s a template to help you prepare');
-    expect(s?.extra.link.href).toMatch(/annual-growth-template\.pdf$/);
+    expect(prepGuidePdf('assets/one-on-one/missing.docx')).toBeNull();
+    expect(prepSection('RECEIVED')).toBeNull();
   });
 
   it('reminds them the day before, without attaching it again', () => {
     const s = prepSection('REMINDER_DAY');
     expect(s?.attachments).toBeUndefined();
     expect(s?.extra.heading).toBe('Before tomorrow');
+    expect(s?.extra).not.toHaveProperty('link');
   });
 
   it('leaves every other email alone', () => {
@@ -104,6 +103,8 @@ describe('one-on-one preparation template', () => {
     expect(sent[0].attachments?.[0]).toMatchObject({ filename: PREP_GUIDE_FILENAME });
     expect(sent[1].attachments?.[0]).toMatchObject({ filename: PREP_GUIDE_FILENAME });
     expect(sent[0].text).toContain('Prepare for your conversation');
+    expect(sent[0].text).not.toMatch(/download the template|annual-growth-template/i);
+    expect(sent[0].html).not.toMatch(/annual-growth-template/i);
     expect(sent[2].attachments).toBeUndefined();
   });
 });

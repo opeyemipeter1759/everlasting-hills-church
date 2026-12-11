@@ -6,7 +6,6 @@ import { HeaderProvider } from '@/layout/Head';
 import { ThemeProvider } from '@/context/ThemeContext';
 import DashboardLayouts from '@/layout/DashboardLayouts';
 import { GlobalAuthGuard } from '@/components/auth/GlobalAuthGuard';
-import AnnouncementsPopover from '@/components/dashboard/shell/AnnouncementsPopover';
 import HelpChatWidget from '@/components/help/HelpChatWidget';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -16,9 +15,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <ThemeProvider>
           <HeaderProvider>
             <DashboardLayouts>{children}</DashboardLayouts>
-            {/* Mounted on the shell, not a page, so arriving anywhere in the
-                dashboard surfaces what the church has said. */}
-            <AnnouncementsPopover />
             <HelpChatWidget />
             <Toaster
               position="top-right"

@@ -8,7 +8,7 @@ import { NotificationEvents } from '../notifications/notification-events';
 import { buildPastoralSessionEmail } from '../notifications/templates/pastoral-session.email';
 import { PushDispatchService } from '../push/services/push-dispatch.service';
 import { OneOnOneLinksService } from './one-on-one-links.service';
-import { PREP_GUIDE_FILENAME, prepGuidePdf, prepGuideUrl } from './prep-guide';
+import { PREP_GUIDE_FILENAME, prepGuidePdf } from './prep-guide';
 
 export interface NotifyBooking {
   id: string;
@@ -89,22 +89,23 @@ function firstName(full: string): string {
 /**
  * The preparation template: attached to "request sent", and mentioned again
  * the day before. The point is to arrive with something to say, not to have
- * every answer, so the copy says so.
+ * every answer, so the copy says so. No download link: the attachment is the
+ * only copy the email offers. Without the file there is nothing to point to,
+ * so the section is left out.
  */
 export function prepSection(event: RequesterEvent) {
-  const link = { label: 'Download the template (PDF)', href: prepGuideUrl() };
   if (event === 'RECEIVED') {
-    const pdf = prepGuidePdf();
+    const file = prepGuidePdf();
+    if (!file) return null;
     return {
       extra: {
         heading: 'Prepare for your conversation',
         paragraphs: [
-          `${pdf ? 'We’ve attached a template' : 'Here’s a template'} to help you prepare before your session. It covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.`,
+          'I have attached a template to help you prepare before your session. It covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.',
           'Go through it ahead of time to prepare adequately. You don’t need to have all the answers. It is simply there to help you come with something to say when it is time for your one-on-one.',
         ],
-        link,
       },
-      attachments: pdf ? [{ filename: PREP_GUIDE_FILENAME, content: pdf }] : undefined,
+      attachments: [{ filename: PREP_GUIDE_FILENAME, content: file }],
     };
   }
   if (event === 'REMINDER_DAY') {
@@ -114,7 +115,6 @@ export function prepSection(event: RequesterEvent) {
         paragraphs: [
           'If you haven’t had the chance yet, take a few quiet minutes tonight to go through the template we sent. It will help you think about what you would like to talk about tomorrow.',
         ],
-        link,
       },
       attachments: undefined,
     };
