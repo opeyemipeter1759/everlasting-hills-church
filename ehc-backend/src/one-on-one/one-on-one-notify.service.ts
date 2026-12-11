@@ -92,14 +92,14 @@ function firstName(full: string): string {
  * every answer, so the copy says so.
  */
 export function prepSection(event: RequesterEvent) {
-  const link = { label: 'Download the template (PDF)', href: prepGuideUrl() };
+  const link = { label: 'Download the template (Word)', href: prepGuideUrl() };
   if (event === 'RECEIVED') {
     const pdf = prepGuidePdf();
     return {
       extra: {
         heading: 'Prepare for your conversation',
         paragraphs: [
-          `${pdf ? 'We’ve attached a template' : 'Here’s a template'} to help you prepare before your session. It covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.`,
+          `${pdf ? 'I have attached a template' : 'Here’s a template'} to help you prepare before your session. It covers your walk with God, your habits, your relationships, your work or studies, your money and what you are learning.`,
           'Go through it ahead of time to prepare adequately. You don’t need to have all the answers. It is simply there to help you come with something to say when it is time for your one-on-one.',
         ],
         link,

@@ -12,7 +12,8 @@ describe("PrepareGuide", () => {
     expect(link.getAttribute("download")).toBe(PREP_GUIDE_FILENAME);
     const file = join(process.cwd(), "public", PREP_GUIDE_HREF);
     expect(existsSync(file)).toBe(true);
-    expect(readFileSync(file).subarray(0, 4).toString()).toBe("%PDF");
+    expect(readFileSync(file).subarray(0, 2).toString()).toBe("PK"); // a .docx is a zip
+    expect(PREP_GUIDE_FILENAME).toMatch(/\.docx$/);
   });
 
   it("tells them they don't need every answer, and names the pastor", () => {

@@ -2,8 +2,8 @@ import { DownloadSimple, FileText, Icon } from "@/components/icons";
 import { btnPrimary } from "@/components/dashboard/one-on-one/manage/ui";
 
 /** The annual growth template in public/. The backend attaches the same file to the "request sent" email. */
-export const PREP_GUIDE_HREF = "/resources/annual-growth-template.pdf";
-export const PREP_GUIDE_FILENAME = "Annual-Growth-Template.pdf";
+export const PREP_GUIDE_HREF = "/resources/annual-growth-template.docx";
+export const PREP_GUIDE_FILENAME = "Annual-Growth-Template.docx";
 
 /**
  * Shown to anyone with a one-on-one request in hand (visitor or member): the
@@ -46,7 +46,7 @@ export default function PrepareGuide({ pastor, className = "" }: { pastor?: stri
         <a href={PREP_GUIDE_HREF} download={PREP_GUIDE_FILENAME} className={btnPrimary}>
           <Icon icon={DownloadSimple} size={16} /> Download the template
         </a>
-        <span className="text-xs text-[#7A6A6F] dark:text-white/50">PDF, 5 pages</span>
+        <span className="text-xs text-[#7A6A6F] dark:text-white/50">Word document</span>
       </div>
     </section>
   );
