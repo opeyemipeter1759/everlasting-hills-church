@@ -36,8 +36,7 @@ export interface RouteInfo {
 }
 
 
-// Admin merged into Admin Head — same level, full church-wide access. ADMIN is legacy
-// (kept only so existing grants keep working); ADMIN_HEAD is the name used going forward.
+// Admin merged into Admin Head (same level, church-wide). ADMIN is legacy, kept so existing grants work; use ADMIN_HEAD.
 const LEVELS = {
   VISITOR: 0,
   MEMBER: 1,
@@ -193,6 +192,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "First-timer overview", href: "/dashboard/follow-up/overview", icon: CalendarRange, minRole: "FIRST_TIMER_CONTACT" },
       { label: "Approvals", href: "/dashboard/follow-up/approvals", icon: CheckCircle, minRole: "UNIT_LEAD", requiresAccess: "firstTimerApprovals" },
       { label: "Newcomer funnel", href: "/dashboard/admin/first-timers/funnel", icon: Filter, minRole: "ADMIN" },
+      { label: "Leader feedback", href: "/dashboard/first-timers/leader-feedback", icon: MessageSquare, minRole: "SUPER_ADMIN" },
     ],
   },
   {

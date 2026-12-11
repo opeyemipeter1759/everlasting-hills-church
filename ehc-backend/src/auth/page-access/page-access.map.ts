@@ -105,6 +105,8 @@ export const PAGE_ACCESS: PageAccessEntry[] = [
     role: Role.FIRST_TIMER_CONTACT,
     paths: ['/opening-message', '/message-templates', '/follow-up/pipeline', '/follow-up/first-timers'],
   },
+  // Leader feedback: every check-in leaders logged, with stats and authors.
+  { href: '/dashboard/first-timers/leader-feedback', role: Role.SUPER_ADMIN, paths: ['/care-check-ins'] },
   {
     href: '/dashboard/follow-up/overview',
     role: Role.FIRST_TIMER_CONTACT,
@@ -151,7 +153,7 @@ export const PAGE_ACCESS: PageAccessEntry[] = [
 
   // ── Super admin ───────────────────────────────────────────────────────────
   { href: '/dashboard/admin/permissions', role: Role.SUPER_ADMIN, paths: ['/nav-permissions'] },
-  { href: '/dashboard/audit-log', role: Role.SUPER_ADMIN, paths: ['/status-reports', '/audit-trail', '/care-check-ins'] },
+  { href: '/dashboard/audit-log', role: Role.SUPER_ADMIN, paths: ['/status-reports', '/audit-trail'] },
 ];
 
 /**
