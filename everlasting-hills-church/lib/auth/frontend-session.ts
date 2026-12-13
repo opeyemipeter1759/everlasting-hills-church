@@ -103,10 +103,7 @@ export function hasMinRole(userRole: string | null | undefined, minRole: UserRol
   return ROLE_LEVELS[normalized] >= ROLE_LEVELS[minRole];
 }
 
-export function hasAnyMinRole(
-  userRoles: ReadonlyArray<string | null | undefined>,
-  minRole: UserRole,
-): boolean {
+export function hasAnyMinRole(userRoles: ReadonlyArray<string | null | undefined>, minRole: UserRole): boolean {
   return userRoles.some((role) => hasMinRole(role, minRole));
 }
 
@@ -121,6 +118,7 @@ export function getLandingPage(role: string | null | undefined): string {
 export const ROUTE_ROLE_RULES: ReadonlyArray<readonly [string, UserRole]> = [
   ["/dashboard/audit-log", "SUPER_ADMIN"],
   ["/dashboard/admin/permissions", "SUPER_ADMIN"],
+  ["/dashboard/admin/building-pledges", "SUPER_ADMIN"], // every leader's building pledge; the API is super-admin only
   ["/dashboard/admin/roles", "ADMIN"],
   ["/dashboard/admin/attendance/ushers-report", "HEAD_USHER"],
   ["/dashboard/admin/usher", "HEAD_USHER"],
