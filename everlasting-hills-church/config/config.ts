@@ -203,7 +203,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Service Readiness", href: "/dashboard/admin/service-readiness", icon: CheckCircle, minRole: "ADMIN_HEAD" },
       { label: "Bible Reading", href: "/dashboard/admin/reading",       icon: BookMarked,    minRole: "ADMIN" },
       { label: "Pledges",       href: "/dashboard/admin/pledges",       icon: HandCoins,     minRole: "ADMIN" },
-      { label: "Building pledges", href: "/dashboard/admin/building-pledges", icon: Landmark, minRole: "SUPER_ADMIN" },
+      { label: "Leaders' pledges", href: "/dashboard/giving/pledges", icon: Landmark, minRole: "ADMIN" },
       { label: "Prayer Watch",  href: "/dashboard/admin/prayer-watch",  icon: Clock,      minRole: "ADMIN" },
       { label: "Finance",       href: "/dashboard/admin/finance",       icon: DollarSign,    minRole: "FINANCE_HEAD" },
       { label: "Online Audience", href: "/dashboard/admin/online-audience", icon: Wifi, minRole: "ADMIN" },

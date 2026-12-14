@@ -1,0 +1,62 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Overview, PledgeRow } from "@/lib/api/pledge-admin";
+
+vi.mock("@/lib/api/pledge-admin", async (actual) => ({
+  ...(await actual<typeof import("@/lib/api/pledge-admin")>()),
+  useRecordPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+import { Headline } from "./Headline";
+import { MonthTable } from "./MonthTable";
+import { pledgesCsv } from "./pledges-csv";
+
+afterEach(cleanup);
+
+const row = (o: Partial<PledgeRow>): PledgeRow => ({
+  id: "p1", profileId: "u1", name: "Ada Obi", email: "ada@example.com", phone: "0810", pledgeStatus: "ACTIVE", startMonth: "2027-01",
+  monthlyAmountKobo: 5_000_000, dueDay: 5, dueDate: "2027-01-05", expectedKobo: 5_000_000, receivedKobo: 0, status: "OVERDUE", ...o,
+});
+const overview = (gap: number, pct: number): Overview => ({
+  campaign: null,
+  headline: { targetMonthlyKobo: 100_000_000, pledgedMonthlyKobo: 100_000_000 - gap, gapKobo: gap, percentCovered: pct, leadersPledged: 12, leadersPaying: 12, leadersEligible: 20 },
+  thisMonth: { expectedKobo: 80_000_000, receivedKobo: 50_000_000, outstandingKobo: 30_000_000 },
+});
+
+describe("the headline", () => {
+  it("shows the target, the gap, the percent covered and leaders pledged of eligible", () => {
+    render(<Headline data={overview(20_000_000, 80)} />);
+    expect(screen.getByText("Gap")).toBeInTheDocument();
+    expect(screen.getByText("₦200,000")).toBeInTheDocument();
+    expect(screen.getByText("80%")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "80");
+    expect(screen.getByText("of 20")).toBeInTheDocument();
+    expect(screen.getByText("₦300,000")).toBeInTheDocument();
+  });
+
+  it("calls a pledge total over the target a surplus, and caps the bar", () => {
+    render(<Headline data={overview(-10_000_000, 110)} />);
+    expect(screen.getByText("Surplus")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "100");
+  });
+});
+
+describe("the month's table", () => {
+  it("filters by standing", () => {
+    render(<MonthTable month="2027-01" rows={[row({}), row({ id: "p2", name: "Ben", status: "PAID", receivedKobo: 5_000_000 })]} />);
+    expect(screen.getByRole("button", { name: "All (2)" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Paid (1)" }));
+    expect(screen.getByText("Ben")).toBeInTheDocument();
+    expect(screen.queryByText("Ada Obi")).toBeNull();
+  });
+});
+
+describe("the CSV", () => {
+  it("lists each leader's month, then those who have not pledged, defusing formulas", () => {
+    const csv = pledgesCsv([row({}), row({ id: "x", name: "=CMD()" })], "2027-01", [{ name: "Chidi" }]).split("\n");
+    expect(csv[0]).toBe("Leader,Email,Phone,Month,Monthly pledge (NGN),Due day,Expected (NGN),Received (NGN),Status,Pledge status");
+    expect(csv[1]).toBe("Ada Obi,ada@example.com,0810,January 2027,50000,5th,50000,0,Overdue,active");
+    expect(csv[2].startsWith("'=CMD()")).toBe(true);
+    expect(csv[3]).toBe("Chidi,,,January 2027,,,,,Not pledged,");
+  });
+});
