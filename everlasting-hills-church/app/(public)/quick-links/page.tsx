@@ -50,7 +50,7 @@ const LINKS = [
   {
     href: "/give",
     icon: GiveIcon,
-    label: "Give Online",
+    label: "Give",
     description: "Support the work of Everlasting Hills Church.",
     accent: "#FFB3C1",
     bg: "bg-white/5",

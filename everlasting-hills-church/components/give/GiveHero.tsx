@@ -37,7 +37,7 @@ export default function GiveHero({
 }: GiveHeroProps = {}) {
   function scrollToAccounts() {
     document
-      .getElementById("ways-to-give")
+      .getElementById("give-online")
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -139,7 +139,7 @@ export default function GiveHero({
       <motion.button
         type="button"
         onClick={scrollToAccounts}
-        aria-label="Scroll to giving accounts"
+        aria-label="Scroll to ways to give"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.9 }}

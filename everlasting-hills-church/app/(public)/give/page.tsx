@@ -97,7 +97,7 @@ const eurWire: WireSection[] = [
 export const metadata = {
   title: "Give — Everlasting Hills Church",
   description:
-    "Support the mission of Everlasting Hills Church through your generous giving by bank transfer.",
+    "Support the mission of Everlasting Hills Church through your generous giving, online or by bank transfer.",
 };
 
 const FALLBACK: GiveContent = {
