@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Bank, Buildings, Check, Copy, Icon, Info, MagnifyingGlass, X } from "@/components/icons";
 import ScrollReveal from "@/components/home/ScrollReveal";
 import GiveHero from "@/components/give/GiveHero";
+import OnlineGivingForm from "@/components/give/OnlineGivingForm";
 
 // ── Content shape (seeded from CMS `give` structured content) ────────────────
 
@@ -121,7 +122,6 @@ export default function GiveClient({
         </div>
       )}
 
-      {/* ── Hero (full-bleed image) ── */}
       <GiveHero
         eyebrow={content.eyebrow}
         titleTop={content.titleTop}
@@ -132,7 +132,7 @@ export default function GiveClient({
         backgroundImage={content.heroImage}
       />
 
-      {/* ── Ways to give (light) ── */}
+      <OnlineGivingForm />
       <section id="ways-to-give" className="scroll-mt-20 bg-white py-20 md:py-28">
         <div className="mx-auto max-w-6xl px-4 xs:px-5 sm:px-8">
           <ScrollReveal>

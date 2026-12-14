@@ -20,7 +20,7 @@ Branch `feat/leader-pledges-and-payments`, six commits, one per layer:
 
 | Setting | Needed for |
 |---|---|
-| `PAYSTACK_SECRET_KEY` | Paystack (already set) |
+| `PAYSTACK_SECRET_KEY` | Paystack. Not set on the live API yet (`/giving/providers` returns `[]`). |
 | `FLUTTERWAVE_SECRET_KEY`, `FLUTTERWAVE_WEBHOOK_HASH` | Flutterwave. The hash is the "secret hash" you type on the Flutterwave dashboard's webhook page. |
 | `OPAY_MERCHANT_ID`, `OPAY_PUBLIC_KEY`, `OPAY_SECRET_KEY` | OPay Checkout |
 | `OPAY_BASE_URL` | Optional. Defaults to live; use `https://testapi.opaycheckout.com` to test. |
