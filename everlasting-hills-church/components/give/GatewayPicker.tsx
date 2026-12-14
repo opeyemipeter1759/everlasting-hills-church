@@ -1,36 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiClient } from "@/lib/api/axios";
+import { api } from "@/lib/api/request";
 
 export interface Gateway {
   id: string;
   label: string;
 }
 
-/**
- * The payment gateways set up on the server (Paystack, Flutterwave, OPay), as
- * a choice when there is more than one. The first is chosen for the giver, so
- * with a single gateway nothing shows.
- */
-export default function GatewayPicker({ value, onChange }: { value: Gateway | null; onChange: (g: Gateway | null) => void }) {
-  const [gateways, setGateways] = useState<Gateway[]>([]);
-
+/** The payment gateways switched on at the server (Paystack, Flutterwave, OPay). Null while loading. */
+export function useGateways() {
+  const [gateways, setGateways] = useState<Gateway[] | null>(null);
   useEffect(() => {
-    apiClient
-      .get<Gateway[]>("/giving/providers")
-      .then((res) => {
-        setGateways(res.data ?? []);
-        onChange(res.data?.[0] ?? null);
-      })
-      .catch(() => setGateways([]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    api.get<Gateway[]>("/giving/providers").then((g) => setGateways(g ?? []), () => setGateways([]));
   }, []);
+  return gateways;
+}
 
+/** A choice of gateway, shown only when more than one is switched on. */
+export default function GatewayPicker({ gateways, value, onChange }: { gateways: Gateway[]; value: Gateway | null; onChange: (g: Gateway) => void }) {
   if (gateways.length < 2) return null;
   return (
     <div>
-      <p className="block text-[11px] uppercase tracking-wider font-bold text-white/40 mb-2">Pay with</p>
+      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#8a7e80]">Pay with</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Pay with">
         {gateways.map((g) => (
           <button
@@ -38,8 +30,8 @@ export default function GatewayPicker({ value, onChange }: { value: Gateway | nu
             type="button"
             onClick={() => onChange(g)}
             aria-pressed={value?.id === g.id}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              value?.id === g.id ? "bg-church-accent text-church-dark" : "bg-white/[0.04] text-white/50 hover:bg-white/[0.08]"
+            className={`min-h-11 rounded-full px-5 text-sm font-bold transition-colors ${
+              value?.id === g.id ? "bg-[#87102C] text-white" : "border border-[#E7CDD3] bg-white text-[#5b4a4e] hover:border-[#87102C]"
             }`}
           >
             {g.label}

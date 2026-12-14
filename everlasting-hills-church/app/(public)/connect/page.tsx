@@ -199,7 +199,7 @@ export default function GetInvolvedPage() {
           >
             <div className="flex min-w-0 items-center gap-3 sm:gap-4">
               <Icon icon={Gift} size={24} className="shrink-0 text-church-accent" />
-              <span className="font-display font-black text-lg sm:text-xl">Online Giving</span>
+              <span className="font-display font-black text-lg sm:text-xl">Give</span>
             </div>
             <Icon icon={CaretRight} size={24} className="shrink-0 group-hover:translate-x-1 transition-transform text-white/20" />
           </motion.a>

@@ -100,7 +100,7 @@ export const giveLink: NavLink = {
   id: "give",
   label: "Give",
   children: [
-    { label: "Give Online", href: "/give", description: "Tithes, offerings and seeds", icon: GiveIcon },
+    { label: "Ways to Give", href: "/give", description: "Online or by bank transfer", icon: GiveIcon },
     { label: "Make a Pledge", href: "/pledge", description: "Commit to a project or fund", icon: PledgeIcon },
   ],
 };
