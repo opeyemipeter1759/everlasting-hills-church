@@ -9,7 +9,8 @@ export interface Campaign {
   id: string;
   title: string;
   description: string | null;
-  targetMonthlyKobo: number;
+  /** Null when the campaign has no monthly target. */
+  targetMonthlyKobo: number | null;
   minPledgeKobo: number;
   startMonth: string;
   endMonth: string | null;
@@ -35,7 +36,7 @@ export interface PledgeRow {
 export interface Overview {
   campaign: Campaign | null;
   month?: string;
-  headline?: { targetMonthlyKobo: number; pledgedMonthlyKobo: number; gapKobo: number; percentCovered: number; leadersPledged: number; leadersPaying: number; leadersEligible: number };
+  headline?: { targetMonthlyKobo: number | null; pledgedMonthlyKobo: number; gapKobo: number | null; percentCovered: number | null; leadersPledged: number; leadersPaying: number; leadersEligible: number };
   thisMonth?: { expectedKobo: number; receivedKobo: number; outstandingKobo: number };
   pledges?: PledgeRow[];
   notPledged?: { profileId: string; name: string }[];
@@ -43,11 +44,11 @@ export interface Overview {
 
 export interface History {
   campaign: Campaign | null;
-  months: { month: string; expectedKobo: number; receivedKobo: number; targetKobo: number }[];
-  toDate?: { targetKobo: number; expectedKobo: number; receivedKobo: number };
+  months: { month: string; expectedKobo: number; receivedKobo: number; targetKobo: number | null }[];
+  toDate?: { targetKobo: number | null; expectedKobo: number; receivedKobo: number };
 }
 
-export interface CampaignInput { title: string; description?: string; targetMonthly: number; minPledge: number; startMonth: string; endMonth?: string | null }
+export interface CampaignInput { title: string; description?: string; minPledge: number; startMonth: string; endMonth?: string | null }
 export interface PaymentInput { pledgeId: string; periodMonth: string; amount: number; method: "TRANSFER" | "CASH" | "OTHER"; reference?: string; paidAt: string; note?: string }
 
 const KEY = ["leader-pledges", "admin"] as const;

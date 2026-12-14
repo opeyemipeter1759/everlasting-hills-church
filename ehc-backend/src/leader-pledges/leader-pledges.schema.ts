@@ -52,7 +52,8 @@ export const campaignSchema = z
   .object({
     title: z.string().trim().min(3, 'Give the campaign a title').max(120),
     description: z.string().trim().max(2000).optional().nullable().transform((v) => v || null),
-    targetMonthly: naira('the monthly target'),
+    /** Optional: leave out for a campaign without a monthly target. */
+    targetMonthly: naira('the monthly target').optional().nullable(),
     minPledge: z.coerce.number().int().min(0).max(100_000_000_000).default(0),
     startMonth: month,
     endMonth: month.optional().nullable().transform((v) => v || null),
