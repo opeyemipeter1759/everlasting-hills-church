@@ -38,7 +38,7 @@ describe("the building pledge card", () => {
     state.save = vi.fn().mockResolvedValue(pledge);
     render(<BuildingPledgeCard />);
     fireEvent.change(screen.getByLabelText(/Amount you commit/), { target: { value: "500,000" } });
-    fireEvent.change(screen.getByLabelText(/By when/), { target: { value: "2027-06-30" } });
+    fireEvent.change(screen.getByLabelText(/Until when/), { target: { value: "2027-06-30" } });
     fireEvent.change(screen.getByLabelText(/Note/), { target: { value: " In two parts " } });
     fireEvent.click(screen.getByRole("button", { name: "Make my pledge" }));
     await waitFor(() => expect(state.save).toHaveBeenCalledWith({ amount: 500_000, note: "In two parts", completeBy: "2027-06-30" }));
@@ -59,7 +59,8 @@ describe("the building pledge card", () => {
     state.mine = pledge;
     render(<BuildingPledgeCard />);
     expect(screen.getByText("₦500,000")).toBeInTheDocument();
-    expect(screen.getByText("By 30 June 2027")).toBeInTheDocument();
+    expect(screen.getByText("/ month")).toBeInTheDocument();
+    expect(screen.getByText("Until 30 June 2027")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Change my pledge/ }));
     expect(screen.getByLabelText(/Amount you commit/)).toHaveValue("500,000");
     expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
@@ -75,9 +76,10 @@ describe("helpers", () => {
   });
 
   it("exports every pledge as CSV, defusing formulas", () => {
-    const csv = buildingPledgesCsv([pledge, { ...pledge, id: "f2", name: "=HYPERLINK()", note: null, completeBy: null }]).split("\n");
-    expect(csv[0]).toBe("Name,Email,Role,Pledge (NGN),By when,Note,Pledged on,Last updated");
-    expect(csv[1]).toBe("Ada Obi,ada@example.com,Head of Department,500000,2027-06-30,In two parts,2026-12-13,2026-12-13");
+    const csv = buildingPledgesCsv([pledge, { ...pledge, id: "f2", name: "=HYPERLINK()", role: "SUPER_ADMIN", note: null, completeBy: null }]).split("\n");
+    expect(csv[0]).toBe("Name,Email,Role,Monthly pledge (NGN),Until,Note,Pledged on,Last updated");
+    expect(csv[1]).toBe("Ada Obi,ada@example.com,Leader,500000,2027-06-30,In two parts,2026-12-13,2026-12-13");
     expect(csv[2].startsWith("'=HYPERLINK()")).toBe(true);
+    expect(csv[2].split(",")[2]).toBe("Leader"); // a Super Admin pledges as a leader too
   });
 });

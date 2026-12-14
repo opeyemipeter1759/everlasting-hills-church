@@ -17,7 +17,7 @@ export function parseNaira(raw: string): number | null {
   return n >= 1 ? n : null;
 }
 
-/** Make or change a leader's building project pledge: the amount, a note, and by when. */
+/** Make or change a leader's building project pledge: the amount each month, a note, and until when. */
 export function BuildingPledgeForm({ pledge, onDone }: { pledge: LeaderPledge | null; onDone: () => void }) {
   const save = useSaveBuildingPledge();
   const [amount, setAmount] = useState(pledge ? pledge.amount.toLocaleString("en-NG") : "");
@@ -28,7 +28,7 @@ export function BuildingPledgeForm({ pledge, onDone }: { pledge: LeaderPledge | 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const value = parseNaira(amount);
-    if (!value) return setError("Enter the amount you are committing, in naira.");
+    if (!value) return setError("Enter the amount you are committing each month, in naira.");
     setError(null);
     try {
       await save.mutateAsync({ amount: value, note: note.trim() || undefined, completeBy: completeBy || undefined });
@@ -42,7 +42,7 @@ export function BuildingPledgeForm({ pledge, onDone }: { pledge: LeaderPledge | 
     <form onSubmit={submit} noValidate className="space-y-3">
       <div>
         <label htmlFor="building-pledge-amount" className={label}>
-          Amount you commit <span className="text-[#87102C] dark:text-rose-300">*</span>
+          Amount you commit each month <span className="text-[#87102C] dark:text-rose-300">*</span>
         </label>
         <div className="relative mt-1.5">
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-gray-500">₦</span>
@@ -52,14 +52,14 @@ export function BuildingPledgeForm({ pledge, onDone }: { pledge: LeaderPledge | 
             autoComplete="off"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="500,000"
+            placeholder="50,000"
             aria-invalid={!!error || undefined}
             className={`${input} pl-8 text-lg font-bold tabular-nums`}
           />
         </div>
       </div>
       <div>
-        <label htmlFor="building-pledge-by" className={label}>By when (optional)</label>
+        <label htmlFor="building-pledge-by" className={label}>Until when (optional)</label>
         <input id="building-pledge-by" type="date" value={completeBy} onChange={(e) => setCompleteBy(e.target.value)} className={`${input} mt-1.5`} />
       </div>
       <div>
@@ -70,7 +70,7 @@ export function BuildingPledgeForm({ pledge, onDone }: { pledge: LeaderPledge | 
           maxLength={500}
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="For example: in two parts, before Easter and before June"
+          placeholder="For example: starting in January, on the first Sunday of each month"
           className={`${input} mt-1.5 py-2.5`}
         />
       </div>
