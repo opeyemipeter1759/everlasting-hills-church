@@ -1,12 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
   MaxLength,
   Min,
 } from 'class-validator';
+
+import { PROVIDER_IDS, type ProviderId } from '../../payments/providers/payment-provider';
 
 /**
  * Body for POST /giving/initialize. Amount is in major units (Naira); the
@@ -33,4 +36,9 @@ export class InitGivingDto {
   @IsString()
   @MaxLength(60)
   category?: string;
+
+  @ApiPropertyOptional({ enum: PROVIDER_IDS, description: 'Gateway to pay through; the first available one when left out' })
+  @IsOptional()
+  @IsIn(PROVIDER_IDS)
+  provider?: ProviderId;
 }

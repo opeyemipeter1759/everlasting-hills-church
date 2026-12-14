@@ -2475,6 +2475,15 @@
           "name": {
             "example": "Jane Doe",
             "type": "string"
+          },
+          "provider": {
+            "description": "Gateway to pay through; the first available one when left out",
+            "enum": [
+              "paystack",
+              "flutterwave",
+              "opay"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -27419,7 +27428,49 @@
             "description": "Error response"
           }
         },
-        "summary": "Start an online gift (returns Paystack checkout URL)",
+        "summary": "Start an online gift (returns the gateway checkout URL)",
+        "tags": [
+          "giving"
+        ]
+      }
+    },
+    "/giving/providers": {
+      "get": {
+        "operationId": "GivingController_providers",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "summary": "The payment gateways available on this server",
         "tags": [
           "giving"
         ]
@@ -27470,7 +27521,7 @@
             "description": "Error response"
           }
         },
-        "summary": "Verify a transaction by reference",
+        "summary": "Verify a payment by reference, with whichever gateway took it",
         "tags": [
           "giving"
         ]
@@ -27479,10 +27530,52 @@
     "/giving/webhook": {
       "post": {
         "operationId": "GivingController_webhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "summary": "Paystack webhook (HMAC-verified)",
+        "tags": [
+          "giving"
+        ]
+      }
+    },
+    "/giving/webhook/{provider}": {
+      "post": {
+        "operationId": "GivingController_providerWebhook",
         "parameters": [
           {
-            "in": "header",
-            "name": "x-paystack-signature",
+            "in": "path",
+            "name": "provider",
             "required": true,
             "schema": {
               "type": "string"
@@ -27521,7 +27614,7 @@
             "description": "Error response"
           }
         },
-        "summary": "Paystack webhook (HMAC-verified)",
+        "summary": "A gateway webhook: paystack, flutterwave or opay",
         "tags": [
           "giving"
         ]
@@ -28814,9 +28907,9 @@
         ]
       }
     },
-    "/leader-pledges/building": {
+    "/leader-pledges/admin/campaigns": {
       "get": {
-        "operationId": "LeaderPledgesController_list",
+        "operationId": "PledgeAdminController_campaigns",
         "parameters": [],
         "responses": {
           "200": {
@@ -28855,60 +28948,228 @@
             "access-token": []
           }
         ],
-        "summary": "Every leader’s building project pledge, with their months (SUPER_ADMIN)",
-        "tags": [
-          "leader-pledges"
-        ]
-      }
-    },
-    "/leader-pledges/building/mine": {
-      "get": {
-        "operationId": "LeaderPledgesController_mine",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": ""
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Your building project pledge, or null, and the current month (leaders)",
+        "summary": "All pledge campaigns (ADMIN+)",
         "tags": [
           "leader-pledges"
         ]
       },
+      "post": {
+        "operationId": "PledgeAdminController_createCampaign",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Create a campaign as a draft (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/admin/campaigns/{id}": {
       "put": {
-        "operationId": "LeaderPledgesController_save",
+        "operationId": "PledgeAdminController_updateCampaign",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Edit a campaign’s title, target, minimum pledge and months (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/admin/campaigns/{id}/activate": {
+      "post": {
+        "operationId": "PledgeAdminController_activate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Open a campaign for pledges; only one can be active (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/admin/campaigns/{id}/close": {
+      "post": {
+        "operationId": "PledgeAdminController_close",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Close a campaign (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/admin/history": {
+      "get": {
+        "operationId": "PledgeAdminController_history",
         "parameters": [],
         "responses": {
           "200": {
@@ -28947,15 +29208,165 @@
             "access-token": []
           }
         ],
-        "summary": "Make or change your regular monthly pledge and the day you pay (leaders)",
+        "summary": "Every month of a campaign: expected against received (ADMIN+)",
         "tags": [
           "leader-pledges"
         ]
       }
     },
-    "/leader-pledges/building/mine/months/{month}": {
+    "/leader-pledges/admin/overview": {
+      "get": {
+        "operationId": "PledgeAdminController_overview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "A month of a campaign: coverage, money in, each leader’s standing, who has not pledged (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/admin/payments": {
+      "post": {
+        "operationId": "PledgeAdminController_recordPayment",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Record a transfer or cash payment against a pledge (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/admin/payments/{id}": {
       "delete": {
-        "operationId": "LeaderPledgesController_clearMonth",
+        "operationId": "PledgeAdminController_removePayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Remove a payment recorded by mistake (not online ones) (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/admin/settings": {
+      "get": {
+        "operationId": "PledgeAdminController_settings",
         "parameters": [],
         "responses": {
           "200": {
@@ -28994,13 +29405,13 @@
             "access-token": []
           }
         ],
-        "summary": "Go back to your regular amount for that month (leaders)",
+        "summary": "Which roles count as leaders for pledging (ADMIN+)",
         "tags": [
           "leader-pledges"
         ]
       },
       "put": {
-        "operationId": "LeaderPledgesController_setMonth",
+        "operationId": "PledgeAdminController_saveSettings",
         "parameters": [],
         "responses": {
           "200": {
@@ -29039,7 +29450,379 @@
             "access-token": []
           }
         ],
-        "summary": "Give a different amount in one month, this month or up to a year ahead (leaders)",
+        "summary": "Set which roles count as leaders for pledging (ADMIN+)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/me": {
+      "get": {
+        "operationId": "LeaderPledgesController_me",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Your pledge, this month’s standing and whether to prompt you (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      },
+      "patch": {
+        "operationId": "LeaderPledgesController_update",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Change the amount or day, from your next unpaid month (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      },
+      "post": {
+        "operationId": "LeaderPledgesController_create",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Make your monthly pledge; sending it twice is harmless (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/me/cancel": {
+      "post": {
+        "operationId": "LeaderPledgesController_cancel",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Cancel your pledge from your next unpaid month (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/me/pause": {
+      "post": {
+        "operationId": "LeaderPledgesController_pause",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Pause your pledge from your next unpaid month (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/me/pay": {
+      "post": {
+        "operationId": "LeaderPledgesController_pay",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Pay what is left for a month online; returns the checkout URL (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/me/resume": {
+      "post": {
+        "operationId": "LeaderPledgesController_resume",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Resume a paused pledge (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/me/snooze": {
+      "post": {
+        "operationId": "LeaderPledgesController_snooze",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "\"Remind me later\": hide the pledge prompt for three days (leaders)",
         "tags": [
           "leader-pledges"
         ]

@@ -118,7 +118,7 @@ export function getLandingPage(role: string | null | undefined): string {
 export const ROUTE_ROLE_RULES: ReadonlyArray<readonly [string, UserRole]> = [
   ["/dashboard/audit-log", "SUPER_ADMIN"],
   ["/dashboard/admin/permissions", "SUPER_ADMIN"],
-  ["/dashboard/admin/building-pledges", "SUPER_ADMIN"], // every leader's building pledge; the API is super-admin only
+  ["/dashboard/giving/pledges", "ADMIN"], // leaders' pledges: Pastor, Admin, Super Admin; unit leads refused, as by the API
   ["/dashboard/admin/roles", "ADMIN"],
   ["/dashboard/admin/attendance/ushers-report", "HEAD_USHER"],
   ["/dashboard/admin/usher", "HEAD_USHER"],

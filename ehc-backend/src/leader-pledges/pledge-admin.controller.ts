@@ -1,0 +1,99 @@
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import type { AuthUser } from '../auth/types/auth-user';
+import { parseSchema } from '../common/zod-parse.util';
+import { campaignSchema, manualPaymentSchema, monthQuerySchema, settingsSchema } from './leader-pledges.schema';
+import { PledgeAdminService } from './pledge-admin.service';
+import { PledgeEligibilityService } from './pledge-eligibility.service';
+import { PledgePaymentsService } from './pledge-payments.service';
+
+/**
+ * Leaders' pledges for the Pastor, Admin and Super Admin (ADMIN and above by
+ * the role hierarchy). Unit leads and other leaders cannot reach any of it.
+ */
+@ApiTags('leader-pledges')
+@Controller('leader-pledges/admin')
+@Roles(Role.ADMIN)
+@ApiBearerAuth('access-token')
+export class PledgeAdminController {
+  constructor(
+    private readonly admin: PledgeAdminService,
+    private readonly payments: PledgePaymentsService,
+    private readonly eligibility: PledgeEligibilityService,
+  ) {}
+
+  @Get('overview')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'A month of a campaign: coverage, money in, each leader’s standing, who has not pledged (ADMIN+)' })
+  overview(@Query() raw: Record<string, string>) {
+    return this.admin.overview(parseSchema(monthQuerySchema, raw));
+  }
+
+  @Get('history')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Every month of a campaign: expected against received (ADMIN+)' })
+  history(@Query() raw: Record<string, string>) {
+    return this.admin.history(parseSchema(monthQuerySchema, raw));
+  }
+
+  @Get('campaigns')
+  @ApiOperation({ summary: 'All pledge campaigns (ADMIN+)' })
+  campaigns() {
+    return this.admin.campaigns();
+  }
+
+  @Post('campaigns')
+  @ApiOperation({ summary: 'Create a campaign as a draft (ADMIN+)' })
+  createCampaign(@Body() body: unknown, @CurrentUser() actor: AuthUser) {
+    return this.admin.createCampaign(parseSchema(campaignSchema, body), actor);
+  }
+
+  @Put('campaigns/:id')
+  @ApiOperation({ summary: 'Edit a campaign’s title, target, minimum pledge and months (ADMIN+)' })
+  updateCampaign(@Param('id') id: string, @Body() body: unknown) {
+    return this.admin.updateCampaign(id, parseSchema(campaignSchema, body));
+  }
+
+  @Post('campaigns/:id/activate')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Open a campaign for pledges; only one can be active (ADMIN+)' })
+  activate(@Param('id') id: string) {
+    return this.admin.activateCampaign(id);
+  }
+
+  @Post('campaigns/:id/close')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Close a campaign (ADMIN+)' })
+  close(@Param('id') id: string) {
+    return this.admin.closeCampaign(id);
+  }
+
+  @Post('payments')
+  @ApiOperation({ summary: 'Record a transfer or cash payment against a pledge (ADMIN+)' })
+  recordPayment(@Body() body: unknown, @CurrentUser() actor: AuthUser) {
+    return this.payments.recordManual(parseSchema(manualPaymentSchema, body), actor);
+  }
+
+  @Delete('payments/:id')
+  @ApiOperation({ summary: 'Remove a payment recorded by mistake (not online ones) (ADMIN+)' })
+  removePayment(@Param('id') id: string) {
+    return this.payments.remove(id);
+  }
+
+  @Get('settings')
+  @ApiOperation({ summary: 'Which roles count as leaders for pledging (ADMIN+)' })
+  async settings() {
+    return { eligibleRoles: await this.eligibility.eligibleRoles() };
+  }
+
+  @Put('settings')
+  @ApiOperation({ summary: 'Set which roles count as leaders for pledging (ADMIN+)' })
+  async saveSettings(@Body() body: unknown, @CurrentUser() actor: AuthUser) {
+    const { eligibleRoles } = parseSchema(settingsSchema, body);
+    await this.eligibility.setEligibleRoles(eligibleRoles, actor);
+    return { eligibleRoles };
+  }
+}

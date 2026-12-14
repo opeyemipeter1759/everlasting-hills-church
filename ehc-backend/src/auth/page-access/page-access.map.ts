@@ -40,8 +40,8 @@ export const PAGE_ACCESS: PageAccessEntry[] = [
       '/ai',
     ],
   },
-  // Building pledges: every leader's commitment to the building project.
-  { href: '/dashboard/admin/building-pledges', role: Role.SUPER_ADMIN, paths: ['/leader-pledges'] },
+  // Leaders' pledges: campaigns, coverage of the target, payments, who has not pledged.
+  { href: '/dashboard/giving/pledges', role: Role.ADMIN, paths: ['/leader-pledges/admin', '/giving/providers'] },
   { href: '/dashboard/admin/announcements', role: Role.ADMIN, paths: ['/announcements', '/emails', '/uploads/image', '/ai'] },
   { href: '/dashboard/admin/attendance', role: Role.ADMIN, paths: ['/attendance', '/headcount', '/online-attendance'] },
   { href: '/dashboard/admin/books', role: Role.ADMIN, paths: ['/books', '/book-collections', '/uploads/image'] },
