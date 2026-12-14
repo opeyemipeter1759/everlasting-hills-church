@@ -127,7 +127,14 @@ model GivingRecord {
   donorName      String?
   donorEmail     String?
   category       String?
+  /// The gateway's status for the payment ("pending", "success", "failed"). Named for Paystack, kept for every provider.
   paystackStatus String
+  /// Which gateway took the payment: paystack, flutterwave or opay.
+  provider       String    @default("paystack")
+  /// What the payment is for: "giving" (the Give page) or "leader-pledge".
+  purpose        String    @default("giving")
+  /// Purpose details, e.g. { pledgeId, periodMonth } for a leader's pledge payment.
+  metadata       Json?
   verifiedAt     DateTime?
   createdAt      DateTime  @default(now())
   Tenant         Tenant    @relation(fields: [tenantId], references: [id])
@@ -1890,6 +1897,13 @@ model Tenant {
   name                           String
   slug                           String                           @unique
   createdAt                      DateTime                         @default(now())
+  PledgeSettings                 PledgeSettings?
+  PledgeCampaign                 PledgeCampaign[]
+  LeaderPledge                   LeaderPledge[]
+  LeaderPledgeRevision           LeaderPledgeRevision[]
+  LeaderPledgePayment            LeaderPledgePayment[]
+  LeaderPledgePromptState        LeaderPledgePromptState[]
+  LeaderPledgeReminder           LeaderPledgeReminder[]
   ReadingPlan                    ReadingPlan[]
   MemberPlanSubscription         MemberPlanSubscription[]
   MemberArticle                  MemberArticle[]
@@ -5299,4 +5313,151 @@ model CareCheckIn {
   @@index([tenantId, contactedAt])
   @@index([tenantId, subjectKind, subjectId])
   @@index([tenantId, authorId])
+}
+
+// ── Leaders' monthly pledges ──────────────────────────────────────────────────
+// Leaders commit a fixed amount every month towards a church target (a
+// campaign, e.g. the building project). Money is whole kobo (BIGINT); months
+// are "YYYY-MM" in Africa/Lagos. RLS is on with no policies, like every table:
+// the API enforces who sees what.
+
+enum PledgeCampaignStatus {
+  DRAFT
+  ACTIVE
+  CLOSED
+}
+
+enum LeaderPledgeStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum PledgePaymentMethod {
+  PAYSTACK
+  FLUTTERWAVE
+  OPAY
+  TRANSFER
+  CASH
+  OTHER
+}
+
+/// Per-church settings: which roles count as leaders for pledging.
+model PledgeSettings {
+  tenantId      String   @id
+  eligibleRoles Role[]   @default([PASTOR, ADMIN, UNIT_LEAD])
+  updatedById   String?
+  updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  Tenant        Tenant   @relation(fields: [tenantId], references: [id])
+}
+
+/// A church target leaders pledge towards. At most one ACTIVE per church (partial unique index in SQL).
+model PledgeCampaign {
+  id                String               @id
+  tenantId          String
+  title             String
+  description       String?
+  targetMonthlyKobo BigInt
+  minPledgeKobo     BigInt               @default(0)
+  /// "2027-01"
+  startMonth        String
+  endMonth          String?
+  status            PledgeCampaignStatus @default(DRAFT)
+  createdById       String?
+  createdAt         DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime             @default(now()) @updatedAt @db.Timestamptz(3)
+  Tenant            Tenant               @relation(fields: [tenantId], references: [id])
+  Pledges           LeaderPledge[]
+
+  @@index([tenantId, status])
+}
+
+/// One leader's pledge to a campaign. One non-cancelled pledge per leader per campaign (partial unique index in SQL).
+/// The columns hold the latest terms; LeaderPledgeRevision says which terms apply to which month.
+model LeaderPledge {
+  id                String                 @id
+  tenantId          String
+  campaignId        String
+  /// Profile.id of the leader.
+  profileId         String
+  monthlyAmountKobo BigInt
+  /// 1 to 31. In a shorter month it falls on the last day.
+  dueDay            Int
+  startMonth        String
+  status            LeaderPledgeStatus     @default(ACTIVE)
+  note              String?
+  createdAt         DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime               @default(now()) @updatedAt @db.Timestamptz(3)
+  Tenant            Tenant                 @relation(fields: [tenantId], references: [id])
+  Campaign          PledgeCampaign         @relation(fields: [campaignId], references: [id])
+  Revisions         LeaderPledgeRevision[]
+  Payments          LeaderPledgePayment[]
+  Reminders         LeaderPledgeReminder[]
+
+  @@index([tenantId, campaignId, status])
+  @@index([profileId])
+}
+
+/// Append-only history: the terms in force from effectiveFromMonth onwards.
+model LeaderPledgeRevision {
+  id                 String             @id
+  tenantId           String
+  pledgeId           String
+  monthlyAmountKobo  BigInt
+  dueDay             Int
+  status             LeaderPledgeStatus
+  effectiveFromMonth String
+  changedById        String?
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  Tenant             Tenant             @relation(fields: [tenantId], references: [id])
+  Pledge             LeaderPledge       @relation(fields: [pledgeId], references: [id], onDelete: Cascade)
+
+  @@index([pledgeId, effectiveFromMonth])
+}
+
+/// Money received against a pledge for a month: online (gateway reference) or recorded by an admin.
+model LeaderPledgePayment {
+  id           String              @id
+  tenantId     String
+  pledgeId     String
+  periodMonth  String
+  amountKobo   BigInt
+  method       PledgePaymentMethod
+  /// Gateway or bank reference. Unique, so a webhook delivered twice is written once.
+  reference    String?             @unique
+  recordedById String?
+  note         String?
+  paidAt       DateTime            @db.Timestamptz(3)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  Tenant       Tenant              @relation(fields: [tenantId], references: [id])
+  Pledge       LeaderPledge        @relation(fields: [pledgeId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, periodMonth])
+  @@index([pledgeId, periodMonth])
+}
+
+/// "Remind me later" on the pledge prompt, kept on the server.
+model LeaderPledgePromptState {
+  profileId    String
+  campaignId   String
+  tenantId     String
+  snoozedUntil DateTime @db.Timestamptz(3)
+  Tenant       Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@id([profileId, campaignId])
+}
+
+/// Reminder emails sent, so a rerun of the daily job never sends twice.
+model LeaderPledgeReminder {
+  id          String       @id
+  tenantId    String
+  pledgeId    String
+  periodMonth String
+  /// BEFORE (2 days ahead) or AFTER (3 days late)
+  kind        String
+  sentAt      DateTime     @default(now()) @db.Timestamptz(3)
+  Tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  Pledge      LeaderPledge @relation(fields: [pledgeId], references: [id], onDelete: Cascade)
+
+  @@unique([pledgeId, periodMonth, kind])
 }
