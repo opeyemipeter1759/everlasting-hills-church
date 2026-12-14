@@ -5,8 +5,8 @@ import { randomUUID } from 'crypto';
 import type { AuthUser } from '../auth/types/auth-user';
 import type { Env } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ManualPayment } from './leader-pledges.schema';
-import { MONTH_RE, toKobo } from './pledge-months';
+import type { ManualPayment, OwnPayment } from './leader-pledges.schema';
+import { lagosToday, MONTH_RE, toKobo } from './pledge-months';
 
 const GATEWAY_METHOD: Record<string, PledgePaymentMethod> = { paystack: 'PAYSTACK', flutterwave: 'FLUTTERWAVE', opay: 'OPAY' };
 
@@ -83,6 +83,22 @@ export class PledgePaymentsService {
       }
       throw error;
     }
+  }
+
+  /**
+   * A transfer or cash gift a leader records for themselves, on their own
+   * pledge. Kept apart from an admin's entry by recordedById being the leader.
+   */
+  async recordOwn(pledgeId: string, input: OwnPayment, actor: AuthUser, now = new Date()) {
+    if (input.paidAt > lagosToday(now)) throw new BadRequestException('The date given cannot be in the future');
+    return this.recordManual({ ...input, pledgeId }, actor);
+  }
+
+  /** A leader removes a payment they recorded themselves by mistake. Nobody else's entries, and never online ones. */
+  async removeOwn(pledgeId: string, id: string, actor: AuthUser) {
+    const row = await this.prisma.leaderPledgePayment.findFirst({ where: { id, pledgeId, tenantId: this.tenantId, recordedById: actor.profileId } });
+    if (!row) throw new NotFoundException('That payment was not found');
+    return this.remove(id);
   }
 
   /** Corrects a mistake. Gateway payments cannot be removed here: the gateway holds the money. */

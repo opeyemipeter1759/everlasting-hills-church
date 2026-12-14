@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Broadcast, CheckCircle, HandCoins, Icon, Microphone, VideoCamera } from "@/components/icons";
+import { ArrowRight, Buildings, CheckCircle, Church, HandCoins, Icon, Users } from "@/components/icons";
 import PledgeForm, {
   PLEDGE_INTRO,
 } from "@/components/dashboard/member/member-home/PledgeForm";
@@ -46,17 +46,17 @@ export default function PublicPledgePage() {
             Sacrificial giving
           </p>
           <h1 className="mt-5 max-w-4xl text-4xl font-black leading-[1.02] tracking-tight [text-wrap:balance] sm:text-6xl lg:text-7xl">
-            Build the sound of worship with us.
+            Build a home for worship with us.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
-            Make a financial pledge towards the Everlasting Hills Church Sound &amp; Media Project.
+            Make a financial pledge towards the Everlasting Hills Church Building Project.
             Members, friends, partners and first-time visitors are all welcome to participate.
           </p>
           <ul className="mt-7 flex flex-wrap gap-2 text-sm font-semibold text-white/90">
             {[
-              { icon: Microphone, label: "Sound" },
-              { icon: VideoCamera, label: "Media & recording" },
-              { icon: Broadcast, label: "Streaming" },
+              { icon: Buildings, label: "Our church building" },
+              { icon: Church, label: "Worship & ministry" },
+              { icon: Users, label: "Room for everyone" },
             ].map(({ icon: Glyph, label }) => (
               <li key={label} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 ring-1 ring-white/15">
                 <Icon icon={Glyph} size={15} />
@@ -70,7 +70,7 @@ export default function PublicPledgePage() {
       <section id="pledge-form" className="relative z-10 mx-auto -mt-14 max-w-6xl px-4 xs:px-5 sm:-mt-20 sm:px-8">
         <div className="grid overflow-hidden rounded-[2rem] border border-[#ead8cd] bg-white shadow-2xl shadow-[#3f0615]/10 lg:grid-cols-[0.82fr_1.18fr]">
           <div className="bg-[#fff3e1] p-4 xs:p-6 sm:p-9 lg:p-12">
-            <p className="text-xs font-black uppercase tracking-[0.09em] xs:tracking-[0.18em] text-[#87102C]">Sound &amp; Media Project</p>
+            <p className="text-xs font-black uppercase tracking-[0.09em] xs:tracking-[0.18em] text-[#87102C]">Building Project</p>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-[#261015]">Financial Pledge Form</h2>
             <p className="mt-5 text-sm leading-7 text-[#6d565b]">{PLEDGE_INTRO}</p>
 

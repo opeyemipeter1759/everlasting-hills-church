@@ -12,15 +12,11 @@ export const PLEDGE_METHOD_LABEL: Record<PledgeMethod, string> = {
   OTHER: "Other",
 };
 
-/** The Sound & Media Project appeal. The key is the API path segment. */
-export const SOUND_MEDIA = { key: "sound-media", title: "Sound & Media Project" } as const;
+/** The Building Project appeal (once Sound & Media). The key stays "sound-media": the API path and existing pledges use it. */
+export const SOUND_MEDIA = { key: "sound-media", title: "Building Project" } as const;
 
-/**
- * Where pledges to the project are remitted. The same account the API repeats
- * in every pledge email (PLEDGE_CAMPAIGNS in pledge.service.ts), and the
- * "Building / Project" line on the giving page.
- */
-export const SOUND_MEDIA_ACCOUNT = {
+/** The Building Project account, for members' and leaders' pledges alike; the API's PROJECT_ACCOUNT repeats it. */
+export const PROJECT_ACCOUNT = {
   bank: "Globus Bank",
   purpose: "Building / Project",
   accountNumber: "2007060223",

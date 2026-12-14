@@ -15,6 +15,7 @@ import { localDate } from '../../reading-plan/local-date.util';
 import { FormsEmailDispatchService } from './forms-email-dispatch.service';
 import type { PledgeDto, PledgeMethod } from '../dto/pledge.dto';
 import type { PledgeInstallmentDto } from '../dto/pledge-installment.dto';
+import { PROJECT_ACCOUNT } from '../../common/project-account';
 
 /**
  * Projects members can pledge towards. The key is the URL segment, so a new
@@ -22,16 +23,10 @@ import type { PledgeInstallmentDto } from '../dto/pledge-installment.dto';
  */
 export const PLEDGE_CAMPAIGNS = {
   'sound-media': {
-    title: 'Sound & Media Project',
+    title: 'Building Project',
     // The church's project account. Shown on the pledge pages and repeated in
     // every pledge email, so nobody has to hunt for where to send the money.
-    // Same account as the "Building / Project" line on the giving page.
-    remittance: {
-      bank: 'Globus Bank',
-      accountName: 'EVERLASTING HEIGHTS MINISTRIES',
-      accountNumber: '2007060223',
-      purpose: 'Building / Project',
-    },
+    remittance: PROJECT_ACCOUNT,
   },
 } as const;
 export type PledgeCampaign = keyof typeof PLEDGE_CAMPAIGNS;
@@ -674,7 +669,7 @@ export class PledgeService {
       text: [
         `Dear ${pledge.fullName.split(/\s+/)[0]},`,
         '',
-        `Thank you for pledging towards the ${title}. Your support strengthens our sound, media, recording, streaming and technical work for worship and ministry.`,
+        `Thank you for pledging towards the ${title}. Your support helps build a lasting home for worship, ministry and the generations to come.`,
         '',
         ...details.slice(3),
         '',

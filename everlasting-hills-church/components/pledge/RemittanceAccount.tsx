@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Buildings, Check, Copy, Icon } from "@/components/icons";
-import { SOUND_MEDIA_ACCOUNT } from "@/lib/api/pledges";
+import { PROJECT_ACCOUNT } from "@/lib/api/pledges";
 
 /**
  * The account a pledge is redeemed into.
@@ -23,7 +23,7 @@ export default function RemittanceAccount({
 
   async function copyNumber() {
     try {
-      await navigator.clipboard.writeText(SOUND_MEDIA_ACCOUNT.accountNumber);
+      await navigator.clipboard.writeText(PROJECT_ACCOUNT.accountNumber);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -46,15 +46,15 @@ export default function RemittanceAccount({
         <div className="flex flex-wrap items-baseline gap-x-2">
           <dt className="text-xs font-semibold opacity-60">Bank</dt>
           <dd className="font-bold">
-            {SOUND_MEDIA_ACCOUNT.bank}{" "}
-            <span className="font-medium opacity-70">· {SOUND_MEDIA_ACCOUNT.purpose}</span>
+            {PROJECT_ACCOUNT.bank}{" "}
+            <span className="font-medium opacity-70">· {PROJECT_ACCOUNT.purpose}</span>
           </dd>
         </div>
         <div className="flex flex-wrap items-center gap-x-2">
           <dt className="text-xs font-semibold opacity-60">Account number</dt>
           <dd className="flex items-center gap-2">
             <span className="text-lg font-black tabular-nums tracking-wide">
-              {SOUND_MEDIA_ACCOUNT.accountNumber}
+              {PROJECT_ACCOUNT.accountNumber}
             </span>
             <button
               type="button"
@@ -69,7 +69,7 @@ export default function RemittanceAccount({
         </div>
         <div className="flex flex-wrap items-baseline gap-x-2">
           <dt className="text-xs font-semibold opacity-60">Account name</dt>
-          <dd className="font-bold">{SOUND_MEDIA_ACCOUNT.accountName}</dd>
+          <dd className="font-bold">{PROJECT_ACCOUNT.accountName}</dd>
         </div>
       </dl>
       <p className="mt-3 text-xs leading-relaxed opacity-70">

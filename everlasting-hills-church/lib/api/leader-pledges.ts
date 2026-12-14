@@ -19,8 +19,11 @@ export interface MyPledge {
   nextDueDate: string | null;
   thisMonth: { month: string; expectedKobo: number; receivedKobo: number; dueDate: string; status: MonthStatus };
   upcomingChange: { fromMonth: string; monthlyAmountKobo: number; dueDay: number; status: PledgeStatus } | null;
-  payments: { periodMonth: string; amountKobo: number; method: string; paidAt: string }[];
+  payments: OwnPayment[];
 }
+
+export interface OwnPayment { id: string; periodMonth: string; amountKobo: number; method: string; paidAt: string; note: string | null; recordedByYou: boolean }
+export interface OwnPaymentInput { periodMonth: string; amount: number; method: "TRANSFER" | "CASH" | "OTHER"; paidAt: string; reference?: string; note?: string }
 
 export type Me =
   | { eligible: false }
@@ -53,9 +56,12 @@ export const useUpdatePledge = () => useMeMutation((input: { monthlyAmount?: num
 export const usePledgeAction = () => useMeMutation((action: "pause" | "resume" | "cancel" | "snooze") => api.post(`/leader-pledges/me/${action}`));
 export function usePayPledge() {
   return useMutation({
-    mutationFn: (input: { provider?: ProviderId; month?: string }) => api.post<{ authorizationUrl: string }>("/leader-pledges/me/pay", input),
+    mutationFn: (input: { provider?: ProviderId; month?: string; amount?: number }) => api.post<{ authorizationUrl: string }>("/leader-pledges/me/pay", input),
   });
 }
+
+export const useRecordOwnPayment = () => useMeMutation((input: OwnPaymentInput) => api.post("/leader-pledges/me/payments", input));
+export const useRemoveOwnPayment = () => useMeMutation((id: string) => api.delete(`/leader-pledges/me/payments/${id}`));
 
 // ── The pledge form's rules: the server's createPledgeSchema says the same ──
 
