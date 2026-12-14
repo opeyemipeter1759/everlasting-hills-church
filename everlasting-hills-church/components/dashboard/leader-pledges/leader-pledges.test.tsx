@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me, MyPledge } from "@/lib/api/leader-pledges";
 
-const state = vi.hoisted(() => ({ me: undefined as unknown, create: vi.fn(), update: vi.fn(), action: vi.fn(), pay: vi.fn() }));
+const state = vi.hoisted(() => ({ me: undefined as unknown, create: vi.fn(), update: vi.fn(), action: vi.fn(), pay: vi.fn(), record: vi.fn() }));
 vi.mock("@/lib/api/leader-pledges", async (actual) => ({
   ...(await actual<typeof import("@/lib/api/leader-pledges")>()),
   useMyPledge: () => ({ data: state.me }),
@@ -12,6 +12,7 @@ vi.mock("@/lib/api/leader-pledges", async (actual) => ({
   useUpdatePledge: () => ({ mutateAsync: state.update, isPending: false }),
   usePledgeAction: () => ({ mutate: state.action, mutateAsync: state.action, isPending: false }),
   usePayPledge: () => ({ mutateAsync: state.pay, isPending: false }),
+  useRecordOwnPayment: () => ({ mutateAsync: state.record, isPending: false }),
 }));
 
 import { commitmentLine, defaultStartMonth, PLEDGE_RULES, pledgeErrors } from "@/lib/api/leader-pledges";
@@ -88,8 +89,22 @@ describe("on the dashboard home", () => {
     expect(screen.getByText(/on the 5th of every month/)).toBeInTheDocument();
     expect(screen.getByText("Partial")).toBeInTheDocument();
     expect(screen.getByText("₦10,000 of ₦50,000")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pay ₦40,000 with Paystack" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Pay ₦40,000 with OPay" }));
-    await waitFor(() => expect(state.pay).toHaveBeenCalledWith({ provider: "opay" }));
+    fireEvent.click(screen.getByRole("button", { name: "Give (₦40,000 left this month)" }));
+    expect(screen.getByRole("button", { name: "Give ₦40,000 with Paystack" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Amount to give (₦)"), { target: { value: "60,000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Give ₦60,000 with OPay" }));
+    await waitFor(() => expect(state.pay).toHaveBeenCalledWith({ provider: "opay", amount: 60_000 }));
+  });
+
+  it("lets a leader record a transfer they made", async () => {
+    state.me = leader({ pledge });
+    state.record.mockResolvedValue({});
+    render(<LeaderPledgeHome />);
+    fireEvent.click(screen.getByRole("button", { name: "Give (₦40,000 left this month)" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Give online" }));
+    expect(screen.getByText(/Online giving is not switched on yet/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "I gave by transfer or cash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record my payment" }));
+    await waitFor(() => expect(state.record).toHaveBeenCalledWith(expect.objectContaining({ amount: 40_000, method: "TRANSFER" })));
   });
 });

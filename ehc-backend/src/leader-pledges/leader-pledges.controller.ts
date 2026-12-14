@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, HttpCode, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
@@ -6,8 +6,9 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/types/auth-user';
 import { parseSchema } from '../common/zod-parse.util';
-import { createPledgeSchema, payPledgeSchema, updatePledgeSchema } from './leader-pledges.schema';
+import { createPledgeSchema, ownPaymentSchema, payPledgeSchema, updatePledgeSchema } from './leader-pledges.schema';
 import { LeaderPledgesService } from './leader-pledges.service';
+import { PledgePaymentsService } from './pledge-payments.service';
 
 /**
  * A leader's own monthly pledge. Signing in is enough to ask; whether they are
@@ -19,7 +20,10 @@ import { LeaderPledgesService } from './leader-pledges.service';
 @Roles(Role.MEMBER)
 @ApiBearerAuth('access-token')
 export class LeaderPledgesController {
-  constructor(private readonly pledges: LeaderPledgesService) {}
+  constructor(
+    private readonly pledges: LeaderPledgesService,
+    private readonly payments: PledgePaymentsService,
+  ) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
@@ -76,5 +80,21 @@ export class LeaderPledgesController {
   @ApiOperation({ summary: 'Pay what is left for a month online; returns the checkout URL (leaders)' })
   pay(@CurrentUser() actor: AuthUser, @Body() body: unknown) {
     return this.pledges.pay(actor, parseSchema(payPledgeSchema, body ?? {}));
+  }
+
+  @Post('payments')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Record a transfer or cash gift you made towards your pledge (leaders)' })
+  async recordOwn(@CurrentUser() actor: AuthUser, @Body() body: unknown) {
+    const input = parseSchema(ownPaymentSchema, body);
+    const pledge = await this.pledges.mineOrThrow(actor);
+    return this.payments.recordOwn(pledge.id, input, actor);
+  }
+
+  @Delete('payments/:id')
+  @ApiOperation({ summary: 'Remove a payment you recorded yourself by mistake (leaders)' })
+  async removeOwn(@CurrentUser() actor: AuthUser, @Param('id') id: string) {
+    const pledge = await this.pledges.mineOrThrow(actor);
+    return this.payments.removeOwn(pledge.id, id, actor);
   }
 }

@@ -76,7 +76,7 @@ export class LeaderPledgesService {
   }
 
   /** A pledge as the leader sees it: current terms, the next due date, and this month's standing. */
-  view(p: LeaderPledge & { Revisions: LeaderPledgeRevision[]; Payments: { periodMonth: string; amountKobo: bigint; paidAt: Date; method: string; reference: string | null }[] }, now = new Date()) {
+  view(p: LeaderPledge & { Revisions: LeaderPledgeRevision[]; Payments: { id: string; periodMonth: string; amountKobo: bigint; paidAt: Date; method: string; reference: string | null; note: string | null; recordedById: string | null }[] }, now = new Date()) {
     const month = lagosMonth(now);
     const today = lagosToday(now);
     const terms = termsFor(p.Revisions, month);
@@ -97,7 +97,11 @@ export class LeaderPledgesService {
       nextDueDate: nextDue,
       thisMonth: { month, expectedKobo: k(expected), receivedKobo: k(received), dueDate: dueThisMonth, status: monthStatus(expected, received, dueThisMonth, today) },
       upcomingChange: upcoming ? { fromMonth: upcoming.effectiveFromMonth, monthlyAmountKobo: k(upcoming.monthlyAmountKobo), dueDay: upcoming.dueDay, status: upcoming.status } : null,
-      payments: p.Payments.slice(0, 12).map((x) => ({ periodMonth: x.periodMonth, amountKobo: k(x.amountKobo), method: x.method, paidAt: x.paidAt.toISOString() })),
+      payments: p.Payments.slice(0, 24).map((x) => ({
+        id: x.id, periodMonth: x.periodMonth, amountKobo: k(x.amountKobo), method: x.method, paidAt: x.paidAt.toISOString(), note: x.note,
+        // Recorded by the leader themselves: they may remove it again. An admin's entry or an online payment they may not.
+        recordedByYou: x.recordedById === p.profileId,
+      })),
       createdAt: p.createdAt.toISOString(),
     };
   }
@@ -184,14 +188,17 @@ export class LeaderPledgesService {
     return { snoozedUntil: snoozedUntil.toISOString() };
   }
 
-  /** Pay what is left for a month (this month by default) through a gateway. */
-  async pay(actor: AuthUser, input: { provider?: ProviderId; month?: string }, now = new Date()) {
+  /**
+   * Give online towards a month (this month by default): the amount chosen, or
+   * what is left for the month when none is given. Giving beyond the pledge is welcome.
+   */
+  async pay(actor: AuthUser, input: { provider?: ProviderId; month?: string; amount?: number }, now = new Date()) {
     const pledge = await this.mineOrThrow(actor);
     const month = input.month ?? lagosMonth(now);
     const expected = expectedFor(termsFor(pledge.Revisions, month));
     const received = pledge.Payments.filter((p) => p.periodMonth === month).reduce((s, p) => s + p.amountKobo, 0n);
-    const balance = expected - received;
-    if (balance <= 0n) throw new BadRequestException('Nothing is left to pay for that month. Thank you!');
+    const balance = input.amount !== undefined ? toKobo(input.amount) : expected - received;
+    if (balance <= 0n) throw new BadRequestException('Nothing is left to pay for that month. Thank you! Enter an amount to give more.');
     const member = await this.prisma.member.findFirst({ where: { profileId: pledge.profileId }, select: { firstName: true, lastName: true } });
     const campaign = await this.prisma.pledgeCampaign.findUniqueOrThrow({ where: { id: pledge.campaignId } });
     return this.giving.start({
@@ -206,7 +213,8 @@ export class LeaderPledgesService {
     });
   }
 
-  private async mineOrThrow(actor: AuthUser) {
+  /** The leader's live pledge on the active campaign, or 404. */
+  async mineOrThrow(actor: AuthUser) {
     const profileId = await this.eligibility.assertEligible(actor);
     const campaign = await this.activeCampaign();
     const pledge = campaign ? await this.livePledge(campaign.id, profileId) : null;

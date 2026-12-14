@@ -31,7 +31,7 @@ export function LeaderPledgeHome() {
 
   if (!live?.campaign) return null;
   const { campaign, pledge } = live;
-  if (pledge) return <MyCommitment campaign={campaign} pledge={pledge} providers={live.providers} />;
+  if (pledge) return <MyCommitment campaign={campaign} pledge={pledge} providers={live.providers} historyLink />;
 
   return (
     <>

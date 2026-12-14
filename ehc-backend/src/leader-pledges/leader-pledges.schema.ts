@@ -46,6 +46,8 @@ export type UpdatePledge = z.infer<typeof updatePledgeSchema>;
 export const payPledgeSchema = z.object({
   provider: z.enum(['paystack', 'flutterwave', 'opay']).optional(),
   month: month.optional(),
+  /** Naira to give. Left out, it is what is left for the month. */
+  amount: naira('the amount to give').optional(),
 });
 
 export const campaignSchema = z
@@ -71,6 +73,10 @@ export const manualPaymentSchema = z.object({
   note,
 });
 export type ManualPayment = z.infer<typeof manualPaymentSchema>;
+
+/** A transfer or cash gift a leader records against their own pledge. */
+export const ownPaymentSchema = manualPaymentSchema.omit({ pledgeId: true });
+export type OwnPayment = z.infer<typeof ownPaymentSchema>;
 
 export const monthQuerySchema = z.object({ month: month.optional(), campaignId: z.string().trim().min(1).optional() });
 

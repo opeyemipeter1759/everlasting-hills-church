@@ -5,7 +5,7 @@ import { ChevronRight, HandCoins } from "lucide-react";
 import { SOUND_MEDIA, formatNaira, usePledges } from "@/lib/api/pledges";
 
 /**
- * The Sound & Media Project on the admin home page: what has been pledged,
+ * The Building Project on the admin home page: what has been pledged,
  * what has actually been received, and what is still outstanding.
  *
  * The pledges page lists every pledger; this answers the two questions a

@@ -21,6 +21,7 @@ export { Books } from "@phosphor-icons/react/dist/ssr/Books";
 export { Briefcase } from "@phosphor-icons/react/dist/ssr/Briefcase";
 export { Broadcast } from "@phosphor-icons/react/dist/ssr/Broadcast";
 export { Buildings } from "@phosphor-icons/react/dist/ssr/Buildings";
+export { Church } from "@phosphor-icons/react/dist/ssr/Church";
 export { Cake } from "@phosphor-icons/react/dist/ssr/Cake";
 export { Calendar } from "@phosphor-icons/react/dist/ssr/Calendar";
 export { CalendarDots } from "@phosphor-icons/react/dist/ssr/CalendarDots";

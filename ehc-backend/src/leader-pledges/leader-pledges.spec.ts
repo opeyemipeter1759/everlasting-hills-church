@@ -116,6 +116,30 @@ describe('payments', () => {
   });
 });
 
+describe("a leader's own payments", () => {
+  it('records a transfer on their own pledge, marked as theirs', async () => {
+    const create = jest.fn().mockImplementation(({ data }) => Promise.resolve(data));
+    const prisma = { leaderPledge: { findFirst: jest.fn().mockResolvedValue({ id: 'pl1' }) }, leaderPledgePayment: { create } };
+    const service = new PledgePaymentsService(prisma as never, config as never);
+    await service.recordOwn('pl1', { periodMonth: '2027-01', amount: 50_000, method: 'TRANSFER', reference: null, paidAt: '2027-01-05', note: null }, actor('leader'), new Date('2027-01-06T10:00:00Z'));
+    expect(create.mock.calls[0][0].data).toMatchObject({ pledgeId: 'pl1', recordedById: 'leader', amountKobo: 5_000_000n, method: 'TRANSFER' });
+  });
+
+  it('refuses a date in the future', async () => {
+    const service = new PledgePaymentsService({} as never, config as never);
+    await expect(
+      service.recordOwn('pl1', { periodMonth: '2027-01', amount: 1, method: 'CASH', reference: null, paidAt: '2027-01-09', note: null }, actor('leader'), new Date('2027-01-06T10:00:00Z')),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('removes only a payment they recorded on their own pledge', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const service = new PledgePaymentsService({ leaderPledgePayment: { findFirst, delete: jest.fn() } } as never, config as never);
+    await expect(service.removeOwn('pl1', 'pay-by-admin', actor('leader'))).rejects.toBeInstanceOf(NotFoundException);
+    expect(findFirst).toHaveBeenCalledWith({ where: { id: 'pay-by-admin', pledgeId: 'pl1', tenantId: 'church-a', recordedById: 'leader' } });
+  });
+});
+
 describe('the reminder job', () => {
   it('never sends the same reminder twice', async () => {
     const reminderCreate = jest.fn().mockResolvedValueOnce({}).mockRejectedValue(unique());

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { CreditCard, Loader2, Pause, Pencil, Play, X } from "lucide-react";
+import Link from "next/link";
+import { CreditCard, History, Pause, Pencil, Play, X } from "lucide-react";
 import ConfirmDialog from "@/components/ui/overlay/ConfirmDialog";
 import FormModal from "@/components/ui/overlay/FormModal";
-import { showToast } from "@/components/ui/toast/toast";
-import { userMessageForError } from "@/lib/api/user-message";
-import { dayLabel, monthLabel, naira, ordinalDay, usePayPledge, usePledgeAction, type MyPledge, type Provider } from "@/lib/api/leader-pledges";
+import { dayLabel, monthLabel, naira, ordinalDay, usePledgeAction, type MyPledge, type Provider } from "@/lib/api/leader-pledges";
+import { GiveModal } from "./GiveModal";
 import { PledgeForm } from "./PledgeForm";
 import { StatusBadge } from "./StatusBadge";
 
@@ -16,25 +16,18 @@ interface Props {
   campaign: { id: string; title: string; minPledgeKobo: number; startMonth: string; endMonth: string | null };
   pledge: MyPledge;
   providers: Provider[];
+  /** On the dashboard home: a link to the full page with the giving history. */
+  historyLink?: boolean;
 }
 
 /** A leader's pledge once made: amount, day, next due date, this month's standing, and what they can do about it. */
-export function MyCommitment({ campaign, pledge, providers }: Props) {
+export function MyCommitment({ campaign, pledge, providers, historyLink }: Props) {
   const action = usePledgeAction();
-  const pay = usePayPledge();
   const [editing, setEditing] = useState(false);
+  const [giving, setGiving] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const m = pledge.thisMonth;
   const left = Math.max(m.expectedKobo - m.receivedKobo, 0);
-
-  async function payWith(provider?: Provider["id"]) {
-    try {
-      const { authorizationUrl } = await pay.mutateAsync({ provider });
-      window.location.href = authorizationUrl;
-    } catch (err) {
-      showToast.error(userMessageForError(err, "The payment could not be started. Please try again."));
-    }
-  }
 
   return (
     <section aria-labelledby="my-commitment-title" className="rounded-2xl border border-[#E7CDD3]/60 bg-white p-5 dark:border-white/[0.09] dark:bg-white/[0.05] sm:p-6">
@@ -59,19 +52,9 @@ export function MyCommitment({ campaign, pledge, providers }: Props) {
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {left > 0 && providers.length > 0 && (
-          providers.length === 1 ? (
-            <button type="button" onClick={() => payWith(providers[0].id)} disabled={pay.isPending} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-4 text-sm font-bold text-white hover:bg-[#6f0d24] disabled:opacity-60">
-              {pay.isPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <CreditCard size={15} aria-hidden="true" />} Pay this month ({naira(left)})
-            </button>
-          ) : (
-            providers.map((p) => (
-              <button key={p.id} type="button" onClick={() => payWith(p.id)} disabled={pay.isPending} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-4 text-sm font-bold text-white hover:bg-[#6f0d24] disabled:opacity-60">
-                <CreditCard size={15} aria-hidden="true" /> Pay {naira(left)} with {p.label}
-              </button>
-            ))
-          )
-        )}
+        <button type="button" onClick={() => setGiving(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-4 text-sm font-bold text-white hover:bg-[#6f0d24]">
+          <CreditCard size={15} aria-hidden="true" /> {left > 0 ? `Give (${naira(left)} left this month)` : "Give"}
+        </button>
         <button type="button" onClick={() => setEditing(true)} className={btn}><Pencil size={14} aria-hidden="true" /> Edit</button>
         {pledge.status === "ACTIVE" ? (
           <button type="button" onClick={() => action.mutate("pause")} disabled={action.isPending} className={btn}><Pause size={14} aria-hidden="true" /> Pause</button>
@@ -79,8 +62,10 @@ export function MyCommitment({ campaign, pledge, providers }: Props) {
           <button type="button" onClick={() => action.mutate("resume")} disabled={action.isPending} className={btn}><Play size={14} aria-hidden="true" /> Resume</button>
         )}
         <button type="button" onClick={() => setCancelling(true)} className={btn}><X size={14} aria-hidden="true" /> Cancel pledge</button>
+        {historyLink && <Link href="/dashboard/my-pledge" className={btn}><History size={14} aria-hidden="true" /> My giving</Link>}
       </div>
 
+      {giving && <GiveModal open onClose={() => setGiving(false)} pledge={pledge} providers={providers} />}
       <FormModal open={editing} title="Change my commitment" subtitle="Applies from your next unpaid month" onClose={() => setEditing(false)}>
         <PledgeForm campaign={campaign} pledge={pledge} onDone={() => setEditing(false)} />
       </FormModal>
