@@ -23,7 +23,7 @@ ADD COLUMN     "purpose" TEXT NOT NULL DEFAULT 'giving';
 -- CreateTable
 CREATE TABLE "PledgeSettings" (
     "tenantId" TEXT NOT NULL,
-    "eligibleRoles" "Role"[] DEFAULT ARRAY['PASTOR', 'ADMIN', 'UNIT_LEAD']::"Role"[],
+    "eligibleRoles" "Role"[] DEFAULT ARRAY['PASTOR', 'ADMIN_HEAD', 'ADMIN', 'UNIT_LEAD']::"Role"[],
     "updatedById" TEXT,
     "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

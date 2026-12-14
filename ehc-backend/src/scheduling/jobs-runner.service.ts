@@ -14,6 +14,7 @@ import { ServiceCalendarService } from '../service-readiness/service-calendar.se
 import { ServiceReadinessRemindersService } from '../service-readiness/service-readiness-reminders.service';
 import { OutboxService } from '../outbox/outbox.service';
 import { SessionsService as PremaritalSessionsService } from '../premarital/sessions.service';
+import { PledgeRemindersService } from '../leader-pledges/pledge-reminders.service';
 
 /** Names match the @Cron({ name }) options so logs and Cloud Scheduler agree. */
 export const JOB_NAMES = [
@@ -40,6 +41,7 @@ export const JOB_NAMES = [
   'service-readiness-reminders',
   'outbox-sweep',
   'premarital-session-reminders',
+  'leader-pledge-reminders',
 ] as const;
 export type JobName = (typeof JOB_NAMES)[number];
 
@@ -78,6 +80,7 @@ export class JobsRunnerService {
     private readonly readinessReminders: ServiceReadinessRemindersService,
     private readonly outbox: OutboxService,
     private readonly premaritalSessions: PremaritalSessionsService,
+    private readonly pledgeReminders: PledgeRemindersService,
   ) {}
 
   isJob(name: string): name is JobName {
@@ -151,6 +154,8 @@ export class JobsRunnerService {
         return this.outbox.sweep().then(() => undefined);
       case 'premarital-session-reminders':
         return this.premaritalSessions.sendReminders().then(() => undefined);
+      case 'leader-pledge-reminders':
+        return this.pledgeReminders.run().then(() => undefined);
     }
   }
 }

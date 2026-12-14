@@ -5342,10 +5342,10 @@ enum PledgePaymentMethod {
   OTHER
 }
 
-/// Per-church settings: which roles count as leaders for pledging.
+/// Per-church settings: which roles count as leaders for pledging. ADMIN_HEAD is today's admin role; ADMIN is the legacy name kept for old grants.
 model PledgeSettings {
   tenantId      String   @id
-  eligibleRoles Role[]   @default([PASTOR, ADMIN, UNIT_LEAD])
+  eligibleRoles Role[]   @default([PASTOR, ADMIN_HEAD, ADMIN, UNIT_LEAD])
   updatedById   String?
   updatedAt     DateTime @default(now()) @updatedAt @db.Timestamptz(3)
   Tenant        Tenant   @relation(fields: [tenantId], references: [id])

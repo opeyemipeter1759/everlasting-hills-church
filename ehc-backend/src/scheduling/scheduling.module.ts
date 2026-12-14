@@ -11,6 +11,7 @@ import { JobsRunnerService } from './jobs-runner.service';
 import { ClassesModule } from '../classes/classes.module';
 import { OneOnOneModule } from '../one-on-one/one-on-one.module';
 import { PrayerWatchModule } from '../prayer-watch/prayer-watch.module';
+import { LeaderPledgesModule } from '../leader-pledges/leader-pledges.module';
 import { JobsController } from './jobs.controller';
 import { ServiceReadinessModule } from '../service-readiness/service-readiness.module';
 import { PremaritalModule } from '../premarital/premarital.module';
@@ -24,7 +25,7 @@ import { PremaritalModule } from '../premarital/premarital.module';
  * MailDispatcher and PrismaService are resolved from their global modules.
  */
 @Module({
-  imports: [ScheduleModule.forRoot(), FollowUpModule, CalendarModule, AttendanceModule, SermonDigestModule, FastingEmailModule, ClassesModule, OneOnOneModule, PrayerWatchModule, ServiceReadinessModule, PremaritalModule],
+  imports: [ScheduleModule.forRoot(), FollowUpModule, CalendarModule, AttendanceModule, SermonDigestModule, FastingEmailModule, ClassesModule, OneOnOneModule, PrayerWatchModule, ServiceReadinessModule, PremaritalModule, LeaderPledgesModule],
   controllers: [JobsController],
   providers: [SchedulingService, CronGateService, JobsRunnerService],
 })
