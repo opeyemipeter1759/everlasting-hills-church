@@ -4,7 +4,8 @@ import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { meetsRole } from '../auth/guards/roles.guard';
 import { parseSchema } from '../common/zod-parse.util';
 import { LeaderPledgesController } from './leader-pledges.controller';
-import { createPledgeSchema, manualPaymentSchema } from './leader-pledges.schema';
+import { campaignSchema, createPledgeSchema, manualPaymentSchema } from './leader-pledges.schema';
+import { PledgeAdminService } from './pledge-admin.service';
 import { LeaderPledgesService } from './leader-pledges.service';
 import { PledgeAdminController } from './pledge-admin.controller';
 import { PledgeEligibilityService } from './pledge-eligibility.service';
@@ -136,5 +137,17 @@ describe('the reminder job', () => {
     expect(mail.dispatch).toHaveBeenCalledTimes(1);
     expect(mail.dispatch.mock.calls[0][0]).toMatchObject({ to: 'ada@example.com', subject: expect.stringContaining('5 January 2027') });
     expect(JSON.stringify(mail.dispatch.mock.calls[0][0])).not.toMatch(new RegExp(String.fromCharCode(0x2014)));
+  });
+});
+
+describe('campaigns', () => {
+  it('can be created without a monthly target', async () => {
+    const input = parseSchema(campaignSchema, { title: 'Building Project', startMonth: '2027-01' });
+    expect(input.targetMonthly).toBeUndefined();
+    const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ ...data, status: 'DRAFT', description: null, endMonth: null, createdAt: new Date() }));
+    const service = new PledgeAdminService({ pledgeCampaign: { create } } as never, {} as never, config as never);
+    const out = await service.createCampaign(input, actor('admin'));
+    expect(create.mock.calls[0][0].data).toMatchObject({ targetMonthlyKobo: null, minPledgeKobo: 0n });
+    expect(out.targetMonthlyKobo).toBeNull();
   });
 });

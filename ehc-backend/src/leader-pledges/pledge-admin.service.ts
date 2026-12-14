@@ -85,7 +85,7 @@ export class PledgeAdminService {
     return {
       title: input.title,
       description: input.description,
-      targetMonthlyKobo: toKobo(input.targetMonthly),
+      targetMonthlyKobo: input.targetMonthly ? toKobo(input.targetMonthly) : null,
       minPledgeKobo: toKobo(input.minPledge),
       startMonth: input.startMonth,
       endMonth: input.endMonth,
@@ -117,7 +117,7 @@ export class PledgeAdminService {
     const today = lagosToday(now);
     const [rows, totals, eligible] = await Promise.all([this.pledgeRows(campaign.id, month), this.totals(campaign.id, month), this.eligibility.listEligible()]);
 
-    const target = n(campaign.targetMonthlyKobo);
+    const target = campaign.targetMonthlyKobo === null ? null : n(campaign.targetMonthlyKobo);
     const pledged = n(totals.expected);
     const pledgedIds = new Set(rows.filter((r) => r.status !== 'CANCELLED').map((r) => r.profileId));
     return {
@@ -126,8 +126,9 @@ export class PledgeAdminService {
       headline: {
         targetMonthlyKobo: target,
         pledgedMonthlyKobo: pledged,
-        gapKobo: target - pledged,
-        percentCovered: target > 0 ? Math.round((pledged / target) * 1000) / 10 : 0,
+        // No target, no gap: the page shows what is pledged and received.
+        gapKobo: target === null ? null : target - pledged,
+        percentCovered: target ? Math.round((pledged / target) * 1000) / 10 : null,
         leadersPledged: pledgedIds.size,
         leadersPaying: n(totals.pledgers),
         leadersEligible: eligible.length,
@@ -182,12 +183,12 @@ export class PledgeAdminService {
           WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaign.id} AND pay."periodMonth" = mo.month
         ), 0)::bigint AS received
       FROM months mo ORDER BY mo.month`;
-    const months = rows.map((r) => ({ month: r.month, expectedKobo: n(r.expected), receivedKobo: n(r.received), targetKobo: n(campaign.targetMonthlyKobo) }));
+    const months = rows.map((r) => ({ month: r.month, expectedKobo: n(r.expected), receivedKobo: n(r.received), targetKobo: campaign.targetMonthlyKobo === null ? null : n(campaign.targetMonthlyKobo) }));
     return {
       campaign: campaignView(campaign),
       months,
       toDate: {
-        targetKobo: months.length * n(campaign.targetMonthlyKobo),
+        targetKobo: campaign.targetMonthlyKobo === null ? null : months.length * n(campaign.targetMonthlyKobo),
         expectedKobo: months.reduce((s, m) => s + m.expectedKobo, 0),
         receivedKobo: months.reduce((s, m) => s + m.receivedKobo, 0),
       },
@@ -251,7 +252,7 @@ function campaignView(c: PledgeCampaign) {
     id: c.id,
     title: c.title,
     description: c.description,
-    targetMonthlyKobo: n(c.targetMonthlyKobo),
+    targetMonthlyKobo: c.targetMonthlyKobo === null ? null : n(c.targetMonthlyKobo),
     minPledgeKobo: n(c.minPledgeKobo),
     startMonth: c.startMonth,
     endMonth: c.endMonth,

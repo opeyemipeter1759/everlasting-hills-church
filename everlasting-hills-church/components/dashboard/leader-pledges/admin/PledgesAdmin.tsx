@@ -18,7 +18,7 @@ const section = "space-y-3";
 const h2 = "text-lg font-bold text-[#111] dark:text-white";
 
 /**
- * Leaders' pledges for the Pastor and Admin: the campaign and its target,
+ * Leaders' pledges for the Pastor and Admin: the campaign (with an optional target),
  * how much pledges cover, the month's money in and each leader's standing,
  * who has not pledged, and every month so far.
  */
@@ -40,7 +40,7 @@ export default function PledgesAdmin() {
         <div className="min-w-0">
           <h1 className="text-2xl font-black tracking-tight text-[#111] dark:text-white">Leaders&apos; pledges</h1>
           <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-white/55">
-            {campaign ? `${campaign.title}: what leaders have committed each month against the target, what has come in, and who is behind.` : "Create a campaign with a monthly target, then activate it so leaders can pledge."}
+            {campaign ? `${campaign.title}: what leaders have committed each month, what has come in, and who is behind.` : "Create a campaign, then activate it so leaders can pledge."}
           </p>
         </div>
         <button type="button" onClick={() => setEditing("new")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-200 px-3.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-white/10 dark:text-white/80 dark:hover:bg-white/5">

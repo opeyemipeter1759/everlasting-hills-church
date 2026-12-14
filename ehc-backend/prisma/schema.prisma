@@ -5357,7 +5357,8 @@ model PledgeCampaign {
   tenantId          String
   title             String
   description       String?
-  targetMonthlyKobo BigInt
+  /// Optional: a campaign can run without a monthly target.
+  targetMonthlyKobo BigInt?
   minPledgeKobo     BigInt               @default(0)
   /// "2027-01"
   startMonth        String

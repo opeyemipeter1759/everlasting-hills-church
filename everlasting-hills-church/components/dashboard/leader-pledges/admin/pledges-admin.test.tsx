@@ -41,6 +41,21 @@ describe("the headline", () => {
   });
 });
 
+describe("a campaign without a target", () => {
+  it("shows pledged, received and leaders, with no gap or percent covered", () => {
+    const data: Overview = {
+      campaign: null,
+      headline: { targetMonthlyKobo: null, pledgedMonthlyKobo: 80_000_000, gapKobo: null, percentCovered: null, leadersPledged: 12, leadersPaying: 12, leadersEligible: 20 },
+      thisMonth: { expectedKobo: 80_000_000, receivedKobo: 20_000_000, outstandingKobo: 60_000_000 },
+    };
+    render(<Headline data={data} />);
+    expect(screen.queryByText("Target per month")).toBeNull();
+    expect(screen.queryByText("Gap")).toBeNull();
+    expect(screen.getByText("Received this month")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Received of what was pledged this month" })).toHaveAttribute("aria-valuenow", "25");
+  });
+});
+
 describe("the month's table", () => {
   it("filters by standing", () => {
     render(<MonthTable month="2027-01" rows={[row({}), row({ id: "p2", name: "Ben", status: "PAID", receivedKobo: 5_000_000 })]} />);
