@@ -1,4 +1,5 @@
 import type { SendEmailPayload } from '../notification-events';
+import { PROJECT_ACCOUNT, projectAccountLines } from '../../common/project-account';
 import { escapeHtml, renderEmailLayout } from './layout';
 
 interface Args {
@@ -36,6 +37,10 @@ export function buildLeaderPledgeReminderEmail(a: Args): SendEmailPayload {
     `Dear ${a.firstName},`,
     '',
     ...paragraphs.flatMap((p) => [p, '']),
+    'Give online from your dashboard, or pay by transfer into the Building Project account and record it there.',
+    '',
+    ...projectAccountLines(),
+    '',
     `Give or view your pledge: ${a.link}`,
     '',
     'With gratitude,',
@@ -43,7 +48,13 @@ export function buildLeaderPledgeReminderEmail(a: Args): SendEmailPayload {
   ].join('\n');
   const html = renderEmailLayout({
     heading: `Dear ${escapeHtml(a.firstName)},`,
-    bodyHtml: paragraphs.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join(''),
+    bodyHtml:
+      paragraphs.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join('') +
+      `<p style="margin:0 0 6px">Give online from your dashboard, or pay by transfer into the Building Project account and record it there:</p>` +
+      `<p style="margin:0 0 16px;padding:12px 14px;border-radius:10px;background:#fff3e1;color:#261015">` +
+      `<strong>${escapeHtml(PROJECT_ACCOUNT.bank)}</strong> (${escapeHtml(PROJECT_ACCOUNT.purpose)})<br>` +
+      `<strong style="font-size:18px;letter-spacing:1px">${escapeHtml(PROJECT_ACCOUNT.accountNumber)}</strong><br>` +
+      `${escapeHtml(PROJECT_ACCOUNT.accountName)}</p>`,
     cta: { label: before ? 'Give now' : 'View my pledge', href: a.link },
   });
   return { to: a.to, subject, text, html, tag: `leader-pledge-reminder-${a.kind.toLowerCase()}` };

@@ -84,7 +84,7 @@ export class PledgeRemindersService {
             amount: Number(expected - received) / 100,
             dueDate: longDate(dueDate),
             kind,
-            link: `${this.frontendUrl}/dashboard`,
+            link: `${this.frontendUrl}/dashboard/my-pledge`,
           }),
         );
         sent += 1;

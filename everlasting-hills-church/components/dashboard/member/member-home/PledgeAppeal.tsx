@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, CheckCircle2, HandCoins, Mic2, Pencil, Radio, Video } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle2, Church, HandCoins, Pencil, Users } from "lucide-react";
 import Drawer from "@/components/ui/overlay/Drawer";
 import {
   SOUND_MEDIA,
@@ -16,7 +16,7 @@ import RemittanceAccount from "@/components/pledge/RemittanceAccount";
 import PledgeProgress from "@/components/pledge/PledgeProgress";
 
 /**
- * The Sound & Media Project appeal, near the top of every member's home page.
+ * The Building Project appeal, near the top of every member's home page.
  *
  * Before a member pledges it is deliberately loud: the church asked for it to
  * be impossible to miss. Once they have pledged it quietens into a thank-you
@@ -33,7 +33,7 @@ const longDate = (date: string) =>
     new Date(`${date}T12:00:00Z`),
   );
 
-/** Sound levels, the project's own picture. Still when motion is reduced. */
+/** Walls going up, the project's own picture. Still when motion is reduced. */
 function Levels() {
   const still = useReducedMotion();
   const bars = [0.45, 0.8, 0.6, 1, 0.7, 0.9, 0.5, 0.75, 0.95, 0.55, 0.85, 0.65];
@@ -44,8 +44,9 @@ function Levels() {
           key={index}
           className="block w-2 origin-bottom rounded-t-full bg-[#f2b84b] sm:w-3"
           style={{ height: `${height * 100}%` }}
-          animate={still ? undefined : { scaleY: [height, 0.25, 1, 0.5, height] }}
-          transition={still ? undefined : { duration: 1.8 + (index % 4) * 0.25, repeat: Infinity, ease: "easeInOut", delay: index * 0.07 }}
+          initial={still ? undefined : { scaleY: 0 }}
+          animate={still ? undefined : { scaleY: 1 }}
+          transition={still ? undefined : { duration: 0.9, ease: "easeOut", delay: index * 0.08 }}
         />
       ))}
     </div>
@@ -127,14 +128,13 @@ export function PledgeAppeal({ member, userEmail = "" }: PledgeAppealProps) {
               Pledge towards the {SOUND_MEDIA.title}
             </h2>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/80">
-              Help us strengthen our sound, media, recording, streaming and technical facilities for
-              effective worship and ministry.
+              Help us build a lasting home for worship, ministry and the generations to come.
             </p>
             <ul className="mt-4 flex flex-wrap gap-1.5 text-[11px] font-medium text-white/90">
               {[
-                { icon: Mic2, label: "Sound" },
-                { icon: Video, label: "Media & recording" },
-                { icon: Radio, label: "Streaming" },
+                { icon: Building2, label: "Our church building" },
+                { icon: Church, label: "Worship & ministry" },
+                { icon: Users, label: "Room for everyone" },
               ].map(({ icon: Icon, label }) => (
                 <li key={label} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/20">
                   <Icon size={12} aria-hidden="true" />

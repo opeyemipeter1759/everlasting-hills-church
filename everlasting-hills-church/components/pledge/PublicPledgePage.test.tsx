@@ -39,7 +39,7 @@ vi.mock("@/components/dashboard/member/member-home/PledgeForm", () => ({
 
 afterEach(cleanup);
 
-describe("public Sound & Media pledge page", () => {
+describe("public Building Project pledge page", () => {
   it("renders the shared form in public mode and confirms an anonymous pledge", () => {
     render(<PublicPledgePage />);
 
