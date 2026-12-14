@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, CircleNotch, HandHeart, Icon } from "@/components/icons";
 import { apiClient } from "@/lib/api/axios";
+import GatewayPicker, { type Gateway } from "./GatewayPicker";
 
 const CATEGORIES = ["Tithe", "Offering", "Building Fund", "Missions", "General"];
 const PRESETS = [1000, 2000, 5000, 10000, 20000];
@@ -14,27 +15,23 @@ export default function OnlineGivingForm() {
   const [category, setCategory] = useState("Tithe");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gateway, setGateway] = useState<Gateway | null>(null);
 
-  const canSubmit =
-    typeof amount === "number" && amount >= 100 && /\S+@\S+\.\S+/.test(email) && !loading;
+  const canSubmit = typeof amount === "number" && amount >= 100 && /\S+@\S+\.\S+/.test(email) && !loading;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      const res = await apiClient.post<{ authorizationUrl: string; reference: string }>(
-        "/giving/initialize",
-        { amount, email, name: name.trim() || undefined, category },
-      );
+      const body = { amount, email, name: name.trim() || undefined, category, provider: gateway?.id };
+      const res = await apiClient.post<{ authorizationUrl: string; reference: string }>("/giving/initialize", body);
       const url = res.data?.authorizationUrl;
       if (!url) throw new Error("No checkout URL returned");
-      window.location.href = url; // Redirect to Paystack
+      window.location.href = url; // Redirect to the gateway
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { error?: { message?: string } } } })?.response
-          ?.data?.error?.message ?? "Could not start payment. Please try again.";
-      setError(msg);
+      const res = (err as { response?: { data?: { error?: { message?: string } } } })?.response;
+      setError(res?.data?.error?.message ?? "Could not start payment. Please try again.");
       setLoading(false);
     }
   }
@@ -51,7 +48,7 @@ export default function OnlineGivingForm() {
               Give Online
             </h2>
             <p className="text-white/40 text-xs font-medium">
-              Secure card payment via Paystack
+              Secure payment by card, transfer or wallet
             </p>
           </div>
         </div>
@@ -113,6 +110,8 @@ export default function OnlineGivingForm() {
             </div>
           </div>
 
+          <GatewayPicker value={gateway} onChange={setGateway} />
+
           {/* Name + email */}
           <div className="grid sm:grid-cols-2 gap-4">
             <input
@@ -141,7 +140,7 @@ export default function OnlineGivingForm() {
             {loading ? (
               <>
                 <Icon icon={CircleNotch} size={16} className="animate-spin" />
-                Redirecting to Paystack...
+                Redirecting to {gateway?.label ?? "the payment page"}...
               </>
             ) : (
               <>
@@ -151,7 +150,7 @@ export default function OnlineGivingForm() {
             )}
           </button>
           <p className="text-center text-[11px] text-white/30">
-            You will be redirected to Paystack to complete your gift.
+            You will be redirected to {gateway?.label ?? "our payment partner"} to complete your gift.
           </p>
         </form>
       </div>

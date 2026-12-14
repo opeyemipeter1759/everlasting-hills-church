@@ -10,7 +10,8 @@ type Status = "verifying" | "success" | "failed";
 
 function CallbackInner() {
   const params = useSearchParams();
-  const reference = params.get("reference") ?? params.get("trxref");
+  const reference = params.get("reference") ?? params.get("trxref") ?? params.get("tx_ref");
+  const [purpose, setPurpose] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>("verifying");
 
   useEffect(() => {
@@ -20,14 +21,25 @@ function CallbackInner() {
     }
     let active = true;
     (async () => {
-      try {
-        const res = await apiClient.get<{ status: string }>(
-          `/giving/verify/${encodeURIComponent(reference)}`,
-        );
-        if (active) setStatus(res.data?.status === "success" ? "success" : "failed");
-      } catch {
-        if (active) setStatus("failed");
+      // Some gateways still say "pending" for a few seconds after sending the giver back: ask again before deciding.
+      for (let attempt = 0; attempt < 6 && active; attempt += 1) {
+        try {
+          const res = await apiClient.get<{ status: string; purpose?: string }>(
+            `/giving/verify/${encodeURIComponent(reference)}`,
+          );
+          if (!active) return;
+          setPurpose(res.data?.purpose ?? null);
+          if (res.data?.status !== "pending") {
+            setStatus(res.data?.status === "success" ? "success" : "failed");
+            return;
+          }
+        } catch {
+          if (active) setStatus("failed");
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 3000));
       }
+      if (active) setStatus("failed");
     })();
     return () => {
       active = false;
@@ -81,10 +93,10 @@ function CallbackInner() {
               Back Home
             </Link>
             <Link
-              href="/give"
+              href={purpose === "leader-pledge" ? "/dashboard" : "/give"}
               className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-7 py-3.5 text-sm font-semibold transition-colors hover:bg-white/5"
             >
-              Give Again
+              {purpose === "leader-pledge" ? "Back to my dashboard" : "Give Again"}
             </Link>
           </div>
         )}
