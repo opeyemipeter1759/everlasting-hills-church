@@ -5704,7 +5704,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Every leader’s building project pledge, with the total (SUPER_ADMIN) */
+        /** Every leader’s building project pledge, with their months (SUPER_ADMIN) */
         get: operations["LeaderPledgesController_list"];
         put?: never;
         post?: never;
@@ -5721,12 +5721,30 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Your own building project pledge, or null (leaders) */
+        /** Your building project pledge, or null, and the current month (leaders) */
         get: operations["LeaderPledgesController_mine"];
-        /** Make or change your building project pledge (leaders) */
+        /** Make or change your regular monthly pledge and the day you pay (leaders) */
         put: operations["LeaderPledgesController_save"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leader-pledges/building/mine/months/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give a different amount in one month, this month or up to a year ahead (leaders) */
+        put: operations["LeaderPledgesController_setMonth"];
+        post?: never;
+        /** Go back to your regular amount for that month (leaders) */
+        delete: operations["LeaderPledgesController_clearMonth"];
         options?: never;
         head?: never;
         patch?: never;
@@ -27192,6 +27210,68 @@ export interface operations {
         };
     };
     LeaderPledgesController_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    LeaderPledgesController_setMonth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    LeaderPledgesController_clearMonth: {
         parameters: {
             query?: never;
             header?: never;

@@ -28855,7 +28855,7 @@
             "access-token": []
           }
         ],
-        "summary": "Every leader’s building project pledge, with the total (SUPER_ADMIN)",
+        "summary": "Every leader’s building project pledge, with their months (SUPER_ADMIN)",
         "tags": [
           "leader-pledges"
         ]
@@ -28902,7 +28902,7 @@
             "access-token": []
           }
         ],
-        "summary": "Your own building project pledge, or null (leaders)",
+        "summary": "Your building project pledge, or null, and the current month (leaders)",
         "tags": [
           "leader-pledges"
         ]
@@ -28947,7 +28947,99 @@
             "access-token": []
           }
         ],
-        "summary": "Make or change your building project pledge (leaders)",
+        "summary": "Make or change your regular monthly pledge and the day you pay (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      }
+    },
+    "/leader-pledges/building/mine/months/{month}": {
+      "delete": {
+        "operationId": "LeaderPledgesController_clearMonth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Go back to your regular amount for that month (leaders)",
+        "tags": [
+          "leader-pledges"
+        ]
+      },
+      "put": {
+        "operationId": "LeaderPledgesController_setMonth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Give a different amount in one month, this month or up to a year ahead (leaders)",
         "tags": [
           "leader-pledges"
         ]
