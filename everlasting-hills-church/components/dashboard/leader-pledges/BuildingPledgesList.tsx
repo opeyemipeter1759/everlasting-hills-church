@@ -6,17 +6,16 @@ import { useBuildingPledges, type LeaderPledge } from "@/lib/api/leader-pledges"
 import { formatNaira } from "@/lib/api/pledges";
 import { csvCell } from "./csv";
 import { datedFilename } from "@/lib/export-date";
-import { ROLE_LABELS, type UserRole } from "@/config/config";
 
 const shortDate = (date: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
     new Date(date.length === 10 ? `${date}T12:00:00Z` : date),
   );
-const roleLabel = (role: string | null) => (role ? (ROLE_LABELS[role as UserRole] ?? role) : "");
 
 export function buildingPledgesCsv(pledges: LeaderPledge[]) {
-  const header = ["Name", "Email", "Role", "Pledge (NGN)", "By when", "Note", "Pledged on", "Last updated"];
-  const rows = pledges.map((p) => [p.name, p.email, roleLabel(p.role), p.amount, p.completeBy, p.note, p.createdAt.slice(0, 10), p.updatedAt.slice(0, 10)]);
+  // Everyone here pledged as a leader, so the role column says so rather than their admin rank.
+  const header = ["Name", "Email", "Role", "Monthly pledge (NGN)", "Until", "Note", "Pledged on", "Last updated"];
+  const rows = pledges.map((p) => [p.name, p.email, "Leader", p.amount, p.completeBy, p.note, p.createdAt.slice(0, 10), p.updatedAt.slice(0, 10)]);
   return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
@@ -41,7 +40,7 @@ export default function BuildingPledgesList() {
         <div className="min-w-0">
           <h1 className="text-2xl font-black tracking-tight text-[#111] dark:text-white">Building pledges</h1>
           <p className="mt-1 max-w-xl text-sm text-gray-500 dark:text-white/55">
-            What each leader has committed to the building project. Leaders make and change their pledge from their dashboard home.
+            What each leader has committed to give every month towards the building project. Leaders make and change their pledge from their dashboard home.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -56,7 +55,7 @@ export default function BuildingPledgesList() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {[
-          { label: "Total committed", value: data ? formatNaira(data.totals.amount) : "…", icon: Building2 },
+          { label: "Total each month", value: data ? formatNaira(data.totals.amount) : "…", icon: Building2 },
           { label: "Leaders who pledged", value: data ? data.totals.pledges.toLocaleString("en-NG") : "…", icon: Users },
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]">
@@ -87,13 +86,13 @@ export default function BuildingPledgesList() {
         <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-white/10">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-white/[0.04] dark:text-white/50">
-              <tr><th className="px-4 py-3">Leader</th><th className="px-4 py-3 text-right">Pledge</th><th className="px-4 py-3">By when</th><th className="px-4 py-3">Note</th><th className="px-4 py-3">Pledged</th></tr>
+              <tr><th className="px-4 py-3">Leader</th><th className="px-4 py-3 text-right">Monthly pledge</th><th className="px-4 py-3">Until</th><th className="px-4 py-3">Note</th><th className="px-4 py-3">Pledged</th></tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-white/[0.06]">
               {rows.map((p) => (
                 <tr key={p.id} className="align-top text-gray-800 dark:text-white/85">
-                  <td className="px-4 py-3"><p className="font-semibold text-[#111] dark:text-white">{p.name}</p><p className="text-xs text-gray-500 dark:text-white/50">{roleLabel(p.role) || p.email}</p></td>
-                  <td className="px-4 py-3 text-right font-bold tabular-nums">{formatNaira(p.amount)}</td>
+                  <td className="px-4 py-3"><p className="font-semibold text-[#111] dark:text-white">{p.name}</p><p className="text-xs text-gray-500 dark:text-white/50">{p.email}</p></td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums">{formatNaira(p.amount)}<span className="font-medium text-gray-500 dark:text-white/50"> / month</span></td>
                   <td className="whitespace-nowrap px-4 py-3">{p.completeBy ? shortDate(p.completeBy) : "—"}</td>
                   <td className="max-w-xs px-4 py-3 text-gray-600 [overflow-wrap:anywhere] dark:text-white/65">{p.note || "—"}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-gray-500 dark:text-white/50">{shortDate(p.createdAt)}</td>

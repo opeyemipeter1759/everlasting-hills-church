@@ -12,7 +12,7 @@ const longDate = (day: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
 /**
- * The building project pledge on a leader's dashboard home: commit an amount,
+ * The building project pledge on a leader's dashboard home: commit an amount a month,
  * see it, change it. Hidden from members and visitors (the API refuses them too).
  */
 export function BuildingPledgeCard() {
@@ -36,7 +36,7 @@ function Pledge() {
           <h3 className={cardTitle}>{pledge ? "Your pledge" : "Make a commitment"}</h3>
           {!pledge && !isLoading && (
             <p className={`mt-1 text-xs leading-relaxed ${muted}`}>
-              As a leader, commit the amount you will give towards the church building project. You can change it later.
+              As a leader, commit the amount you will give every month towards the church building project. You can change it later.
             </p>
           )}
         </div>
@@ -48,8 +48,8 @@ function Pledge() {
         <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">Your pledge could not be loaded.</p>
       ) : pledge && !editing ? (
         <div className="space-y-2">
-          <p className={statText}>{formatNaira(pledge.amount)}</p>
-          {pledge.completeBy && <p className="text-sm text-gray-700 dark:text-white/80">By {longDate(pledge.completeBy)}</p>}
+          <p className={statText}>{formatNaira(pledge.amount)}<span className={`ml-1 text-sm font-semibold ${muted}`}>/ month</span></p>
+          {pledge.completeBy && <p className="text-sm text-gray-700 dark:text-white/80">Until {longDate(pledge.completeBy)}</p>}
           {pledge.note && <p className={`text-sm italic ${muted}`}>“{pledge.note}”</p>}
           <button
             type="button"
