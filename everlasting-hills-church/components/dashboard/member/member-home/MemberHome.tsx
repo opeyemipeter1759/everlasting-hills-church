@@ -14,7 +14,7 @@ import { ProfileCompletionToast } from "./ProfileCompletionToast";
 import TodayReadingCard from "../reading-plan/TodayReadingCard";
 import DailyScriptureCard from "./DailyScriptureCard";
 import { PledgeAppeal } from "./PledgeAppeal";
-import { BuildingPledgeCard } from "@/components/dashboard/leader-pledges/BuildingPledgeCard";
+import { LeaderPledgeHome } from "@/components/dashboard/leader-pledges/LeaderPledgeHome";
 import { PushOptInCard } from "./PushOptInCard";
 import { EvangelismTallyCard } from "./EvangelismTallyCard";
 import { PrayerWatchCard } from "./PrayerWatchCard";
@@ -68,6 +68,7 @@ export default function MemberHome(props: MemberHomePropsOptional) {
     <div className="max-w-full space-y-5">
       {/* Notices: only shown when there is something to act on. */}
       <div className="space-y-3 empty:hidden">
+        <LeaderPledgeHome />
         <ProfileCompletionToast member={member} />
         <QrCheckinBanner />
         <SpouseRequestsInbox />
@@ -89,7 +90,6 @@ export default function MemberHome(props: MemberHomePropsOptional) {
       <DashboardColumns>
         <MainColumn>
           <Tile order={1}><PledgeAppeal member={member} userEmail={userEmail} /></Tile>
-          <Tile order={1}><BuildingPledgeCard /></Tile>
           <Tile order={4}><DailyScriptureCard /></Tile>
           <Tile order={7}><TodayReadingCard /></Tile>
           <Tile order={13}><LatestSermonSummary compact /></Tile>

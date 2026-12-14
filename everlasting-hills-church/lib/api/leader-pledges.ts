@@ -2,117 +2,113 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/request";
+import { LIVE_REFRESH_MS } from "@/lib/api/live-refresh";
 
-/** A month where the leader gives a different amount from their regular pledge. */
-export interface PledgeMonth {
-  /** "2027-02" */
-  month: string;
-  amount: number;
-  note: string | null;
-  updatedAt: string;
-}
-
-/** A leader's building project pledge: a regular amount every month, the day they pay, and any months that differ. */
-export interface LeaderPledge {
-  id: string;
-  profileId: string;
-  name: string;
-  email: string;
-  role: string | null;
-  amount: number;
-  /** 1 to 31. Null on pledges made before the day was asked. */
-  dayOfMonth: number | null;
-  note: string | null;
-  /** The first month the pledge counts for. */
-  startMonth: string;
-  months: PledgeMonth[];
-  createdAt: string;
-  updatedAt: string;
-}
+export type MonthStatus = "PAID" | "PARTIAL" | "DUE" | "OVERDUE" | "NONE";
+export type PledgeStatus = "ACTIVE" | "PAUSED" | "CANCELLED";
+export type ProviderId = "paystack" | "flutterwave" | "opay";
+export interface Provider { id: ProviderId; label: string }
 
 export interface MyPledge {
-  /** The current month in Lagos, "2026-12". */
-  month: string;
-  pledge: LeaderPledge | null;
+  id: string;
+  monthlyAmountKobo: number;
+  dueDay: number;
+  startMonth: string;
+  status: PledgeStatus;
+  note: string | null;
+  nextDueDate: string | null;
+  thisMonth: { month: string; expectedKobo: number; receivedKobo: number; dueDate: string; status: MonthStatus };
+  upcomingChange: { fromMonth: string; monthlyAmountKobo: number; dueDay: number; status: PledgeStatus } | null;
+  payments: { periodMonth: string; amountKobo: number; method: string; paidAt: string }[];
 }
 
-export interface PledgeList {
-  month: string;
-  pledges: LeaderPledge[];
+export type Me =
+  | { eligible: false }
+  | {
+      eligible: true;
+      campaign: { id: string; title: string; description: string | null; minPledgeKobo: number; startMonth: string; endMonth: string | null } | null;
+      pledge: MyPledge | null;
+      prompt: boolean;
+      providers: Provider[];
+      today?: string;
+    };
+
+export interface PledgeInput { campaignId: string; monthlyAmount: number; dueDay: number; startMonth?: string; note?: string }
+
+const ME = ["leader-pledges", "me"] as const;
+const ADMIN = ["leader-pledges", "admin"] as const;
+
+/** The signed-in person's pledge view. { eligible: false } for anyone who is not a leader. */
+export function useMyPledge() {
+  return useQuery({ queryKey: ME, queryFn: () => api.get<Me>("/leader-pledges/me"), refetchInterval: LIVE_REFRESH_MS });
 }
 
-const BASE = "/leader-pledges/building";
-const mineKey = ["leader-pledges", "building", "mine"] as const;
-const allKey = ["leader-pledges", "building", "all"] as const;
-
-export function useMyBuildingPledge() {
-  return useQuery({ queryKey: mineKey, queryFn: () => api.get<MyPledge>(`${BASE}/mine`) });
-}
-
-function useMinePledgeMutation<T>(fn: (input: T) => Promise<LeaderPledge>) {
+function useMeMutation<T>(fn: (input: T) => Promise<unknown>) {
   const qc = useQueryClient();
+  return useMutation({ mutationFn: fn, onSuccess: () => { qc.invalidateQueries({ queryKey: ME }); qc.invalidateQueries({ queryKey: ADMIN }); } });
+}
+
+export const useCreatePledge = () => useMeMutation((input: PledgeInput) => api.post("/leader-pledges/me", input));
+export const useUpdatePledge = () => useMeMutation((input: { monthlyAmount?: number; dueDay?: number; note?: string | null }) => api.patch("/leader-pledges/me", input));
+export const usePledgeAction = () => useMeMutation((action: "pause" | "resume" | "cancel" | "snooze") => api.post(`/leader-pledges/me/${action}`));
+export function usePayPledge() {
   return useMutation({
-    mutationFn: fn,
-    onSuccess: (pledge) => {
-      qc.setQueryData<MyPledge>(mineKey, (cur) => (cur ? { ...cur, pledge } : cur));
-      qc.invalidateQueries({ queryKey: mineKey });
-      qc.invalidateQueries({ queryKey: allKey });
-    },
+    mutationFn: (input: { provider?: ProviderId; month?: string }) => api.post<{ authorizationUrl: string }>("/leader-pledges/me/pay", input),
   });
 }
 
-/** Make or change the regular pledge: the amount every month and the day they pay. */
-export function useSaveBuildingPledge() {
-  return useMinePledgeMutation((input: { amount: number; dayOfMonth: number; note?: string }) => api.put<LeaderPledge>(`${BASE}/mine`, input));
+// ── The pledge form's rules: the server's createPledgeSchema says the same ──
+
+export const PLEDGE_RULES = { minAmount: 1, maxAmount: 100_000_000_000, minDay: 1, maxDay: 31, noteMax: 500 } as const;
+
+/** Problems with a pledge form, by field. Matches the server's checks so mistakes show before submit. */
+export function pledgeErrors(v: { monthlyAmount: number | null; dueDay: number | null; minPledgeKobo?: number }) {
+  const e: Partial<Record<"monthlyAmount" | "dueDay", string>> = {};
+  if (!v.monthlyAmount || !Number.isInteger(v.monthlyAmount) || v.monthlyAmount < PLEDGE_RULES.minAmount) e.monthlyAmount = "Enter the monthly amount in whole naira";
+  else if (v.minPledgeKobo && v.monthlyAmount * 100 < v.minPledgeKobo) e.monthlyAmount = `The smallest monthly pledge is ${naira(v.minPledgeKobo)}`;
+  if (!v.dueDay || v.dueDay < PLEDGE_RULES.minDay || v.dueDay > PLEDGE_RULES.maxDay) e.dueDay = "Choose a day from 1 to 31";
+  return e;
 }
 
-/** Give a different amount in one month. */
-export function useSetPledgeMonth() {
-  return useMinePledgeMutation(({ month, ...body }: { month: string; amount: number; note?: string }) =>
-    api.put<LeaderPledge>(`${BASE}/mine/months/${month}`, body),
-  );
+// ── Months and money ────────────────────────────────────────────────────────
+
+export const naira = (kobo: number) =>
+  new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Math.round(kobo / 100));
+
+export function lagosToday(now = new Date()) {
+  return new Date(now.getTime() + 3_600_000).toISOString().slice(0, 10);
 }
 
-/** Go back to the regular amount for that month. */
-export function useClearPledgeMonth() {
-  return useMinePledgeMutation((month: string) => api.delete<LeaderPledge>(`${BASE}/mine/months/${month}`));
-}
-
-/** Every leader's pledge. Super Admin only. */
-export function useBuildingPledges() {
-  return useQuery({ queryKey: allKey, queryFn: () => api.get<PledgeList>(BASE) });
-}
-
-// ── Months ──────────────────────────────────────────────────────────────────
-
-/** "2026-12" plus 2 → "2027-02". */
-export function addMonths(month: string, n: number): string {
+export function addMonths(month: string, n: number) {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
 }
 
-/** "2027-02" → "February 2027". */
-export function monthLabel(month: string): string {
+export function monthLabel(month: string) {
   return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`));
 }
 
-/** 1 → "1st", 22 → "22nd", 13 → "13th". */
-export function ordinalDay(day: number): string {
+export function dayLabel(day: string) {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+}
+
+export function ordinalDay(day: number) {
   const tens = day % 100;
   const suffix = tens >= 11 && tens <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ?? "th";
   return `${day}${suffix}`;
 }
 
-/** What the leader has committed for a month: that month's own amount, else the regular one, from the month they started. */
-export function amountFor(pledge: LeaderPledge, month: string): number {
-  const own = pledge.months.find((m) => m.month === month);
-  if (own) return own.amount;
-  return month >= pledge.startMonth ? pledge.amount : 0;
+/** This month, or next month once this month's due day has passed (a short month's due day is its last day). */
+export function defaultStartMonth(dueDay: number, now = new Date()) {
+  const today = lagosToday(now);
+  const month = today.slice(0, 7);
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const due = `${month}-${String(Math.min(dueDay, last)).padStart(2, "0")}`;
+  return today > due ? addMonths(month, 1) : month;
 }
 
-/** Everything committed from the start month up to and including `through`. */
-export function committedThrough(pledge: LeaderPledge, through: string): number {
-  let total = 0;
-  for (let m = pledge.startMonth; m <= through; m = addMonths(m, 1)) total += amountFor(pledge, m);
-  return total;
+/** "I commit to give ₦50,000 on the 5th of every month, starting January 2027." */
+export function commitmentLine(amountNaira: number, dueDay: number, startMonth: string) {
+  return `I commit to give ${naira(amountNaira * 100)} on the ${ordinalDay(dueDay)} of every month, starting ${monthLabel(startMonth)}.`;
 }
