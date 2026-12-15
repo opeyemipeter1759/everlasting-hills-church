@@ -1,4 +1,4 @@
-import { addMonths, monthLabel, naira } from "@/lib/api/leader-pledges";
+import { monthLabel, naira } from "@/lib/api/leader-pledges";
 import type { Summary } from "@/lib/api/pledge-admin";
 
 const box = "rounded-2xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]";
@@ -9,10 +9,8 @@ const val = "mt-1 text-xl font-bold tabular-nums text-[#111] dark:text-white";
 export function AllPledges({ s, startMonth }: { s: Summary; startMonth: string }) {
   const cards: { label: string; value: string; note?: string; tone?: string }[] = [
     { label: "Leaders pledged", value: String(s.leadersPledged) },
-    // The whole commitment; each month's figure is under the month picked below.
-    s.campaignTotalKobo === null
-      ? { label: "Total pledged", value: naira(s.yearlyKobo), note: `${monthLabel(startMonth)} to ${monthLabel(addMonths(startMonth, 11))}` }
-      : { label: "Total pledged", value: naira(s.campaignTotalKobo), note: "The whole campaign" },
+    // Every leader's pledge added together, as they made it; nothing multiplied out over months.
+    { label: "Total pledged", value: naira(s.monthlyKobo) },
     { label: "Due so far", value: naira(s.dueToDateKobo), note: s.dueToDateKobo === 0 ? `Pledges begin ${monthLabel(startMonth)}` : undefined },
     { label: "Received so far", value: naira(s.receivedKobo), tone: "text-emerald-700 dark:text-emerald-300" },
     { label: "Outstanding so far", value: naira(s.outstandingKobo), tone: "text-rose-700 dark:text-rose-300" },

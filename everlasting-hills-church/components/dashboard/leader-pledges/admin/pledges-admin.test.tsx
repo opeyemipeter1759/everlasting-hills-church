@@ -69,11 +69,11 @@ describe("the month's table", () => {
 });
 
 describe("all pledges", () => {
-  it("shows the total pledged, not the monthly figure, over a year when the campaign has no end", () => {
+  it("shows the total of every leader's pledge, not multiplied out over months", () => {
     render(<AllPledges startMonth="2027-01" s={{ leadersPledged: 8, monthlyKobo: 119_000_000, yearlyKobo: 1_428_000_000, campaignTotalKobo: null, dueToDateKobo: 0, receivedKobo: 0, outstandingKobo: 0 }} />);
-    expect(screen.queryByText("₦1,190,000")).toBeNull();
     expect(screen.getByText("Total pledged")).toBeInTheDocument();
-    expect(screen.getByText("January 2027 to December 2027")).toBeInTheDocument();
+    expect(screen.getByText("₦1,190,000")).toBeInTheDocument();
+    expect(screen.queryByText("₦14,280,000")).toBeNull();
     expect(screen.getByText("₦14,280,000")).toBeInTheDocument();
     expect(screen.getByText("Pledges begin January 2027")).toBeInTheDocument();
   });
