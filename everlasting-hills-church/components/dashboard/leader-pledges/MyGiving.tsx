@@ -46,7 +46,7 @@ export function MyGiving({ pledge, campaignTitle }: { pledge: MyPledge; campaign
         </div>
       </div>
       {pledge.payments.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-600 dark:text-white/65">Nothing recorded yet. When you give, use &quot;Give&quot; above to pay online or record a transfer or cash gift.</p>
+        <p className="mt-2 text-sm text-gray-600 dark:text-white/65">Nothing given yet. Online gifts appear here by themselves; record a transfer or cash gift under &quot;Record a payment&quot; above.</p>
       ) : (
         <ul className="mt-3 divide-y divide-gray-100 dark:divide-white/10">
           {pledge.payments.map((p) => (

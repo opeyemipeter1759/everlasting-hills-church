@@ -17,6 +17,7 @@ vi.mock("@/lib/api/leader-pledges", async (actual) => ({
 
 import { commitmentLine, defaultStartMonth, PLEDGE_RULES, pledgeErrors } from "@/lib/api/leader-pledges";
 import { LeaderPledgeHome } from "./LeaderPledgeHome";
+import { RecordPaymentSection } from "./RecordPaymentSection";
 
 afterEach(() => {
   cleanup();
@@ -96,18 +97,24 @@ describe("on the dashboard home", () => {
     await waitFor(() => expect(state.pay).toHaveBeenCalledWith({ provider: "opay", amount: 60_000 }));
   });
 
-  it("lets a leader record a transfer they made", async () => {
+  it("shows only the account under By transfer or cash, and points to Record a payment", () => {
     state.me = leader({ pledge });
-    state.record.mockResolvedValue({ id: "pay1", periodMonth: "2027-01" });
     render(<LeaderPledgeHome />);
+    expect(screen.queryByRole("button", { name: /Cancel pledge/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Record a payment" })).toHaveAttribute("href", "/dashboard/my-pledge#record-payment");
     fireEvent.click(screen.getByRole("button", { name: "Give (₦40,000 left this month)" }));
     fireEvent.click(screen.getByRole("tab", { name: "Give online" }));
     expect(screen.getByText(/Online giving is not switched on yet/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "I gave by transfer or cash" }));
-    // No month to pick (the server works it out), no cancelling, and a statement can be attached.
+    fireEvent.click(screen.getByRole("tab", { name: "By transfer or cash" }));
+    expect(screen.getByText("2007060223")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Record my payment" })).toBeNull();
+  });
+
+  it("records a transfer on My Pledge, with no month or bank reference to fill in", async () => {
+    state.record.mockResolvedValue({ id: "pay1", periodMonth: "2027-01" });
+    render(<RecordPaymentSection pledge={pledge} />);
     expect(screen.queryByLabelText("Towards")).toBeNull();
     expect(screen.queryByLabelText(/Bank reference/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /Cancel pledge/ })).toBeNull();
     expect(screen.getByLabelText(/Bank statement or receipt/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Record my payment" }));
     await waitFor(() => expect(state.record).toHaveBeenCalledWith(expect.objectContaining({ amount: 40_000, method: "TRANSFER" })));

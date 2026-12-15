@@ -5,6 +5,7 @@ import { useMyPledge, type Me } from "@/lib/api/leader-pledges";
 import RemittanceAccount from "@/components/pledge/RemittanceAccount";
 import { MyCommitment } from "./MyCommitment";
 import { MyGiving } from "./MyGiving";
+import { RecordPaymentSection } from "./RecordPaymentSection";
 import { PledgeForm } from "./PledgeForm";
 
 const card = "rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03] sm:p-6";
@@ -20,7 +21,8 @@ function Note({ title, children }: { title: string; children: React.ReactNode })
 
 /**
  * A leader's own pledge page, with a link of its own to share: the pledge form
- * until they commit, then "My Commitment" (pay, edit, pause, cancel).
+ * until they commit; then their commitment (give, edit, pause), "Record a
+ * payment" for transfers and cash, and "My giving" with a CSV download.
  */
 export default function MyPledgeScreen() {
   const { data, isLoading, isError } = useMyPledge();
@@ -35,7 +37,7 @@ export default function MyPledgeScreen() {
     body = (
       <>
         <MyCommitment campaign={live.campaign} pledge={live.pledge} providers={live.providers} />
-        <RemittanceAccount tone="surface" />
+        <RecordPaymentSection pledge={live.pledge} />
         <MyGiving pledge={live.pledge} campaignTitle={live.campaign.title} />
       </>
     );
