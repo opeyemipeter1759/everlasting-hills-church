@@ -98,12 +98,16 @@ describe("on the dashboard home", () => {
 
   it("lets a leader record a transfer they made", async () => {
     state.me = leader({ pledge });
-    state.record.mockResolvedValue({});
+    state.record.mockResolvedValue({ id: "pay1", periodMonth: "2027-01" });
     render(<LeaderPledgeHome />);
     fireEvent.click(screen.getByRole("button", { name: "Give (₦40,000 left this month)" }));
     fireEvent.click(screen.getByRole("tab", { name: "Give online" }));
     expect(screen.getByText(/Online giving is not switched on yet/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "I gave by transfer or cash" }));
+    // No month to pick (the server works it out), no cancelling, and a statement can be attached.
+    expect(screen.queryByLabelText("Towards")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Cancel pledge/ })).toBeNull();
+    expect(screen.getByLabelText(/Bank statement/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Record my payment" }));
     await waitFor(() => expect(state.record).toHaveBeenCalledWith(expect.objectContaining({ amount: 40_000, method: "TRANSFER" })));
   });

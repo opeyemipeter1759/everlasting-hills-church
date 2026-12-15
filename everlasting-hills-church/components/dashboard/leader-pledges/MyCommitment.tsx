@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CreditCard, History, Pause, Pencil, Play, X } from "lucide-react";
-import ConfirmDialog from "@/components/ui/overlay/ConfirmDialog";
+import { CreditCard, History, Pause, Pencil, Play } from "lucide-react";
 import FormModal from "@/components/ui/overlay/FormModal";
 import { dayLabel, monthLabel, naira, ordinalDay, usePledgeAction, type MyPledge, type Provider } from "@/lib/api/leader-pledges";
 import { GiveModal } from "./GiveModal";
@@ -25,7 +24,6 @@ export function MyCommitment({ campaign, pledge, providers, historyLink }: Props
   const action = usePledgeAction();
   const [editing, setEditing] = useState(false);
   const [giving, setGiving] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
   const m = pledge.thisMonth;
   const left = Math.max(m.expectedKobo - m.receivedKobo, 0);
 
@@ -61,7 +59,6 @@ export function MyCommitment({ campaign, pledge, providers, historyLink }: Props
         ) : (
           <button type="button" onClick={() => action.mutate("resume")} disabled={action.isPending} className={btn}><Play size={14} aria-hidden="true" /> Resume</button>
         )}
-        <button type="button" onClick={() => setCancelling(true)} className={btn}><X size={14} aria-hidden="true" /> Cancel pledge</button>
         {historyLink && <Link href="/dashboard/my-pledge" className={btn}><History size={14} aria-hidden="true" /> My giving</Link>}
       </div>
 
@@ -69,20 +66,6 @@ export function MyCommitment({ campaign, pledge, providers, historyLink }: Props
       <FormModal open={editing} title="Change my commitment" subtitle="Applies from your next unpaid month" onClose={() => setEditing(false)}>
         <PledgeForm campaign={campaign} pledge={pledge} onDone={() => setEditing(false)} />
       </FormModal>
-      <ConfirmDialog
-        open={cancelling}
-        title="Cancel your pledge?"
-        description="It stops from your next unpaid month. What you have already given stays recorded. You can make a new pledge later."
-        confirmLabel="Cancel pledge"
-        cancelLabel="Keep it"
-        tone="danger"
-        loading={action.isPending}
-        onConfirm={async () => {
-          await action.mutateAsync("cancel");
-          setCancelling(false);
-        }}
-        onCancel={() => setCancelling(false)}
-      />
     </section>
   );
 }

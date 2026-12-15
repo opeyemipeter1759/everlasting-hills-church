@@ -36,7 +36,7 @@ export default function MyPledgeScreen() {
       <>
         <MyCommitment campaign={live.campaign} pledge={live.pledge} providers={live.providers} />
         <RemittanceAccount tone="surface" />
-        <MyGiving pledge={live.pledge} />
+        <MyGiving pledge={live.pledge} campaignTitle={live.campaign.title} />
       </>
     );
   }

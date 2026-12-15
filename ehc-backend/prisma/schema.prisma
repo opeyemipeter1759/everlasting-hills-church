@@ -5428,6 +5428,8 @@ model LeaderPledgePayment {
   reference    String?             @unique
   recordedById String?
   note         String?
+  /// Key of a bank statement or receipt in the private "pledge-statements" bucket.
+  statementPath String?
   paidAt       DateTime            @db.Timestamptz(3)
   createdAt    DateTime            @default(now()) @db.Timestamptz(3)
   Tenant       Tenant              @relation(fields: [tenantId], references: [id])

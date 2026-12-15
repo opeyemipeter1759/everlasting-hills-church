@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select/Select";
 import { PILL } from "@/components/dashboard/follow-up/filter-bits";
 import { addMonths, lagosToday, monthLabel, naira } from "@/lib/api/leader-pledges";
 import { useCampaigns, usePledgeHistory, usePledgeOverview, type Campaign } from "@/lib/api/pledge-admin";
+import { AllPledges } from "./AllPledges";
 import { CampaignActions } from "./CampaignActions";
 import { CampaignForm } from "./CampaignForm";
 import { EligibleRoles } from "./EligibleRoles";
@@ -71,6 +72,7 @@ export default function PledgesAdmin() {
         <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">The pledges could not be loaded.</p>
       ) : campaign && data?.headline ? (
         <>
+          {data.summary && <AllPledges s={data.summary} startLabel={monthLabel(campaign.startMonth)} />}
           <div className="flex flex-wrap items-center gap-3">
             <Select aria-label="Month" value={month} onChange={setMonth} options={months.map((m) => ({ value: m, label: monthLabel(m) }))} className={`${PILL} w-full sm:w-[15rem]`} icon={<CalendarDays size={15} aria-hidden="true" />} prefixLabel="Month:" />
             <button type="button" onClick={() => downloadPledgesCsv(data.pledges ?? [], month, data.notPledged ?? [])} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-3.5 text-sm font-semibold text-white hover:bg-[#6f0d24]">

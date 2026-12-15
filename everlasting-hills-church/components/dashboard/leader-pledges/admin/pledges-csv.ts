@@ -5,7 +5,7 @@ import type { PledgeRow } from "@/lib/api/pledge-admin";
 const STATUS: Record<string, string> = { PAID: "Paid", PARTIAL: "Partial", DUE: "Due", OVERDUE: "Overdue", NONE: "Nothing due" };
 
 /** One CSV cell, quoted when needed; a leading = + - @ is defused so a spreadsheet does not run it. */
-function cell(value: string | number | null) {
+export function cell(value: string | number | null) {
   let text = value == null ? "" : String(value);
   if (/^[=+\-@]/.test(text)) text = `'${text}`;
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -13,12 +13,12 @@ function cell(value: string | number | null) {
 
 /** The month's pledges, one row per leader, with who has not pledged after them. */
 export function pledgesCsv(rows: PledgeRow[], month: string, notPledged: { name: string }[]) {
-  const header = ["Leader", "Email", "Phone", "Month", "Monthly pledge (NGN)", "Due day", "Expected (NGN)", "Received (NGN)", "Status", "Pledge status"];
+  const header = ["Leader", "Email", "Phone", "Month", "Monthly pledge (NGN)", "Due day", "Expected (NGN)", "Received (NGN)", "Total given (NGN)", "Status", "Pledge status"];
   const lines = rows.map((r) => [
     r.name, r.email, r.phone, monthLabel(month), r.monthlyAmountKobo / 100, r.dueDay ? ordinalDay(r.dueDay) : null,
-    r.expectedKobo / 100, r.receivedKobo / 100, STATUS[r.status], r.pledgeStatus.toLowerCase(),
+    r.expectedKobo / 100, r.receivedKobo / 100, r.totalGivenKobo / 100, STATUS[r.status], r.pledgeStatus.toLowerCase(),
   ]);
-  const missing = notPledged.map((l) => [l.name, null, null, monthLabel(month), null, null, null, null, "Not pledged", null]);
+  const missing = notPledged.map((l) => [l.name, null, null, monthLabel(month), null, null, null, null, null, "Not pledged", null]);
   return [header, ...lines, ...missing].map((row) => row.map(cell).join(",")).join("\n");
 }
 

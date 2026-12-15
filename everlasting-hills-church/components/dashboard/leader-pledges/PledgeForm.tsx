@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 import { Select } from "@/components/ui/select/Select";
 import { userMessageForError } from "@/lib/api/user-message";
 import {
-  addMonths, commitmentLine, defaultStartMonth, monthLabel, naira, ordinalDay, pledgeErrors, useCreatePledge, useUpdatePledge,
+  commitmentLine, defaultStartMonth, monthLabel, naira, ordinalDay, pledgeErrors, useCreatePledge, useUpdatePledge,
   type MyPledge,
 } from "@/lib/api/leader-pledges";
 
@@ -33,7 +33,6 @@ export function PledgeForm({ campaign, pledge, onDone }: Props) {
   const update = useUpdatePledge();
   const [amount, setAmount] = useState(pledge ? String(pledge.monthlyAmountKobo / 100) : "");
   const [day, setDay] = useState(pledge ? String(pledge.dueDay) : "");
-  const [start, setStart] = useState<string | null>(null);
   const [note, setNote] = useState(pledge?.note ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<string | null>(null);
@@ -41,9 +40,8 @@ export function PledgeForm({ campaign, pledge, onDone }: Props) {
   const value = parseNaira(amount);
   const dueDay = day ? Number(day) : null;
   const earliest = dueDay ? defaultStartMonth(dueDay) : defaultStartMonth(31);
-  const first = earliest < campaign.startMonth ? campaign.startMonth : earliest;
-  const startMonth = start && start >= first ? start : first;
-  const months = Array.from({ length: 12 }, (_, i) => addMonths(first, i)).filter((m) => !campaign.endMonth || m <= campaign.endMonth);
+  // Pledges begin with the campaign (January 2027); a leader who joins later starts from the next month due.
+  const startMonth = earliest < campaign.startMonth ? campaign.startMonth : earliest;
   const pending = create.isPending || update.isPending;
 
   async function submit(e: FormEvent) {
@@ -82,8 +80,8 @@ export function PledgeForm({ campaign, pledge, onDone }: Props) {
         </div>
         {!pledge && (
           <div>
-            <label htmlFor="pledge-start" className={label}>Starting</label>
-            <Select id="pledge-start" aria-label="Starting" value={startMonth} onChange={setStart} options={months.map((m) => ({ value: m, label: monthLabel(m) }))} className={`${field} mt-1.5`} />
+            <p className={label}>Starting</p>
+            <p className="mt-1.5 flex min-h-11 items-center rounded-xl bg-gray-50 px-3.5 text-base font-semibold text-gray-900 dark:bg-white/5 dark:text-white">{monthLabel(startMonth)}</p>
           </div>
         )}
       </div>

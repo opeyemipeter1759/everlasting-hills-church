@@ -30,13 +30,40 @@ export interface PledgeRow {
   dueDate: string | null;
   expectedKobo: number;
   receivedKobo: number;
+  /** Everything this leader has given, all months. */
+  totalGivenKobo: number;
   status: MonthStatus;
+}
+
+/** The whole campaign, whatever month is picked. */
+export interface Summary {
+  leadersPledged: number;
+  monthlyKobo: number;
+  yearlyKobo: number;
+  /** Null when the campaign has no end month. */
+  campaignTotalKobo: number | null;
+  dueToDateKobo: number;
+  receivedKobo: number;
+  outstandingKobo: number;
+}
+
+export interface AdminPayment {
+  id: string;
+  periodMonth: string;
+  amountKobo: number;
+  method: string;
+  reference: string | null;
+  note: string | null;
+  paidAt: string;
+  recordedBy: "online" | "leader" | "admin";
+  hasStatement: boolean;
 }
 
 export interface Overview {
   campaign: Campaign | null;
   month?: string;
   headline?: { targetMonthlyKobo: number | null; pledgedMonthlyKobo: number; gapKobo: number | null; percentCovered: number | null; leadersPledged: number; leadersPaying: number; leadersEligible: number };
+  summary?: Summary;
   thisMonth?: { expectedKobo: number; receivedKobo: number; outstandingKobo: number };
   pledges?: PledgeRow[];
   notPledged?: { profileId: string; name: string }[];
@@ -85,4 +112,10 @@ export const useSaveCampaign = () =>
 export const useCampaignStatus = () =>
   useAdminMutation(({ id, action }: { id: string; action: "activate" | "close" }) => api.post(`/leader-pledges/admin/campaigns/${id}/${action}`));
 export const useRecordPayment = () => useAdminMutation((input: PaymentInput) => api.post("/leader-pledges/admin/payments", input));
+export function usePledgePayments(pledgeId: string | null) {
+  return useQuery({ queryKey: [...KEY, "payments", pledgeId], enabled: !!pledgeId, queryFn: () => api.get<AdminPayment[]>(`/leader-pledges/admin/pledges/${pledgeId}/payments`) });
+}
+/** A ten-minute link to a statement a leader attached. */
+export const adminStatementUrl = (id: string) => api.get<{ url: string }>(`/leader-pledges/admin/payments/${id}/statement`).then((r) => r.url);
+
 export const useSaveEligibleRoles = () => useAdminMutation((eligibleRoles: string[]) => api.put("/leader-pledges/admin/settings", { eligibleRoles }));

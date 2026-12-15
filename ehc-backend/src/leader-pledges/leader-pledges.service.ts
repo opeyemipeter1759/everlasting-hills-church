@@ -76,7 +76,7 @@ export class LeaderPledgesService {
   }
 
   /** A pledge as the leader sees it: current terms, the next due date, and this month's standing. */
-  view(p: LeaderPledge & { Revisions: LeaderPledgeRevision[]; Payments: { id: string; periodMonth: string; amountKobo: bigint; paidAt: Date; method: string; reference: string | null; note: string | null; recordedById: string | null }[] }, now = new Date()) {
+  view(p: LeaderPledge & { Revisions: LeaderPledgeRevision[]; Payments: { id: string; periodMonth: string; amountKobo: bigint; paidAt: Date; method: string; reference: string | null; note: string | null; recordedById: string | null; statementPath: string | null }[] }, now = new Date()) {
     const month = lagosMonth(now);
     const today = lagosToday(now);
     const terms = termsFor(p.Revisions, month);
@@ -97,8 +97,10 @@ export class LeaderPledgesService {
       nextDueDate: nextDue,
       thisMonth: { month, expectedKobo: k(expected), receivedKobo: k(received), dueDate: dueThisMonth, status: monthStatus(expected, received, dueThisMonth, today) },
       upcomingChange: upcoming ? { fromMonth: upcoming.effectiveFromMonth, monthlyAmountKobo: k(upcoming.monthlyAmountKobo), dueDay: upcoming.dueDay, status: upcoming.status } : null,
-      payments: p.Payments.slice(0, 24).map((x) => ({
+      // Every payment, so the leader can see and download all they have given.
+      payments: p.Payments.map((x) => ({
         id: x.id, periodMonth: x.periodMonth, amountKobo: k(x.amountKobo), method: x.method, paidAt: x.paidAt.toISOString(), note: x.note,
+        reference: x.reference, hasStatement: !!x.statementPath,
         // Recorded by the leader themselves: they may remove it again. An admin's entry or an online payment they may not.
         recordedByYou: x.recordedById === p.profileId,
       })),

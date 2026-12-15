@@ -77,6 +77,19 @@ export class PledgeAdminController {
     return this.payments.recordManual(parseSchema(manualPaymentSchema, body), actor);
   }
 
+  @Get('pledges/:id/payments')
+  @ApiOperation({ summary: 'Every payment on one leader\'s pledge, with who recorded it and whether a statement is attached (ADMIN+)' })
+  pledgePayments(@Param('id') id: string) {
+    return this.payments.forPledge(id);
+  }
+
+  @Get('payments/:id/statement')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'A ten-minute link to the bank statement a leader attached (ADMIN+)' })
+  statement(@Param('id') id: string) {
+    return this.payments.statementLink(id);
+  }
+
   @Delete('payments/:id')
   @ApiOperation({ summary: 'Remove a payment recorded by mistake (not online ones) (ADMIN+)' })
   removePayment(@Param('id') id: string) {
