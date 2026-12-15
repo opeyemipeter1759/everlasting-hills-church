@@ -114,7 +114,9 @@ export class PledgeAdminService {
   async overview(query: { month?: string; campaignId?: string }, now = new Date()) {
     const campaign = await this.pick(query.campaignId);
     if (!campaign) return { campaign: null };
-    const month = query.month ?? lagosMonth(now);
+    // Opens on this month, or on the campaign's first month while it has not begun.
+    const current = lagosMonth(now);
+    const month = query.month ?? (current < campaign.startMonth ? campaign.startMonth : current);
     const today = lagosToday(now);
     const [rows, totals, eligible, summary] = await Promise.all([
       this.pledgeRows(campaign.id, month),

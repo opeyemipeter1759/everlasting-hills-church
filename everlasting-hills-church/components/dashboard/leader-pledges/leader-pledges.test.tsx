@@ -106,8 +106,9 @@ describe("on the dashboard home", () => {
     fireEvent.click(screen.getByRole("tab", { name: "I gave by transfer or cash" }));
     // No month to pick (the server works it out), no cancelling, and a statement can be attached.
     expect(screen.queryByLabelText("Towards")).toBeNull();
+    expect(screen.queryByLabelText(/Bank reference/)).toBeNull();
     expect(screen.queryByRole("button", { name: /Cancel pledge/ })).toBeNull();
-    expect(screen.getByLabelText(/Bank statement/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Bank statement or receipt/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Record my payment" }));
     await waitFor(() => expect(state.record).toHaveBeenCalledWith(expect.objectContaining({ amount: 40_000, method: "TRANSFER" })));
   });
