@@ -74,7 +74,6 @@ describe("all pledges", () => {
     expect(screen.getByText("Total pledged")).toBeInTheDocument();
     expect(screen.getByText("₦1,190,000")).toBeInTheDocument();
     expect(screen.queryByText("₦14,280,000")).toBeNull();
-    expect(screen.getByText("₦14,280,000")).toBeInTheDocument();
     expect(screen.getByText("Pledges begin January 2027")).toBeInTheDocument();
   });
 });
