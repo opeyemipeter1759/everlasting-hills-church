@@ -5,7 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/types/auth-user';
 import { parseSchema } from '../common/zod-parse.util';
-import { campaignSchema, manualPaymentSchema, monthQuerySchema, settingsSchema } from './leader-pledges.schema';
+import { campaignSchema, monthQuerySchema, settingsSchema } from './leader-pledges.schema';
 import { PledgeAdminService } from './pledge-admin.service';
 import { PledgeEligibilityService } from './pledge-eligibility.service';
 import { PledgePaymentsService } from './pledge-payments.service';
@@ -69,12 +69,6 @@ export class PledgeAdminController {
   @ApiOperation({ summary: 'Close a campaign (ADMIN+)' })
   close(@Param('id') id: string) {
     return this.admin.closeCampaign(id);
-  }
-
-  @Post('payments')
-  @ApiOperation({ summary: 'Record a transfer or cash payment against a pledge (ADMIN+)' })
-  recordPayment(@Body() body: unknown, @CurrentUser() actor: AuthUser) {
-    return this.payments.recordManual(parseSchema(manualPaymentSchema, body), actor);
   }
 
   @Get('pledges/:id/payments')

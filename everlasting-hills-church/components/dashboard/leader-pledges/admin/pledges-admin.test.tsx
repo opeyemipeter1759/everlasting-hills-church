@@ -4,7 +4,6 @@ import type { Overview, PledgeRow } from "@/lib/api/pledge-admin";
 
 vi.mock("@/lib/api/pledge-admin", async (actual) => ({
   ...(await actual<typeof import("@/lib/api/pledge-admin")>()),
-  useRecordPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   usePledgePayments: () => ({ data: [], isLoading: false, isError: false }),
 }));
 
@@ -60,7 +59,7 @@ describe("a campaign without a target", () => {
 
 describe("the month's table", () => {
   it("filters by standing", () => {
-    render(<MonthTable month="2027-01" rows={[row({}), row({ id: "p2", name: "Ben", status: "PAID", receivedKobo: 5_000_000 })]} />);
+    render(<MonthTable rows={[row({}), row({ id: "p2", name: "Ben", status: "PAID", receivedKobo: 5_000_000 })]} />);
     expect(screen.getByRole("button", { name: "All (2)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Paid (1)" }));
     expect(screen.getByText("Ben")).toBeInTheDocument();

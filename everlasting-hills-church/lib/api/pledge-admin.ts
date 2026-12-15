@@ -76,7 +76,6 @@ export interface History {
 }
 
 export interface CampaignInput { title: string; description?: string; minPledge: number; startMonth: string; endMonth?: string | null }
-export interface PaymentInput { pledgeId: string; periodMonth: string; amount: number; method: "TRANSFER" | "CASH" | "OTHER"; reference?: string; paidAt: string; note?: string }
 
 const KEY = ["leader-pledges", "admin"] as const;
 const qs = (o: Record<string, string | undefined>) => {
@@ -111,7 +110,6 @@ export const useSaveCampaign = () =>
   );
 export const useCampaignStatus = () =>
   useAdminMutation(({ id, action }: { id: string; action: "activate" | "close" }) => api.post(`/leader-pledges/admin/campaigns/${id}/${action}`));
-export const useRecordPayment = () => useAdminMutation((input: PaymentInput) => api.post("/leader-pledges/admin/payments", input));
 export function usePledgePayments(pledgeId: string | null) {
   return useQuery({ queryKey: [...KEY, "payments", pledgeId], enabled: !!pledgeId, queryFn: () => api.get<AdminPayment[]>(`/leader-pledges/admin/pledges/${pledgeId}/payments`) });
 }
