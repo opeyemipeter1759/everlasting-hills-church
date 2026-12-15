@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CreditCard, History, Pause, Pencil, Play, Receipt } from "lucide-react";
+import { CreditCard, History, Pause, Pencil, Play } from "lucide-react";
 import FormModal from "@/components/ui/overlay/FormModal";
 import { dayLabel, monthLabel, naira, ordinalDay, usePledgeAction, type MyPledge, type Provider } from "@/lib/api/leader-pledges";
 import { GiveModal } from "./GiveModal";
@@ -59,7 +59,6 @@ export function MyCommitment({ campaign, pledge, providers, historyLink }: Props
         ) : (
           <button type="button" onClick={() => action.mutate("resume")} disabled={action.isPending} className={btn}><Play size={14} aria-hidden="true" /> Resume</button>
         )}
-        <Link href="/dashboard/my-pledge#record-payment" className={btn}><Receipt size={14} aria-hidden="true" /> Record a payment</Link>
         {historyLink && <Link href="/dashboard/my-pledge" className={btn}><History size={14} aria-hidden="true" /> My giving</Link>}
       </div>
 

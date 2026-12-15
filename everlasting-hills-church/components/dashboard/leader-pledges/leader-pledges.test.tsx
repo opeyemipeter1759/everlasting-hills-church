@@ -101,7 +101,7 @@ describe("on the dashboard home", () => {
     state.me = leader({ pledge });
     render(<LeaderPledgeHome />);
     expect(screen.queryByRole("button", { name: /Cancel pledge/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "Record a payment" })).toHaveAttribute("href", "/dashboard/my-pledge#record-payment");
+    expect(screen.queryByRole("link", { name: "Record a payment" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Give (₦40,000 left this month)" }));
     fireEvent.click(screen.getByRole("tab", { name: "Give online" }));
     expect(screen.getByText(/Online giving is not switched on yet/)).toBeInTheDocument();
