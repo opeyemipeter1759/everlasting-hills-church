@@ -17,7 +17,7 @@ export type OwnPledge = Pick<LeaderPledge, 'id' | 'startMonth'> & { Revisions: T
 
 /**
  * Money received against leaders' pledges: online payments confirmed by a
- * gateway, and transfers or cash an admin records. A reference is unique, so a
+ * gateway, and transfers or cash the leader records. A reference is unique, so a
  * gateway payment is written once however many times it is confirmed.
  */
 @Injectable()
@@ -63,7 +63,7 @@ export class PledgePaymentsService {
     }
   }
 
-  /** A transfer or cash payment an admin received. */
+  /** A transfer or cash payment, written as given; recordOwn decides the pledge and month. */
   async recordManual(input: ManualPayment, actor: AuthUser) {
     const pledge = await this.prisma.leaderPledge.findFirst({ where: { id: input.pledgeId, tenantId: this.tenantId } });
     if (!pledge) throw new NotFoundException('That pledge was not found');
@@ -100,12 +100,6 @@ export class PledgePaymentsService {
     if (input.paidAt > lagosToday(now)) throw new BadRequestException('The date given cannot be in the future');
     const periodMonth = monthToCredit(pledge.startMonth, pledge.Revisions, pledge.Payments, now);
     return this.recordManual({ ...input, pledgeId: pledge.id, periodMonth }, actor);
-  }
-
-  /** A leader removes a payment they recorded themselves by mistake. Nobody else's entries, and never online ones. */
-  async removeOwn(pledgeId: string, id: string, actor: AuthUser) {
-    await this.ownOrThrow(pledgeId, id, actor);
-    return this.remove(id);
   }
 
   /** Attaches a bank statement (PDF or photo) to a payment the leader recorded, replacing any earlier one. */

@@ -85,7 +85,7 @@ export default function PledgesAdmin() {
             </button>
           </div>
           <Headline data={data} />
-          <section className={section} aria-labelledby="month-h"><h2 id="month-h" className={h2}>{monthLabel(month)}: each leader</h2><MonthTable rows={data.pledges ?? []} month={month} /></section>
+          <section className={section} aria-labelledby="month-h"><h2 id="month-h" className={h2}>{monthLabel(month)}: each leader</h2><MonthTable rows={data.pledges ?? []} /></section>
           <section className={section} aria-labelledby="missing-h">
             <h2 id="missing-h" className={h2}>Leaders who have not pledged ({data.notPledged?.length ?? 0})</h2>
             {data.notPledged?.length ? (

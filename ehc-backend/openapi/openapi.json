@@ -29261,53 +29261,6 @@
         ]
       }
     },
-    "/leader-pledges/admin/payments": {
-      "post": {
-        "operationId": "PledgeAdminController_recordPayment",
-        "parameters": [],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": ""
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Record a transfer or cash payment against a pledge (ADMIN+)",
-        "tags": [
-          "leader-pledges"
-        ]
-      }
-    },
     "/leader-pledges/admin/payments/{id}": {
       "delete": {
         "operationId": "PledgeAdminController_removePayment",
@@ -29888,62 +29841,6 @@
           }
         ],
         "summary": "Record a transfer or cash gift you made towards your pledge (leaders)",
-        "tags": [
-          "leader-pledges"
-        ]
-      }
-    },
-    "/leader-pledges/me/payments/{id}": {
-      "delete": {
-        "operationId": "LeaderPledgesController_removeOwn",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": ""
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Remove a payment you recorded yourself by mistake (leaders)",
         "tags": [
           "leader-pledges"
         ]

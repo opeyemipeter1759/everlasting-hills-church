@@ -1,9 +1,9 @@
 "use client";
 
-import { Download, FileText, Trash2 } from "lucide-react";
+import { Download, FileText } from "lucide-react";
 import { showToast } from "@/components/ui/toast/toast";
 import { userMessageForError } from "@/lib/api/user-message";
-import { dayLabel, monthLabel, naira, ownStatementUrl, useRemoveOwnPayment, type MyPledge } from "@/lib/api/leader-pledges";
+import { dayLabel, monthLabel, naira, ownStatementUrl, type MyPledge } from "@/lib/api/leader-pledges";
 import { downloadMyGiving, HOW } from "./my-giving-csv";
 
 const link = "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[#87102C] hover:bg-[#87102C]/[0.06] dark:text-[#FFB3C1]";
@@ -21,20 +21,9 @@ async function openStatement(id: string) {
   }
 }
 
-/** Everything a leader has given towards their pledge, newest first. They may remove an entry they recorded by mistake. */
+/** Everything a leader has given towards their pledge, newest first. Once recorded, a payment cannot be deleted. */
 export function MyGiving({ pledge, campaignTitle }: { pledge: MyPledge; campaignTitle: string }) {
-  const remove = useRemoveOwnPayment();
   const total = pledge.payments.reduce((s, p) => s + p.amountKobo, 0);
-
-  async function drop(id: string) {
-    if (!window.confirm("Remove this payment from your record?")) return;
-    try {
-      await remove.mutateAsync(id);
-      showToast.success("Payment removed.");
-    } catch (err) {
-      showToast.error(userMessageForError(err, "The payment couldn't be removed. Please try again."));
-    }
-  }
 
   return (
     <section aria-labelledby="my-giving-title" className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03] sm:p-6">
@@ -46,7 +35,7 @@ export function MyGiving({ pledge, campaignTitle }: { pledge: MyPledge; campaign
         </div>
       </div>
       {pledge.payments.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-600 dark:text-white/65">Nothing recorded yet. When you give, use &quot;Give&quot; above to pay online or record a transfer or cash gift.</p>
+        <p className="mt-2 text-sm text-gray-600 dark:text-white/65">Nothing given yet. Online gifts appear here by themselves; record a transfer or cash gift under &quot;Record a payment&quot; above.</p>
       ) : (
         <ul className="mt-3 divide-y divide-gray-100 dark:divide-white/10">
           {pledge.payments.map((p) => (
@@ -59,11 +48,6 @@ export function MyGiving({ pledge, campaignTitle }: { pledge: MyPledge; campaign
               </div>
               {p.hasStatement && (
                 <button type="button" onClick={() => openStatement(p.id)} className={link}><FileText size={14} aria-hidden="true" /> Statement</button>
-              )}
-              {p.recordedByYou && (
-                <button type="button" onClick={() => drop(p.id)} disabled={remove.isPending} aria-label={`Remove ${naira(p.amountKobo)} for ${monthLabel(p.periodMonth)}`} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-red-600 dark:text-white/50 dark:hover:bg-white/10">
-                  <Trash2 size={15} aria-hidden="true" />
-                </button>
               )}
             </li>
           ))}
