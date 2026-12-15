@@ -14,6 +14,8 @@ import { PledgeRemindersService } from './pledge-reminders.service';
 
 const config = { get: (k: string) => ({ DEFAULT_TENANT_ID: 'church-a', FRONTEND_URL: 'https://church.test' })[k] };
 const actor = (profileId: string | null, email = 'ada@example.com') => ({ profileId, email, role: Role.MEMBER, effectiveRoles: [Role.MEMBER] }) as never;
+const storage = { put: jest.fn().mockResolvedValue('church-a/pl1/pay-1.pdf'), remove: jest.fn(), signRead: jest.fn().mockResolvedValue('https://signed.test') };
+const terms = (effectiveFromMonth: string, monthlyAmountKobo: bigint) => ({ effectiveFromMonth, monthlyAmountKobo, dueDay: 5, status: 'ACTIVE' as const, createdAt: new Date('2026-12-01') });
 const unique = () => Object.assign(new Error('unique'), { code: 'P2002' });
 
 function eligibility(roles: Role[], settings: Role[] | null = null) {
@@ -95,7 +97,7 @@ describe('payments', () => {
   it('writes a gateway payment once, however many times it is confirmed', async () => {
     const create = jest.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(unique());
     const prisma = { leaderPledge: { findFirst: jest.fn().mockResolvedValue(pledge) }, leaderPledgePayment: { create } };
-    const service = new PledgePaymentsService(prisma as never, config as never);
+    const service = new PledgePaymentsService(prisma as never, config as never, storage as never);
     await service.fromGateway(record as never);
     await service.fromGateway(record as never);
     expect(create).toHaveBeenCalledTimes(2);
@@ -104,14 +106,14 @@ describe('payments', () => {
 
   it("cannot reach another church's pledge", async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const service = new PledgePaymentsService({ leaderPledge: { findFirst } } as never, config as never);
+    const service = new PledgePaymentsService({ leaderPledge: { findFirst } } as never, config as never, storage as never);
     await expect(service.recordManual({ pledgeId: 'other', periodMonth: '2027-01', amount: 1, method: 'CASH', reference: null, paidAt: '2027-01-05', note: null }, actor('admin'))).rejects.toBeInstanceOf(NotFoundException);
     expect(findFirst).toHaveBeenCalledWith({ where: { id: 'other', tenantId: 'church-a' } });
   });
 
   it('will not remove an online payment', async () => {
     const prisma = { leaderPledgePayment: { findFirst: jest.fn().mockResolvedValue({ id: 'p', method: 'PAYSTACK' }), delete: jest.fn() } };
-    await expect(new PledgePaymentsService(prisma as never, config as never).remove('p')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(new PledgePaymentsService(prisma as never, config as never, storage as never).remove('p')).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.leaderPledgePayment.delete).not.toHaveBeenCalled();
   });
 });
@@ -120,21 +122,31 @@ describe("a leader's own payments", () => {
   it('records a transfer on their own pledge, marked as theirs', async () => {
     const create = jest.fn().mockImplementation(({ data }) => Promise.resolve(data));
     const prisma = { leaderPledge: { findFirst: jest.fn().mockResolvedValue({ id: 'pl1' }) }, leaderPledgePayment: { create } };
-    const service = new PledgePaymentsService(prisma as never, config as never);
-    await service.recordOwn('pl1', { periodMonth: '2027-01', amount: 50_000, method: 'TRANSFER', reference: null, paidAt: '2027-01-05', note: null }, actor('leader'), new Date('2027-01-06T10:00:00Z'));
-    expect(create.mock.calls[0][0].data).toMatchObject({ pledgeId: 'pl1', recordedById: 'leader', amountKobo: 5_000_000n, method: 'TRANSFER' });
+    const service = new PledgePaymentsService(prisma as never, config as never, storage as never);
+    const own = { id: 'pl1', startMonth: '2027-01', Revisions: [terms('2027-01', 15_000_000n)], Payments: [{ periodMonth: '2027-01', amountKobo: 15_000_000n }] };
+    await service.recordOwn(own, { amount: 150_000, method: 'TRANSFER', reference: null, paidAt: '2027-02-05', note: null }, actor('leader'), new Date('2027-02-06T10:00:00Z'));
+    // January is paid, so this counts towards February.
+    expect(create.mock.calls[0][0].data).toMatchObject({ pledgeId: 'pl1', recordedById: 'leader', amountKobo: 15_000_000n, method: 'TRANSFER', periodMonth: '2027-02' });
   });
 
   it('refuses a date in the future', async () => {
-    const service = new PledgePaymentsService({} as never, config as never);
+    const service = new PledgePaymentsService({} as never, config as never, storage as never);
     await expect(
-      service.recordOwn('pl1', { periodMonth: '2027-01', amount: 1, method: 'CASH', reference: null, paidAt: '2027-01-09', note: null }, actor('leader'), new Date('2027-01-06T10:00:00Z')),
+      service.recordOwn({ id: 'pl1', startMonth: '2027-01', Revisions: [], Payments: [] }, { amount: 1, method: 'CASH', reference: null, paidAt: '2027-01-09', note: null }, actor('leader'), new Date('2027-01-06T10:00:00Z')),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('attaches a statement only to their own payment', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const service = new PledgePaymentsService({ leaderPledgePayment: { findFirst } } as never, config as never, storage as never);
+    await expect(service.attachStatement('pl1', 'pay-by-admin', actor('leader'), Buffer.from('%PDF-1.7'))).rejects.toBeInstanceOf(NotFoundException);
+    expect(findFirst).toHaveBeenCalledWith({ where: { id: 'pay-by-admin', pledgeId: 'pl1', tenantId: 'church-a', recordedById: 'leader' } });
+    expect(storage.put).not.toHaveBeenCalled();
   });
 
   it('removes only a payment they recorded on their own pledge', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const service = new PledgePaymentsService({ leaderPledgePayment: { findFirst, delete: jest.fn() } } as never, config as never);
+    const service = new PledgePaymentsService({ leaderPledgePayment: { findFirst, delete: jest.fn() } } as never, config as never, storage as never);
     await expect(service.removeOwn('pl1', 'pay-by-admin', actor('leader'))).rejects.toBeInstanceOf(NotFoundException);
     expect(findFirst).toHaveBeenCalledWith({ where: { id: 'pay-by-admin', pledgeId: 'pl1', tenantId: 'church-a', recordedById: 'leader' } });
   });

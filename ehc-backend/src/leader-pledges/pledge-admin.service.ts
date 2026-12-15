@@ -19,6 +19,7 @@ interface PledgeRow {
   dueDay: number | null;
   termStatus: string | null;
   receivedKobo: bigint;
+  totalGivenKobo: bigint;
   firstName: string | null;
   lastName: string | null;
   email: string | null;
@@ -113,9 +114,16 @@ export class PledgeAdminService {
   async overview(query: { month?: string; campaignId?: string }, now = new Date()) {
     const campaign = await this.pick(query.campaignId);
     if (!campaign) return { campaign: null };
-    const month = query.month ?? lagosMonth(now);
+    // Opens on this month, or on the campaign's first month while it has not begun.
+    const current = lagosMonth(now);
+    const month = query.month ?? (current < campaign.startMonth ? campaign.startMonth : current);
     const today = lagosToday(now);
-    const [rows, totals, eligible] = await Promise.all([this.pledgeRows(campaign.id, month), this.totals(campaign.id, month), this.eligibility.listEligible()]);
+    const [rows, totals, eligible, summary] = await Promise.all([
+      this.pledgeRows(campaign.id, month),
+      this.totals(campaign.id, month),
+      this.eligibility.listEligible(),
+      this.allTime(campaign, now),
+    ]);
 
     const target = campaign.targetMonthlyKobo === null ? null : n(campaign.targetMonthlyKobo);
     const pledged = n(totals.expected);
@@ -133,6 +141,7 @@ export class PledgeAdminService {
         leadersPaying: n(totals.pledgers),
         leadersEligible: eligible.length,
       },
+      summary,
       thisMonth: { expectedKobo: pledged, receivedKobo: n(totals.received), outstandingKobo: n(totals.outstanding) },
       pledges: rows.map((r) => {
         const expected = r.termStatus === 'ACTIVE' ? (r.monthlyAmountKobo ?? 0n) : 0n;
@@ -150,6 +159,7 @@ export class PledgeAdminService {
           dueDate,
           expectedKobo: n(expected),
           receivedKobo: n(r.receivedKobo),
+          totalGivenKobo: n(r.totalGivenKobo),
           status: dueDate ? monthStatus(expected, r.receivedKobo, dueDate, today) : 'NONE',
         };
       }),
@@ -164,10 +174,54 @@ export class PledgeAdminService {
     const current = lagosMonth(now);
     const last = campaign.endMonth && campaign.endMonth < current ? campaign.endMonth : current;
     if (campaign.startMonth > last) return { campaign: campaignView(campaign), months: [] };
-    const rows = await this.prisma.$queryRaw<{ month: string; expected: bigint; received: bigint }[]>`
+    const rows = await this.monthRows(campaign, last);
+    const months = rows.map((r) => ({ month: r.month, expectedKobo: n(r.expected), receivedKobo: n(r.received), targetKobo: campaign.targetMonthlyKobo === null ? null : n(campaign.targetMonthlyKobo) }));
+    return {
+      campaign: campaignView(campaign),
+      months,
+      toDate: {
+        targetKobo: campaign.targetMonthlyKobo === null ? null : months.length * n(campaign.targetMonthlyKobo),
+        expectedKobo: months.reduce((s, m) => s + m.expectedKobo, 0),
+        receivedKobo: months.reduce((s, m) => s + m.receivedKobo, 0),
+      },
+    };
+  }
+
+  /**
+   * The whole campaign, whatever month is picked: what leaders pledge each
+   * month and a year, the campaign's total when it has an end, what has fallen
+   * due so far, everything received, and what is still outstanding.
+   */
+  private async allTime(campaign: PledgeCampaign, now: Date) {
+    const current = lagosMonth(now);
+    const [live] = await this.prisma.$queryRaw<{ leaders: bigint; monthly: bigint; received: bigint }[]>`
+      SELECT
+        (SELECT COUNT(*) FROM "LeaderPledge" p WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaign.id} AND p.status <> 'CANCELLED')::bigint AS leaders,
+        COALESCE((SELECT SUM(p."monthlyAmountKobo") FROM "LeaderPledge" p WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaign.id} AND p.status = 'ACTIVE'), 0)::bigint AS monthly,
+        COALESCE((SELECT SUM(pay."amountKobo") FROM "LeaderPledgePayment" pay JOIN "LeaderPledge" p ON p.id = pay."pledgeId"
+          WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaign.id}), 0)::bigint AS received`;
+    const toDate = campaign.startMonth <= current ? await this.monthRows(campaign, campaign.endMonth && campaign.endMonth < current ? campaign.endMonth : current) : [];
+    const whole = campaign.endMonth ? await this.monthRows(campaign, campaign.endMonth) : null;
+    const dueToDate = toDate.reduce((sum, m) => sum + m.expected, 0n);
+    const shortToDate = toDate.reduce((sum, m) => sum + (m.expected > m.received ? m.expected - m.received : 0n), 0n);
+    const monthly = n(live?.monthly ?? 0n);
+    return {
+      leadersPledged: n(live?.leaders ?? 0n),
+      monthlyKobo: monthly,
+      yearlyKobo: monthly * 12,
+      campaignTotalKobo: whole ? n(whole.reduce((sum, m) => sum + m.expected, 0n)) : null,
+      dueToDateKobo: n(dueToDate),
+      receivedKobo: n(live?.received ?? 0n),
+      outstandingKobo: n(shortToDate),
+    };
+  }
+
+  /** Each month from the campaign's start to `until`: what was pledged for it and what came in. */
+  private monthRows(campaign: PledgeCampaign, until: string) {
+    return this.prisma.$queryRaw<{ month: string; expected: bigint; received: bigint }[]>`
       WITH months AS (
         SELECT to_char(d, 'YYYY-MM') AS month
-        FROM generate_series(to_date(${campaign.startMonth}, 'YYYY-MM'), to_date(${last}, 'YYYY-MM'), interval '1 month') d
+        FROM generate_series(to_date(${campaign.startMonth}, 'YYYY-MM'), to_date(${until}, 'YYYY-MM'), interval '1 month') d
       )
       SELECT mo.month,
         COALESCE((
@@ -183,16 +237,6 @@ export class PledgeAdminService {
           WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaign.id} AND pay."periodMonth" = mo.month
         ), 0)::bigint AS received
       FROM months mo ORDER BY mo.month`;
-    const months = rows.map((r) => ({ month: r.month, expectedKobo: n(r.expected), receivedKobo: n(r.received), targetKobo: campaign.targetMonthlyKobo === null ? null : n(campaign.targetMonthlyKobo) }));
-    return {
-      campaign: campaignView(campaign),
-      months,
-      toDate: {
-        targetKobo: campaign.targetMonthlyKobo === null ? null : months.length * n(campaign.targetMonthlyKobo),
-        expectedKobo: months.reduce((s, m) => s + m.expectedKobo, 0),
-        receivedKobo: months.reduce((s, m) => s + m.receivedKobo, 0),
-      },
-    };
   }
 
   private pledgeRows(campaignId: string, month: string) {
@@ -207,16 +251,23 @@ export class PledgeAdminService {
         FROM "LeaderPledgePayment" pay JOIN "LeaderPledge" p ON p.id = pay."pledgeId"
         WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaignId} AND pay."periodMonth" = ${month}
         GROUP BY pay."pledgeId"
+      ), given AS (
+        SELECT pay."pledgeId", SUM(pay."amountKobo")::bigint AS total
+        FROM "LeaderPledgePayment" pay JOIN "LeaderPledge" p ON p.id = pay."pledgeId"
+        WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaignId}
+        GROUP BY pay."pledgeId"
       )
       SELECT p.id, p."profileId", p.status::text AS status, p."startMonth",
         COALESCE(t."monthlyAmountKobo", p."monthlyAmountKobo") AS "monthlyAmountKobo",
         COALESCE(t."dueDay", p."dueDay") AS "dueDay",
         t.status::text AS "termStatus",
         COALESCE(paid.received, 0)::bigint AS "receivedKobo",
+        COALESCE(given.total, 0)::bigint AS "totalGivenKobo",
         m."firstName", m."lastName", m.email, m.phone
       FROM "LeaderPledge" p
       LEFT JOIN terms t ON t."pledgeId" = p.id
       LEFT JOIN paid ON paid."pledgeId" = p.id
+      LEFT JOIN given ON given."pledgeId" = p.id
       LEFT JOIN "Member" m ON m."profileId" = p."profileId"
       WHERE p."tenantId" = ${this.tenantId} AND p."campaignId" = ${campaignId}
         AND (p.status <> 'CANCELLED' OR t.status IS NOT NULL OR paid.received IS NOT NULL)

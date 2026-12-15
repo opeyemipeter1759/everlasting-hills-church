@@ -6,6 +6,7 @@ import {
   lagosMonth,
   lagosToday,
   monthStatus,
+  monthToCredit,
   nextUnpaidMonth,
   termsFor,
   type Terms,
@@ -95,3 +96,21 @@ describe('reminders', () => {
     expect(reminderDue('2027-02-26', due, 0n, 0n)).toBeNull();
   });
 });
+
+describe('which month a leader\'s own payment counts towards', () => {
+  const revisions = [rev({ monthlyAmountKobo: 15_000_000n })];
+  const pay = (periodMonth: string, amountKobo = 15_000_000n) => ({ periodMonth, amountKobo });
+
+  it('is the first month when given before the pledge begins', () => {
+    expect(monthToCredit('2027-01', revisions, [], new Date('2026-12-15T10:00:00Z'))).toBe('2027-01');
+  });
+
+  it('is the oldest month still short', () => {
+    expect(monthToCredit('2027-01', revisions, [pay('2027-01'), pay('2027-02', 5_000_000n)], new Date('2027-03-10T10:00:00Z'))).toBe('2027-02');
+  });
+
+  it('moves on to the next month owed once everything so far is paid', () => {
+    expect(monthToCredit('2027-01', revisions, [pay('2027-01'), pay('2027-02')], new Date('2027-02-10T10:00:00Z'))).toBe('2027-03');
+  });
+});
+

@@ -74,8 +74,11 @@ export const manualPaymentSchema = z.object({
 });
 export type ManualPayment = z.infer<typeof manualPaymentSchema>;
 
-/** A transfer or cash gift a leader records against their own pledge. */
-export const ownPaymentSchema = manualPaymentSchema.omit({ pledgeId: true });
+/**
+ * A transfer or cash gift a leader records against their own pledge. The
+ * month it counts towards is worked out on the server (see monthToCredit).
+ */
+export const ownPaymentSchema = manualPaymentSchema.omit({ pledgeId: true, periodMonth: true });
 export type OwnPayment = z.infer<typeof ownPaymentSchema>;
 
 export const monthQuerySchema = z.object({ month: month.optional(), campaignId: z.string().trim().min(1).optional() });

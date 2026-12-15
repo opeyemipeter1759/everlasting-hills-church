@@ -46,7 +46,7 @@ export function GiveModal({ open, onClose, pledge, providers }: { open: boolean;
         <div className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-white/70">Pay into the Building Project account, then record it here so it counts towards your pledge.</p>
           <RemittanceAccount tone="surface" />
-          <RecordOwnPayment startMonth={pledge.startMonth} suggestedKobo={left} onDone={onClose} />
+          <RecordOwnPayment suggestedKobo={left || pledge.monthlyAmountKobo} onDone={onClose} />
         </div>
       ) : providers.length === 0 ? (
         <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">

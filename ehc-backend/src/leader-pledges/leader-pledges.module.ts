@@ -10,6 +10,7 @@ import { PledgeAdminService } from './pledge-admin.service';
 import { PledgeEligibilityService } from './pledge-eligibility.service';
 import { PledgePaymentsService } from './pledge-payments.service';
 import { PledgeRemindersService } from './pledge-reminders.service';
+import { PledgeStatementStorage } from './pledge-statement.storage';
 
 /**
  * Leaders' monthly pledges towards a church target: the leader's own pledge,
@@ -19,7 +20,7 @@ import { PledgeRemindersService } from './pledge-reminders.service';
 @Module({
   imports: [PrismaModule, AuthModule, GivingModule],
   controllers: [LeaderPledgesController, PledgeAdminController],
-  providers: [LeaderPledgesService, PledgeAdminService, PledgeEligibilityService, PledgePaymentsService, PledgeRemindersService],
+  providers: [LeaderPledgesService, PledgeAdminService, PledgeEligibilityService, PledgePaymentsService, PledgeRemindersService, PledgeStatementStorage],
   exports: [PledgeRemindersService],
 })
 export class LeaderPledgesModule implements OnModuleInit {

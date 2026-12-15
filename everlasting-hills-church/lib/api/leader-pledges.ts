@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api/axios";
 import { api } from "@/lib/api/request";
 import { LIVE_REFRESH_MS } from "@/lib/api/live-refresh";
 
@@ -22,8 +23,8 @@ export interface MyPledge {
   payments: OwnPayment[];
 }
 
-export interface OwnPayment { id: string; periodMonth: string; amountKobo: number; method: string; paidAt: string; note: string | null; recordedByYou: boolean }
-export interface OwnPaymentInput { periodMonth: string; amount: number; method: "TRANSFER" | "CASH" | "OTHER"; paidAt: string; reference?: string; note?: string }
+export interface OwnPayment { id: string; periodMonth: string; amountKobo: number; method: string; paidAt: string; note: string | null; reference: string | null; recordedByYou: boolean; hasStatement: boolean }
+export interface OwnPaymentInput { amount: number; method: "TRANSFER" | "CASH" | "OTHER"; paidAt: string; reference?: string; note?: string; statement?: File | null }
 
 export type Me =
   | { eligible: false }
@@ -46,7 +47,7 @@ export function useMyPledge() {
   return useQuery({ queryKey: ME, queryFn: () => api.get<Me>("/leader-pledges/me"), refetchInterval: LIVE_REFRESH_MS });
 }
 
-function useMeMutation<T>(fn: (input: T) => Promise<unknown>) {
+function useMeMutation<T, R = unknown>(fn: (input: T) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: fn, onSuccess: () => { qc.invalidateQueries({ queryKey: ME }); qc.invalidateQueries({ queryKey: ADMIN }); } });
 }
@@ -60,7 +61,19 @@ export function usePayPledge() {
   });
 }
 
-export const useRecordOwnPayment = () => useMeMutation((input: OwnPaymentInput) => api.post("/leader-pledges/me/payments", input));
+/** Records a transfer or cash gift, then attaches the bank statement if one was chosen. The server picks the month. */
+export const useRecordOwnPayment = () =>
+  useMeMutation(async ({ statement, ...input }: OwnPaymentInput) => {
+    const row = await api.post<{ id: string; periodMonth: string }>("/leader-pledges/me/payments", input);
+    if (statement) {
+      const fd = new FormData();
+      fd.append("file", statement);
+      await apiClient.post(`/leader-pledges/me/payments/${row.id}/statement`, fd, { headers: { "Content-Type": undefined as unknown as string }, timeout: 120_000 });
+    }
+    return row;
+  });
+/** A ten-minute link to a statement the leader attached. */
+export const ownStatementUrl = (id: string) => api.get<{ url: string }>(`/leader-pledges/me/payments/${id}/statement`).then((r) => r.url);
 export const useRemoveOwnPayment = () => useMeMutation((id: string) => api.delete(`/leader-pledges/me/payments/${id}`));
 
 // ── The pledge form's rules: the server's createPledgeSchema says the same ──

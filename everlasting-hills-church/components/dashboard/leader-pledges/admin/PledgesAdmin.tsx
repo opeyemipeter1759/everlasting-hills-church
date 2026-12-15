@@ -6,6 +6,7 @@ import { Select } from "@/components/ui/select/Select";
 import { PILL } from "@/components/dashboard/follow-up/filter-bits";
 import { addMonths, lagosToday, monthLabel, naira } from "@/lib/api/leader-pledges";
 import { useCampaigns, usePledgeHistory, usePledgeOverview, type Campaign } from "@/lib/api/pledge-admin";
+import { AllPledges } from "./AllPledges";
 import { CampaignActions } from "./CampaignActions";
 import { CampaignForm } from "./CampaignForm";
 import { EligibleRoles } from "./EligibleRoles";
@@ -25,14 +26,19 @@ const h2 = "text-lg font-bold text-[#111] dark:text-white";
 export default function PledgesAdmin() {
   const today = lagosToday().slice(0, 7);
   const [campaignId, setCampaignId] = useState<string | undefined>();
-  const [month, setMonth] = useState(today);
+  const [picked, setMonth] = useState<string | undefined>();
   const [editing, setEditing] = useState<Campaign | "new" | null>(null);
   const campaigns = useCampaigns();
-  const overview = usePledgeOverview(month, campaignId);
+  const overview = usePledgeOverview(picked, campaignId);
   const history = usePledgeHistory(campaignId);
   const data = overview.data;
   const campaign = data?.campaign ?? null;
-  const months = Array.from({ length: 25 }, (_, i) => addMonths(today, 12 - i));
+  // The server opens on this month, or the campaign's first month when it has not begun.
+  const month = picked ?? data?.month ?? today;
+  const first = campaign?.startMonth ?? today;
+  const last = campaign?.endMonth ?? addMonths(today > first ? today : first, 12);
+  const months: string[] = [];
+  for (let m = first; m <= last && months.length < 120; m = addMonths(m, 1)) months.push(m);
 
   return (
     <div className="space-y-8 px-5">
@@ -71,6 +77,7 @@ export default function PledgesAdmin() {
         <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">The pledges could not be loaded.</p>
       ) : campaign && data?.headline ? (
         <>
+          {data.summary && <AllPledges s={data.summary} startMonth={campaign.startMonth} />}
           <div className="flex flex-wrap items-center gap-3">
             <Select aria-label="Month" value={month} onChange={setMonth} options={months.map((m) => ({ value: m, label: monthLabel(m) }))} className={`${PILL} w-full sm:w-[15rem]`} icon={<CalendarDays size={15} aria-hidden="true" />} prefixLabel="Month:" />
             <button type="button" onClick={() => downloadPledgesCsv(data.pledges ?? [], month, data.notPledged ?? [])} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-3.5 text-sm font-semibold text-white hover:bg-[#6f0d24]">

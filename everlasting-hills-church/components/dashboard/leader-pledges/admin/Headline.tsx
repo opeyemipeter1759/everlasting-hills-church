@@ -1,4 +1,4 @@
-import { naira } from "@/lib/api/leader-pledges";
+import { monthLabel, naira } from "@/lib/api/leader-pledges";
 import type { Overview } from "@/lib/api/pledge-admin";
 
 const box = "rounded-2xl border border-gray-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03]";
@@ -35,7 +35,7 @@ export function Headline({ data }: { data: Overview }) {
     <div className="space-y-3">
       <div className={`grid gap-3 sm:grid-cols-2 ${hasTarget ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
         {hasTarget && <div className={box}><p className={lbl}>Target per month</p><p className={val}>{naira(h.targetMonthlyKobo!)}</p></div>}
-        <div className={box}><p className={lbl}>Pledged per month</p><p className={val}>{naira(h.pledgedMonthlyKobo)}</p></div>
+        <div className={box}><p className={lbl}>{data.month ? `Total pledged for ${monthLabel(data.month)}` : "Total pledged for the month"}</p><p className={val}>{naira(h.pledgedMonthlyKobo)}</p></div>
         {hasTarget ? (
           <div className={box}>
             <p className={lbl}>{surplus ? "Surplus" : "Gap"}</p>

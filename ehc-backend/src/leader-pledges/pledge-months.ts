@@ -95,5 +95,27 @@ export function nextUnpaidMonth(startMonth: string, paidMonths: Iterable<string>
   return month;
 }
 
+/**
+ * The month a leader's own payment counts towards: the oldest month from the
+ * start still short of what was pledged, looking up to two years ahead so a
+ * payment made early lands on the next month owed. Before the pledge begins,
+ * that is its first month.
+ */
+export function monthToCredit(
+  startMonth: string,
+  revisions: Terms[],
+  payments: { periodMonth: string; amountKobo: bigint }[],
+  now = new Date(),
+): string {
+  const current = lagosMonth(now);
+  const from = startMonth;
+  const until = addMonths(startMonth > current ? startMonth : current, 24);
+  for (let m = from; m <= until; m = addMonths(m, 1)) {
+    const received = payments.filter((p) => p.periodMonth === m).reduce((s, p) => s + p.amountKobo, 0n);
+    if (expectedFor(termsFor(revisions, m)) > received) return m;
+  }
+  return startMonth > current ? startMonth : current;
+}
+
 /** Whole naira to kobo. */
 export const toKobo = (naira: number): bigint => BigInt(Math.round(naira)) * 100n;
