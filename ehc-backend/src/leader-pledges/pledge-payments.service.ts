@@ -102,12 +102,6 @@ export class PledgePaymentsService {
     return this.recordManual({ ...input, pledgeId: pledge.id, periodMonth }, actor);
   }
 
-  /** A leader removes a payment they recorded themselves by mistake. Nobody else's entries, and never online ones. */
-  async removeOwn(pledgeId: string, id: string, actor: AuthUser) {
-    await this.ownOrThrow(pledgeId, id, actor);
-    return this.remove(id);
-  }
-
   /** Attaches a bank statement (PDF or photo) to a payment the leader recorded, replacing any earlier one. */
   async attachStatement(pledgeId: string, id: string, actor: AuthUser, file: Buffer | undefined) {
     if (!file?.length) throw new BadRequestException('Choose the statement to upload');

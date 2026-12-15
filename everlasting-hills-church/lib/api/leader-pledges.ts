@@ -74,7 +74,6 @@ export const useRecordOwnPayment = () =>
   });
 /** A ten-minute link to a statement the leader attached. */
 export const ownStatementUrl = (id: string) => api.get<{ url: string }>(`/leader-pledges/me/payments/${id}/statement`).then((r) => r.url);
-export const useRemoveOwnPayment = () => useMeMutation((id: string) => api.delete(`/leader-pledges/me/payments/${id}`));
 
 // ── The pledge form's rules: the server's createPledgeSchema says the same ──
 

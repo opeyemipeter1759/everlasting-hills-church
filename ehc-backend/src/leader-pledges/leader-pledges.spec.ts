@@ -144,11 +144,9 @@ describe("a leader's own payments", () => {
     expect(storage.put).not.toHaveBeenCalled();
   });
 
-  it('removes only a payment they recorded on their own pledge', async () => {
-    const findFirst = jest.fn().mockResolvedValue(null);
-    const service = new PledgePaymentsService({ leaderPledgePayment: { findFirst, delete: jest.fn() } } as never, config as never, storage as never);
-    await expect(service.removeOwn('pl1', 'pay-by-admin', actor('leader'))).rejects.toBeInstanceOf(NotFoundException);
-    expect(findFirst).toHaveBeenCalledWith({ where: { id: 'pay-by-admin', pledgeId: 'pl1', tenantId: 'church-a', recordedById: 'leader' } });
+  it('gives leaders no way to delete a payment once recorded', () => {
+    expect(Object.getOwnPropertyNames(LeaderPledgesController.prototype)).not.toContain('removeOwn');
+    expect(Object.getOwnPropertyNames(PledgePaymentsService.prototype)).not.toContain('removeOwn');
   });
 });
 

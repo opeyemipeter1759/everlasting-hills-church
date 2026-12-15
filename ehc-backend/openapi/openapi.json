@@ -29893,62 +29893,6 @@
         ]
       }
     },
-    "/leader-pledges/me/payments/{id}": {
-      "delete": {
-        "operationId": "LeaderPledgesController_removeOwn",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {},
-                    "meta": {
-                      "$ref": "#/components/schemas/ApiResponseMeta"
-                    }
-                  },
-                  "required": [
-                    "data",
-                    "meta"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": ""
-          },
-          "default": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorEnvelope"
-                }
-              }
-            },
-            "description": "Error response"
-          }
-        },
-        "security": [
-          {
-            "access-token": []
-          }
-        ],
-        "summary": "Remove a payment you recorded yourself by mistake (leaders)",
-        "tags": [
-          "leader-pledges"
-        ]
-      }
-    },
     "/leader-pledges/me/payments/{id}/statement": {
       "get": {
         "operationId": "LeaderPledgesController_statement",

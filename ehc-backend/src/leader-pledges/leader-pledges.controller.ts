@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, Patch, PayloadTooLargeException, Post, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Header, HttpCode, Param, Patch, PayloadTooLargeException, Post, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
@@ -111,13 +111,6 @@ export class LeaderPledgesController {
   async statement(@CurrentUser() actor: AuthUser, @Param('id') id: string) {
     const pledge = await this.pledges.mineOrThrow(actor);
     return this.payments.statementLink(id, pledge.id);
-  }
-
-  @Delete('payments/:id')
-  @ApiOperation({ summary: 'Remove a payment you recorded yourself by mistake (leaders)' })
-  async removeOwn(@CurrentUser() actor: AuthUser, @Param('id') id: string) {
-    const pledge = await this.pledges.mineOrThrow(actor);
-    return this.payments.removeOwn(pledge.id, id, actor);
   }
 }
 
