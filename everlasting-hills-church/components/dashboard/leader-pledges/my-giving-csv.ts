@@ -10,11 +10,12 @@ export function myGivingCsv(pledge: MyPledge, campaignTitle: string) {
   const total = rows.reduce((s, p) => s + p.amountKobo, 0);
   const lines = [
     [`${campaignTitle}: my giving`],
-    ["Date given", "Towards", "Amount (NGN)", "How", "Bank reference", "Note"],
-    ...rows.map((p) => [p.paidAt.slice(0, 10), monthLabel(p.periodMonth), p.amountKobo / 100, HOW[p.method] ?? p.method, p.reference, p.note]),
+    ["Date given", "Towards", "Amount (NGN)", "How", "Statement attached", "Note"],
+    ...rows.map((p) => [p.paidAt.slice(0, 10), monthLabel(p.periodMonth), p.amountKobo / 100, HOW[p.method] ?? p.method, p.hasStatement ? "Yes" : "No", p.note]),
     [],
     ["Total given", null, total / 100],
     ["Monthly pledge", null, pledge.monthlyAmountKobo / 100],
+    ["Pledge started", monthLabel(pledge.startMonth)],
   ];
   return lines.map((row) => row.map(cell).join(",")).join("\n");
 }

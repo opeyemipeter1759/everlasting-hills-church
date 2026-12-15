@@ -42,9 +42,7 @@ export function MyGiving({ pledge, campaignTitle }: { pledge: MyPledge; campaign
         <h2 id="my-giving-title" className="text-base font-bold text-gray-900 dark:text-white">My giving</h2>
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{naira(total)} given</p>
-          {pledge.payments.length > 0 && (
-            <button type="button" onClick={() => downloadMyGiving(pledge, campaignTitle)} className={link}><Download size={14} aria-hidden="true" /> Download</button>
-          )}
+          <button type="button" onClick={() => downloadMyGiving(pledge, campaignTitle)} className={link}><Download size={14} aria-hidden="true" /> Download CSV</button>
         </div>
       </div>
       {pledge.payments.length === 0 ? (
