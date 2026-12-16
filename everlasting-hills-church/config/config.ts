@@ -150,7 +150,7 @@ export type NavItem = {
   minRole: UserRole;
   maxRole?: UserRole;
   /** firstTimerApprovals: only people who decide first-timer approvals (admins, pastors, the team leads of units that take first-timers). */
-  requiresAccess?: "unitLead" | "unitMember" | "audioProduction" | "firstTimerApprovals" | "marriage" | "marriageStaff" | "couple";
+  requiresAccess?: "unitLead" | "unitMember" | "audioProduction" | "firstTimerApprovals" | "marriage" | "marriageStaff" | "couple" | "pledgeLeader";
   dynamicUnits?: "lead" | "member";
 };
 
@@ -264,7 +264,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Family",      href: "/dashboard/family",          icon: UsersRound,          minRole: "MEMBER" },
       { label: "Bible Plan",          href: "/dashboard/reading",            icon: BookMarked,          minRole: "MEMBER" },
       { label: "Prayer Watch",        href: "/dashboard/prayer-watch",       icon: Clock,            minRole: "MEMBER" },
-      { label: "My Pledge",           href: "/dashboard/my-pledge",          icon: Landmark,            minRole: "UNIT_LEAD" },
+      { label: "My Pledge",           href: "/dashboard/my-pledge",          icon: Landmark,            minRole: "MEMBER", requiresAccess: "pledgeLeader" },
       { label: "One-on-One",          href: "/dashboard/one-on-one",         icon: CalendarHeart,       minRole: "MEMBER" }, COUPLE_NAV_ITEM,
       { label: "Articles",            href: "/dashboard/articles",           icon: Newspaper,           minRole: "MEMBER" },
       { label: "Books",                href: "/dashboard/books",             icon: Library,             minRole: "MEMBER" },

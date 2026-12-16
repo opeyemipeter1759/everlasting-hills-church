@@ -13,6 +13,7 @@ import { EligibleRoles } from "./EligibleRoles";
 import { Headline } from "./Headline";
 import { HistoryTable } from "./HistoryTable";
 import { MonthTable } from "./MonthTable";
+import { NamedLeaders } from "./NamedLeaders";
 import { downloadPledgesCsv } from "./pledges-csv";
 
 const section = "space-y-3";
@@ -93,7 +94,7 @@ export default function PledgesAdmin() {
             ) : <p className="text-sm text-gray-500 dark:text-white/50">Every leader has pledged.</p>}
           </section>
           <section className={section} aria-labelledby="history-h"><h2 id="history-h" className={h2}>Month by month</h2>{history.data && <HistoryTable data={history.data} />}</section>
-          <section className={section} aria-labelledby="roles-h"><h2 id="roles-h" className={h2}>Who counts as a leader</h2><EligibleRoles /></section>
+          <section className={section} aria-labelledby="roles-h"><h2 id="roles-h" className={h2}>Who counts as a leader</h2><EligibleRoles /><NamedLeaders /></section>
         </>
       ) : (
         <p className="rounded-2xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-white/10 dark:text-white/50">No campaign yet. Create one to begin.</p>

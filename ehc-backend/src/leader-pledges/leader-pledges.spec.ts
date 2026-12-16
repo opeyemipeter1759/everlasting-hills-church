@@ -18,8 +18,11 @@ const storage = { put: jest.fn().mockResolvedValue('church-a/pl1/pay-1.pdf'), re
 const terms = (effectiveFromMonth: string, monthlyAmountKobo: bigint) => ({ effectiveFromMonth, monthlyAmountKobo, dueDay: 5, status: 'ACTIVE' as const, createdAt: new Date('2026-12-01') });
 const unique = () => Object.assign(new Error('unique'), { code: 'P2002' });
 
-function eligibility(roles: Role[], settings: Role[] | null = null) {
-  const prisma = { pledgeSettings: { findUnique: jest.fn().mockResolvedValue(settings ? { eligibleRoles: settings } : null) } };
+function eligibility(roles: Role[], settings: Role[] | null = null, named = false) {
+  const prisma = {
+    pledgeSettings: { findUnique: jest.fn().mockResolvedValue(settings ? { eligibleRoles: settings } : null) },
+    pledgeLeader: { findUnique: jest.fn().mockResolvedValue(named ? { profileId: 'p1' } : null) },
+  };
   const effective = { getEffectiveRoles: jest.fn().mockResolvedValue({ roles }) };
   return new PledgeEligibilityService(prisma as never, effective as never, config as never);
 }
@@ -38,6 +41,33 @@ describe('who can pledge', () => {
   it("follows the church's own setting", async () => {
     expect(await eligibility([Role.MEMBER, Role.HEAD_USHER], [Role.HEAD_USHER]).isEligible(actor('p1'))).toBe(true);
     expect(await eligibility([Role.MEMBER, Role.UNIT_LEAD], [Role.PASTOR]).isEligible(actor('p1'))).toBe(false);
+  });
+
+  it('admits someone an admin named as a leader, with no role or unit', async () => {
+    expect(await eligibility([Role.MEMBER], null, true).isEligible(actor('p1'))).toBe(true);
+    expect(await eligibility([Role.MEMBER], null, true).isEligible(actor(null))).toBe(false);
+  });
+
+  it('counts named leaders with the role holders, once each, and only adds real members of the church', async () => {
+    const none = { findMany: jest.fn().mockResolvedValue([]) };
+    const names: Record<string, string> = { p1: 'Zoe', p2: 'Ada' };
+    const prisma = {
+      pledgeSettings: { findUnique: jest.fn().mockResolvedValue(null) },
+      roleGrant: { findMany: jest.fn().mockResolvedValue([{ userId: 'p1' }]) },
+      unitLeadAssignment: none, departmentHead: none, departmentHod: none, headUsherAssignment: none,
+      financeHeadAssignment: none, firstTimerContactAssignment: none, marriageMinistryAssignment: none,
+      pledgeLeader: { findMany: jest.fn().mockResolvedValue([{ profileId: 'p1' }, { profileId: 'p2' }]), upsert: jest.fn() },
+      member: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn(({ where }: { where: { profileId: { in: string[] } } }) =>
+          Promise.resolve(where.profileId.in.map((id) => ({ profileId: id, firstName: names[id], lastName: null, email: null, phone: null })))),
+      },
+    };
+    const effective = { getEffectiveRolesBatch: jest.fn().mockResolvedValue(new Map([['p1', { roles: [Role.PASTOR] }]])) };
+    const service = new PledgeEligibilityService(prisma as never, effective as never, config as never);
+    expect((await service.listEligible()).map((l) => l.name)).toEqual(['Ada', 'Zoe']);
+    await expect(service.addLeader('stranger', actor('admin'))).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.pledgeLeader.upsert).not.toHaveBeenCalled();
   });
 
   it('tells a member they are not eligible and nothing else', async () => {

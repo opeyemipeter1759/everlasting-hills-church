@@ -117,3 +117,10 @@ export function usePledgePayments(pledgeId: string | null) {
 export const adminStatementUrl = (id: string) => api.get<{ url: string }>(`/leader-pledges/admin/payments/${id}/statement`).then((r) => r.url);
 
 export const useSaveEligibleRoles = () => useAdminMutation((eligibleRoles: string[]) => api.put("/leader-pledges/admin/settings", { eligibleRoles }));
+
+/** Leaders added by name, who hold no role or unit. */
+export function useNamedLeaders() {
+  return useQuery({ queryKey: [...KEY, "leaders"], queryFn: () => api.get<{ profileId: string; name: string }[]>("/leader-pledges/admin/leaders") });
+}
+export const useAddLeader = () => useAdminMutation((profileId: string) => api.post("/leader-pledges/admin/leaders", { profileId }));
+export const useRemoveLeader = () => useAdminMutation((profileId: string) => api.delete(`/leader-pledges/admin/leaders/${profileId}`));

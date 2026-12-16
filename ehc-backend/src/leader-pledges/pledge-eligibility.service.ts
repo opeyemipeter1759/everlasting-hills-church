@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Role } from '@prisma/client';
 import { EffectiveRolesService } from '../auth/effective-roles.service';
@@ -18,8 +18,9 @@ export interface Leader {
 
 /**
  * Who counts as a leader for pledging: anyone holding one of the church's
- * eligible roles (a setting, default Pastor, Admin, Unit Lead). Roles come from
- * the role grant and assignment rows on every request, never from the token.
+ * eligible roles (a setting, default Pastor, Admin, Unit Lead), plus anyone an
+ * admin has named as a leader (PledgeLeader), who needs no role or unit. Both
+ * are read from the database on every request, never from the token.
  */
 @Injectable()
 export class PledgeEligibilityService {
@@ -46,11 +47,39 @@ export class PledgeEligibilityService {
     });
   }
 
-  /** Whether this person may pledge, from their roles as they stand now. */
+  /** The people named as leaders, whatever roles they hold. */
+  async namedLeaders(): Promise<Leader[]> {
+    const rows = await this.prisma.pledgeLeader.findMany({ where: { tenantId: this.tenantId }, select: { profileId: true } });
+    return this.describe(rows.map((r) => r.profileId));
+  }
+
+  /** Let a member pledge as a leader. Gives them no role, unit or admin access. Adding twice is harmless. */
+  async addLeader(profileId: string, actor: AuthUser): Promise<Leader[]> {
+    const member = await this.prisma.member.findFirst({ where: { tenantId: this.tenantId, profileId }, select: { id: true } });
+    if (!member) throw new NotFoundException('That member was not found');
+    await this.prisma.pledgeLeader.upsert({
+      where: { tenantId_profileId: { tenantId: this.tenantId, profileId } },
+      create: { tenantId: this.tenantId, profileId, addedById: actor.profileId },
+      update: {},
+    });
+    return this.namedLeaders();
+  }
+
+  /** Stop counting someone as a named leader. Any pledge and payments they made are kept. */
+  async removeLeader(profileId: string): Promise<Leader[]> {
+    await this.prisma.pledgeLeader.deleteMany({ where: { tenantId: this.tenantId, profileId } });
+    return this.namedLeaders();
+  }
+
+  /** Whether this person may pledge, from their roles as they stand now or because an admin named them. */
   async isEligible(actor: AuthUser): Promise<boolean> {
     if (!actor.profileId) return false;
-    const [eligible, held] = await Promise.all([this.eligibleRoles(), this.roles.getEffectiveRoles(actor.profileId)]);
-    return held.roles.some((r) => eligible.includes(r));
+    const [eligible, held, named] = await Promise.all([
+      this.eligibleRoles(),
+      this.roles.getEffectiveRoles(actor.profileId),
+      this.prisma.pledgeLeader.findUnique({ where: { tenantId_profileId: { tenantId: this.tenantId, profileId: actor.profileId } } }),
+    ]);
+    return !!named || held.roles.some((r) => eligible.includes(r));
   }
 
   async assertEligible(actor: AuthUser): Promise<string> {
@@ -73,9 +102,18 @@ export class PledgeEligibilityService {
       this.prisma.marriageMinistryAssignment.findMany({ where: t, ...pick }),
     ]);
     const candidates = [...new Set(rows.flat().map((r) => r.userId))];
-    if (!candidates.length) return [];
-    const [eligible, held] = await Promise.all([this.eligibleRoles(), this.roles.getEffectiveRolesBatch(candidates)]);
-    const ids = candidates.filter((id) => held.get(id)?.roles.some((r) => eligible.includes(r)));
+    const [eligible, held, named] = await Promise.all([
+      this.eligibleRoles(),
+      this.roles.getEffectiveRolesBatch(candidates),
+      this.prisma.pledgeLeader.findMany({ where: { tenantId: this.tenantId }, select: { profileId: true } }),
+    ]);
+    const byRole = candidates.filter((id) => held.get(id)?.roles.some((r) => eligible.includes(r)));
+    return this.describe([...new Set([...byRole, ...named.map((n) => n.profileId)])]);
+  }
+
+  /** Names and contacts for these profiles, in name order. */
+  private async describe(ids: string[]): Promise<Leader[]> {
+    if (!ids.length) return [];
     const members = await this.prisma.member.findMany({
       where: { profileId: { in: ids } },
       select: { profileId: true, firstName: true, lastName: true, email: true, phone: true },

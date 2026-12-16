@@ -47,6 +47,11 @@ export function useMyPledge() {
   return useQuery({ queryKey: ME, queryFn: () => api.get<Me>("/leader-pledges/me"), refetchInterval: LIVE_REFRESH_MS });
 }
 
+/** Whether this person pledges as a leader, for the sidebar: the same answer as useMyPledge, without its polling. */
+export function usePledgeEligible(enabled: boolean) {
+  return useQuery({ queryKey: ME, queryFn: () => api.get<Me>("/leader-pledges/me"), select: (me) => me.eligible, staleTime: 300_000, enabled });
+}
+
 function useMeMutation<T, R = unknown>(fn: (input: T) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: fn, onSuccess: () => { qc.invalidateQueries({ queryKey: ME }); qc.invalidateQueries({ queryKey: ADMIN }); } });

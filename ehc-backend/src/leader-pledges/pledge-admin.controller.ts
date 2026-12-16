@@ -5,7 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/types/auth-user';
 import { parseSchema } from '../common/zod-parse.util';
-import { campaignSchema, monthQuerySchema, settingsSchema } from './leader-pledges.schema';
+import { addLeaderSchema, campaignSchema, monthQuerySchema, settingsSchema } from './leader-pledges.schema';
 import { PledgeAdminService } from './pledge-admin.service';
 import { PledgeEligibilityService } from './pledge-eligibility.service';
 import { PledgePaymentsService } from './pledge-payments.service';
@@ -102,5 +102,24 @@ export class PledgeAdminController {
     const { eligibleRoles } = parseSchema(settingsSchema, body);
     await this.eligibility.setEligibleRoles(eligibleRoles, actor);
     return { eligibleRoles };
+  }
+
+  @Get('leaders')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'People named as leaders for pledging without a role (ADMIN+)' })
+  leaders() {
+    return this.eligibility.namedLeaders();
+  }
+
+  @Post('leaders')
+  @ApiOperation({ summary: 'Name a member as a leader for pledging: no role, unit or admin access (ADMIN+)' })
+  addLeader(@Body() body: unknown, @CurrentUser() actor: AuthUser) {
+    return this.eligibility.addLeader(parseSchema(addLeaderSchema, body).profileId, actor);
+  }
+
+  @Delete('leaders/:profileId')
+  @ApiOperation({ summary: 'Stop counting someone as a named leader; their pledge and payments are kept (ADMIN+)' })
+  removeLeader(@Param('profileId') profileId: string) {
+    return this.eligibility.removeLeader(profileId);
   }
 }
