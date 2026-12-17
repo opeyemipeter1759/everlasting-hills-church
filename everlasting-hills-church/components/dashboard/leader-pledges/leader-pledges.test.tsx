@@ -97,6 +97,20 @@ describe("on the dashboard home", () => {
     await waitFor(() => expect(state.pay).toHaveBeenCalledWith({ provider: "opay", amount: 60_000 }));
   });
 
+  it("shows what the leader pledged and gave, and the same for all leaders together", () => {
+    const paid = { id: "x1", periodMonth: "2027-01", amountKobo: 1_000_000, method: "TRANSFER", paidAt: "2027-01-04T09:00:00Z", note: null, reference: null, recordedByYou: true, hasStatement: false };
+    const together = { pledgedMonthlyKobo: 119_000_000, givenKobo: 23_000_000 };
+    state.me = leader({ pledge: { ...pledge, payments: [paid, { ...paid, id: "x2", amountKobo: 1_500_000 }] }, together });
+    const { unmount } = render(<LeaderPledgeHome />);
+    expect(screen.getByRole("heading", { name: "Your pledge" })).toBeInTheDocument();
+    for (const amount of ["₦25,000", "₦1,190,000", "₦230,000"]) expect(screen.getByText(amount)).toBeInTheDocument();
+    unmount();
+    state.me = leader({ together });
+    render(<LeaderPledgeHome />);
+    expect(screen.queryByRole("heading", { name: "Your pledge" })).toBeNull();
+    expect(screen.getByText("₦1,190,000")).toBeInTheDocument();
+  });
+
   it("shows only the account under By transfer or cash, and points to Record a payment", () => {
     state.me = leader({ pledge });
     render(<LeaderPledgeHome />);

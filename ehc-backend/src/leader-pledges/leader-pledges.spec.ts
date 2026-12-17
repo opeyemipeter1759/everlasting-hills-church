@@ -43,6 +43,21 @@ describe('who can pledge', () => {
     expect(await eligibility([Role.MEMBER, Role.UNIT_LEAD], [Role.PASTOR]).isEligible(actor('p1'))).toBe(false);
   });
 
+  it('shows a leader the totals of all leaders, and no one else by name', async () => {
+    const pledges = jest.fn().mockResolvedValue({ _sum: { monthlyAmountKobo: 119_000_000n } });
+    const payments = jest.fn().mockResolvedValue({ _sum: { amountKobo: null } });
+    const prisma = {
+      pledgeCampaign: { findFirst: jest.fn().mockResolvedValue({ id: 'c1', title: 'Building Project', description: null, minPledgeKobo: 0n, startMonth: '2027-01', endMonth: null }) },
+      leaderPledge: { findFirst: jest.fn().mockResolvedValue(null), aggregate: pledges },
+      leaderPledgePayment: { aggregate: payments },
+      leaderPledgePromptState: { findUnique: jest.fn().mockResolvedValue(null) },
+    };
+    const service = new LeaderPledgesService(prisma as never, eligibility([Role.MEMBER], null, true), { available: () => [] } as never, config as never);
+    expect(await service.me(actor('p1'))).toMatchObject({ pledge: null, together: { pledgedMonthlyKobo: 119_000_000, givenKobo: 0 } });
+    expect(pledges).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: 'church-a', campaignId: 'c1', status: 'ACTIVE' } }));
+    expect(payments).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: 'church-a', Pledge: { campaignId: 'c1' } } }));
+  });
+
   it('admits someone an admin named as a leader, with no role or unit', async () => {
     expect(await eligibility([Role.MEMBER], null, true).isEligible(actor('p1'))).toBe(true);
     expect(await eligibility([Role.MEMBER], null, true).isEligible(actor(null))).toBe(false);

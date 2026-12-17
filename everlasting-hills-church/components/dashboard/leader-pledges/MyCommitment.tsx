@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { CreditCard, History, Pause, Pencil, Play } from "lucide-react";
 import FormModal from "@/components/ui/overlay/FormModal";
-import { dayLabel, monthLabel, naira, ordinalDay, usePledgeAction, type MyPledge, type Provider } from "@/lib/api/leader-pledges";
+import { dayLabel, monthLabel, naira, ordinalDay, usePledgeAction, type MyPledge, type Provider, type Together } from "@/lib/api/leader-pledges";
 import { GiveModal } from "./GiveModal";
 import { PledgeForm } from "./PledgeForm";
+import { PledgeTotals } from "./PledgeTotals";
 import { StatusBadge } from "./StatusBadge";
 
 const btn = "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#87102C] hover:bg-[#87102C]/[0.06] dark:text-[#FFB3C1]";
@@ -15,12 +16,13 @@ interface Props {
   campaign: { id: string; title: string; minPledgeKobo: number; startMonth: string; endMonth: string | null };
   pledge: MyPledge;
   providers: Provider[];
+  together?: Together;
   /** On the dashboard home: a link to the full page with the giving history. */
   historyLink?: boolean;
 }
 
 /** A leader's pledge once made: amount, day, next due date, this month's standing, and what they can do about it. */
-export function MyCommitment({ campaign, pledge, providers, historyLink }: Props) {
+export function MyCommitment({ campaign, pledge, providers, together, historyLink }: Props) {
   const action = usePledgeAction();
   const [editing, setEditing] = useState(false);
   const [giving, setGiving] = useState(false);
@@ -48,6 +50,8 @@ export function MyCommitment({ campaign, pledge, providers, historyLink }: Props
           <p className="mt-1 tabular-nums text-gray-600 dark:text-white/65">{naira(m.receivedKobo)} of {naira(m.expectedKobo)}</p>
         </div>
       </div>
+
+      <div className="mt-4"><PledgeTotals pledge={pledge} together={together} /></div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setGiving(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-4 text-sm font-bold text-white hover:bg-[#6f0d24]">
