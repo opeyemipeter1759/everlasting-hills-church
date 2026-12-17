@@ -63,6 +63,7 @@ import { StatusReportsModule } from './status-reports/status-reports.module';
 import { AuditTrailModule } from './audit-trail/audit-trail.module';
 import { CareCheckInsModule } from './care-check-ins/care-check-ins.module';
 import { CheckUpsModule } from './check-ups/check-ups.module';
+import { LeaderPledgesModule } from './leader-pledges/leader-pledges.module';
 import { PremaritalModule } from './premarital/premarital.module';
 import { OnlineAttendanceModule } from './online-attendance/online-attendance.module';
 import { AiModule } from './ai/ai.module';
@@ -198,6 +199,7 @@ import { ProgramsModule } from './programs/programs.module';
     AuditTrailModule,
     CareCheckInsModule,
     CheckUpsModule,
+    LeaderPledgesModule,
     PremaritalModule,
     OnlineAttendanceModule,
     AiModule,

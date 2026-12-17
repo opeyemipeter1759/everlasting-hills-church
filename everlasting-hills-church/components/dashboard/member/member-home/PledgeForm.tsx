@@ -13,15 +13,15 @@ import {
 import { userMessageForError } from "@/lib/api/user-message";
 
 /**
- * The Financial Pledge Form for the Sound & Media Project, with the church's
+ * The Financial Pledge Form for the Building Project, with the church's
  * own wording. Opened from the appeal on the member home page.
  */
 
 export const PLEDGE_INTRO =
-  "We are inviting members, friends, and partners of the church to prayerfully support the Sound & Media Project financially. Your support will help strengthen our sound, media, recording, streaming, and technical facilities for effective worship and ministry. Please complete this form to indicate your financial pledge and expected timeline for fulfilling it.";
+  "We are inviting members, friends, and partners of the church to prayerfully support the Building Project financially. Your support will help build a lasting home for worship, ministry and the generations to come. Please complete this form to indicate your financial pledge and expected timeline for fulfilling it.";
 
 export const PLEDGE_CONFIRMATION =
-  "I confirm that the amount stated above represents my intended financial support towards the Sound & Media Project. I have provided my expected timeline for fulfilling this pledge and will communicate with the project team if my circumstances change.";
+  "I confirm that the amount stated above represents my intended financial support towards the Building Project. I have provided my expected timeline for fulfilling this pledge and will communicate with the project team if my circumstances change.";
 
 const METHODS: PledgeMethod[] = ["ONE_TIME", "WEEKLY", "MONTHLY", "OTHER"];
 

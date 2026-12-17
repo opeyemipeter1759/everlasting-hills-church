@@ -9,7 +9,7 @@ import { userMessageForError } from "@/lib/api/user-message";
 import { formatNaira, normalizePledge, pledgePlan, useDeletePledge, usePledges, type Pledge } from "@/lib/api/pledges";
 
 /**
- * Pledges to the Sound & Media Project, for pastors, admins and the project
+ * Pledges to the Building Project, for pastors, admins and the project
  * team: who pledged what, how they plan to give, by when, and who asked to be
  * called.
  */
@@ -122,7 +122,7 @@ export default function PledgesOverview() {
     <div className="space-y-6 px-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-black tracking-tight text-[#111] dark:text-white">Sound &amp; Media pledges</h1>
+          <h1 className="text-2xl font-black tracking-tight text-[#111] dark:text-white">Building Project pledges</h1>
           <p className="mt-1 max-w-xl text-sm text-gray-500 dark:text-white/55">
             Every member and public pledge, including installment progress, remaining balances and people who asked to be contacted.
             Installments shown here are recorded by pledgers after giving and should be reconciled with church bank records.

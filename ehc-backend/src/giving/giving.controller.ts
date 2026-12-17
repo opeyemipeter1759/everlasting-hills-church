@@ -1,8 +1,8 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
-  Headers,
   HttpCode,
   HttpStatus,
   Param,
@@ -14,18 +14,31 @@ import type { Request } from 'express';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../auth/decorators/public.decorator';
+import { PROVIDER_IDS, type ProviderId } from '../payments/providers/payment-provider';
 import { GivingService } from './giving.service';
 import { InitGivingDto } from './dto/init-giving.dto';
 
+/**
+ * Online giving through Paystack, Flutterwave or OPay. Each gateway's webhook
+ * has its own path; the bare /giving/webhook stays Paystack's, as configured
+ * on its dashboard.
+ */
 @ApiTags('giving')
 @Controller('giving')
 export class GivingController {
   constructor(private readonly giving: GivingService) {}
 
   @Public()
+  @Get('providers')
+  @ApiOperation({ summary: 'The payment gateways available on this server' })
+  providers() {
+    return this.giving.available();
+  }
+
+  @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('initialize')
-  @ApiOperation({ summary: 'Start an online gift (returns Paystack checkout URL)' })
+  @ApiOperation({ summary: 'Start an online gift (returns the gateway checkout URL)' })
   async initialize(@Body() body: InitGivingDto) {
     return this.giving.initialize(body);
   }
@@ -33,7 +46,7 @@ export class GivingController {
   @Public()
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Get('verify/:reference')
-  @ApiOperation({ summary: 'Verify a transaction by reference' })
+  @ApiOperation({ summary: 'Verify a payment by reference, with whichever gateway took it' })
   async verify(@Param('reference') reference: string) {
     return this.giving.verify(reference);
   }
@@ -42,12 +55,27 @@ export class GivingController {
   @Post('webhook')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Paystack webhook (HMAC-verified)' })
-  async webhook(
-    @Req() req: RawBodyRequest<Request>,
-    @Headers('x-paystack-signature') signature?: string,
-  ) {
-    // rawBody is populated because the app is created with { rawBody: true }.
-    const raw = req.rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}));
-    return this.giving.handleWebhook(raw, signature);
+  async webhook(@Req() req: RawBodyRequest<Request>) {
+    return this.giving.handleWebhook('paystack', rawBody(req), headersOf(req));
   }
+
+  @Public()
+  @Post('webhook/:provider')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'A gateway webhook: paystack, flutterwave or opay' })
+  async providerWebhook(@Param('provider') provider: string, @Req() req: RawBodyRequest<Request>) {
+    if (!(PROVIDER_IDS as readonly string[]).includes(provider)) throw new BadRequestException('Unknown gateway');
+    return this.giving.handleWebhook(provider as ProviderId, rawBody(req), headersOf(req));
+  }
+}
+
+// rawBody is populated because the app is created with { rawBody: true }.
+function rawBody(req: RawBodyRequest<Request>): Buffer {
+  return req.rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}));
+}
+
+function headersOf(req: Request): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(req.headers)) out[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;
+  return out;
 }

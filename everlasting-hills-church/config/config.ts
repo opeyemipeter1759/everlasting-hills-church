@@ -131,12 +131,10 @@ import {
   Compass,
   Users2,
   Wifi, CalendarClock, Repeat,
-  BookMarked,
-  Newspaper,
+  BookMarked, Newspaper,
   UserCog,
   Library,
-  HandCoins,
-  HandHeart,
+  HandCoins, Landmark, HandHeart,
   UsersRound,
   CalendarHeart, Clock, Filter, Gift, UserCheck,
 } from "lucide-react";
@@ -150,7 +148,7 @@ export type NavItem = {
   minRole: UserRole;
   maxRole?: UserRole;
   /** firstTimerApprovals: only people who decide first-timer approvals (admins, pastors, the team leads of units that take first-timers). leader: anyone holding a role beyond member. */
-  requiresAccess?: "unitLead" | "unitMember" | "audioProduction" | "firstTimerApprovals" | "marriage" | "marriageStaff" | "couple" | "leader";
+  requiresAccess?: "unitLead" | "unitMember" | "audioProduction" | "firstTimerApprovals" | "marriage" | "marriageStaff" | "couple" | "pledgeLeader" | "leader";
   dynamicUnits?: "lead" | "member";
 };
 
@@ -204,6 +202,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Service Readiness", href: "/dashboard/admin/service-readiness", icon: CheckCircle, minRole: "ADMIN_HEAD" },
       { label: "Bible Reading", href: "/dashboard/admin/reading",       icon: BookMarked,    minRole: "ADMIN" },
       { label: "Pledges",       href: "/dashboard/admin/pledges",       icon: HandCoins,     minRole: "ADMIN" },
+      { label: "Leaders' pledges", href: "/dashboard/giving/pledges", icon: Landmark, minRole: "ADMIN" },
       { label: "Prayer Watch",  href: "/dashboard/admin/prayer-watch",  icon: Clock,      minRole: "ADMIN" },
       { label: "Finance",       href: "/dashboard/admin/finance",       icon: DollarSign,    minRole: "FINANCE_HEAD" },
       { label: "Online Audience", href: "/dashboard/admin/online-audience", icon: Wifi, minRole: "ADMIN" },
@@ -265,6 +264,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Family",      href: "/dashboard/family",          icon: UsersRound,          minRole: "MEMBER" },
       { label: "Bible Plan",          href: "/dashboard/reading",            icon: BookMarked,          minRole: "MEMBER" },
       { label: "Prayer Watch",        href: "/dashboard/prayer-watch",       icon: Clock,            minRole: "MEMBER" },
+      { label: "My Pledge",           href: "/dashboard/my-pledge",          icon: Landmark,            minRole: "MEMBER", requiresAccess: "pledgeLeader" },
       { label: "One-on-One",          href: "/dashboard/one-on-one",         icon: CalendarHeart,       minRole: "MEMBER" }, COUPLE_NAV_ITEM,
       { label: "Articles",            href: "/dashboard/articles",           icon: Newspaper,           minRole: "MEMBER" },
       { label: "Books",                href: "/dashboard/books",             icon: Library,             minRole: "MEMBER" },

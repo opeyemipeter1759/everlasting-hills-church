@@ -30,8 +30,8 @@ import { PledgeTrackingLinkDto } from './dto/pledge-tracking-link.dto';
 import { PledgeService } from './services/pledge.service';
 
 /**
- * Financial pledges towards church projects, such as the Sound & Media
- * Project at /pledges/sound-media.
+ * Financial pledges towards church projects, such as the Building
+ * Project at /pledges/sound-media (renamed from Sound & Media; the key stayed).
  *
  * Members pledge and see their own pledge. The full list, and removing a
  * pledge, are ADMIN and above: Admin, Admin Head, Pastor and Super Admin.

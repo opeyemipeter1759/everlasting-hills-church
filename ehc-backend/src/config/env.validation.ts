@@ -101,8 +101,23 @@ export const envSchema = z.object({
   SENTRY_DSN: z.url().optional(),
   SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
 
-  /** Paystack giving. Absent → giving endpoints return 503. */
+  /**
+   * Payment gateways for online giving and leaders' pledges. Each one is
+   * offered only when its keys are set; with none set, online payment answers
+   * 503 and people are pointed to bank transfer.
+   */
   PAYSTACK_SECRET_KEY: z.string().min(1).optional(),
+  /** Flutterwave: secret key for the API, and the "secret hash" set on the dashboard, sent back in the verif-hash header. */
+  FLUTTERWAVE_SECRET_KEY: z.string().min(1).optional(),
+  FLUTTERWAVE_WEBHOOK_HASH: z.string().min(1).optional(),
+  /** OPay Checkout: merchant id, public key (create a cashier) and secret key (sign status queries). */
+  OPAY_MERCHANT_ID: z.string().min(1).optional(),
+  OPAY_PUBLIC_KEY: z.string().min(1).optional(),
+  OPAY_SECRET_KEY: z.string().min(1).optional(),
+  /** This API's public address (e.g. https://ehc-backend-api-….run.app), for gateways that are told where to send callbacks (OPay). */
+  PUBLIC_API_URL: z.url().optional(),
+  /** OPay API base: the live one by default, https://testapi.opaycheckout.com for the sandbox. */
+  OPAY_BASE_URL: z.url().default('https://liveapi.opaycheckout.com'),
 
   /** Gemini (prayer-request AI triage). Absent → triage is skipped, request still saves. */
   GEMINI_API_KEY: z.string().min(1).optional(),

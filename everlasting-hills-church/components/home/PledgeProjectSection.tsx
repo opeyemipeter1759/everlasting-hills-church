@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Broadcast, HandCoins, Icon, Microphone, VideoCamera } from "@/components/icons";
+import { ArrowRight, Buildings, Church, HandCoins, Icon, Users } from "@/components/icons";
 
 export default function PledgeProjectSection() {
   return (
@@ -14,15 +14,15 @@ export default function PledgeProjectSection() {
             <Icon icon={HandCoins} size={15} /> Sacrificial giving
           </p>
           <h2 className="mt-5 max-w-3xl text-3xl font-black leading-tight tracking-tight [text-wrap:balance] sm:text-5xl">
-            Help strengthen our Sound &amp; Media Project.
+            Help build our church home.
           </h2>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-white/80">
-            Members, friends, partners and visitors can pledge towards better sound, recording, streaming and media facilities for worship and ministry.
+            Members, friends, partners and visitors can pledge towards the Building Project: a lasting home for worship, ministry and the generations to come.
           </p>
           <ul className="mt-5 flex flex-wrap gap-4 text-sm font-semibold text-white/85">
-            <li className="inline-flex items-center gap-1.5"><Icon icon={Microphone} size={15} /> Sound</li>
-            <li className="inline-flex items-center gap-1.5"><Icon icon={VideoCamera} size={15} /> Recording</li>
-            <li className="inline-flex items-center gap-1.5"><Icon icon={Broadcast} size={15} /> Streaming</li>
+            <li className="inline-flex items-center gap-1.5"><Icon icon={Buildings} size={15} /> Building</li>
+            <li className="inline-flex items-center gap-1.5"><Icon icon={Church} size={15} /> Worship</li>
+            <li className="inline-flex items-center gap-1.5"><Icon icon={Users} size={15} /> Room for all</li>
           </ul>
         </div>
         <Link

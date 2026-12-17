@@ -583,7 +583,7 @@ describe('the list leaders see', () => {
 
     expect(result.campaign).toEqual({
       key: 'sound-media',
-      title: 'Sound & Media Project',
+      title: 'Building Project',
     });
     expect(result.totals).toEqual({
       pledges: 2,
