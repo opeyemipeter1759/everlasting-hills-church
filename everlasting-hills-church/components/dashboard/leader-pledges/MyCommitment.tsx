@@ -51,7 +51,7 @@ export function MyCommitment({ campaign, pledge, providers, together, historyLin
         </div>
       </div>
 
-      <div className="mt-4"><PledgeTotals pledge={pledge} together={together} /></div>
+      <div className="mt-4 empty:hidden"><PledgeTotals together={together} /></div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setGiving(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-4 text-sm font-bold text-white hover:bg-[#6f0d24]">
