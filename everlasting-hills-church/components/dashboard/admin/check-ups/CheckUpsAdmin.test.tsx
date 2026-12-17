@@ -19,7 +19,7 @@ vi.mock("@/lib/api/check-ups", () => ({
   downloadCheckUpsXlsx: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("@/components/dashboard/care-check-ins/CheckInDialog", () => ({
-  CheckInDialog: ({ open, person }: { open: boolean; person: { name: string } | null }) => (open ? <div role="dialog">Feedback on {person?.name}</div> : null),
+  CheckInDialog: ({ open, person, endpoint }: { open: boolean; person: { name: string } | null; endpoint?: string }) => (open ? <div role="dialog">Feedback on {person?.name} to {endpoint}</div> : null),
 }));
 vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -36,7 +36,7 @@ const item = (id: string, name: string, gender: "MALE" | "FEMALE" | null, leader
   feedback: { count, lastAt: count ? "2026-12-15T10:00:00Z" : null, lastMood: count ? "GOOD" : null, lastNote: count ? "Doing well, prayed together" : null, needsFollowUp: false },
 });
 const round = (status: "DRAFT" | "APPROVED") => ({
-  id: "r1", status, groups: ["MEMBER", "WORKER"] as ("MEMBER" | "WORKER")[], visitorDays: 90, createdAt: "2026-12-14T09:00:00Z",
+  id: "r1", status, month: "2026-12", groups: ["MEMBER", "WORKER"] as ("MEMBER" | "WORKER")[], visitorDays: 90, createdAt: "2026-12-14T09:00:00Z",
   approvedAt: status === "APPROVED" ? "2026-12-14T10:00:00Z" : null,
 });
 
@@ -90,6 +90,6 @@ describe("My check-ups (leader)", () => {
     expect(screen.getByText(/of 2/)).toBeTruthy();
     expect(within(cards[0]).getByRole("link", { name: /WhatsApp/ }).getAttribute("href")).toBe("https://wa.me/2348012345678");
     fireEvent.click(within(cards[0]).getByRole("button", { name: "Send feedback" }));
-    expect(screen.getByRole("dialog").textContent).toBe("Feedback on Bisi");
+    expect(screen.getByRole("dialog").textContent).toBe("Feedback on Bisi to /check-ups/mine/feedback");
   });
 });

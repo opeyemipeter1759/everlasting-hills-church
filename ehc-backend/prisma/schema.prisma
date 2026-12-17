@@ -231,6 +231,7 @@ model Member {
   CareAsMember                  CareAssignment[]           @relation("CareMember")
   CareAsLeader                  CareAssignment[]           @relation("CareLeader")
   CheckUpsAsLeader              CheckUpAssignment[]
+  CheckUpLeaderAdded            CheckUpLeader?
   FollowUpAsSubject             FollowUpEntry[]            @relation("FollowUpSubjectMember")
   FollowUpAsAssignee            FollowUpEntry[]            @relation("FollowUpAssignee")
   FollowUpIntegrationAssigned   FollowUpEntry[]            @relation("FollowUpIntegrationAssignee")
@@ -2024,6 +2025,7 @@ model Tenant {
   followUpNotes                  FollowUpNote[]
   careCheckIns                   CareCheckIn[]
   checkUpRounds                  CheckUpRound[]
+  checkUpLeaders                 CheckUpLeader[]
   followUpNoteReactions          FollowUpNoteReaction[]
   followUpNoteReads              FollowUpNoteRead[]
   sermonDigests                  SermonDigest[]
@@ -5333,6 +5335,8 @@ model CheckUpRound {
   id           String              @id
   tenantId     String
   status       CheckUpRoundStatus  @default(DRAFT)
+  /// The month the round is for, "YYYY-MM" (Africa/Lagos). Feedback counts check-ins logged in it.
+  month        String
   /// Who was shuffled: MEMBER, WORKER and/or VISITOR.
   groups       String[]            @default([])
   /// First-timers who came in this many days before the shuffle were included.
@@ -5346,6 +5350,21 @@ model CheckUpRound {
   Tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, createdAt])
+}
+
+/// Someone an admin added as a check-up leader by name, although they hold no
+/// role or unit. They can be shuffled onto people, see My Check-ups and send
+/// feedback on the people given to them, and nothing else.
+model CheckUpLeader {
+  tenantId  String
+  memberId  String   @unique
+  /// Profile.id of the admin who added them.
+  addedById String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  Tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  Member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, memberId])
 }
 
 /// One person in a round and the leader of the same gender checking up on them.

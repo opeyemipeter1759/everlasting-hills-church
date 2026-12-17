@@ -51,8 +51,12 @@ export class CareCheckInsService {
     this.tenantId = config.get('DEFAULT_TENANT_ID', { infer: true });
   }
 
-  async create(actor: AuthUser, input: CreateCheckIn): Promise<CheckInView> {
-    if (!actor.profileId || !isLeader(actor)) throw new ForbiddenException('Only leaders can log check-ins');
+  /**
+   * `assigned`: the caller was given this person to check up on (Check-ups),
+   * which lets someone added as a check-up leader by name log it without a role.
+   */
+  async create(actor: AuthUser, input: CreateCheckIn, opts: { assigned?: boolean } = {}): Promise<CheckInView> {
+    if (!actor.profileId || !(opts.assigned || isLeader(actor))) throw new ForbiddenException('Only leaders can log check-ins');
     // A first-timer who has since become a member is checked in on as the member.
     const subject = await currentSubject(this.prisma, this.tenantId, { kind: input.subjectKind, id: input.subjectId });
     if (!(await this.people.one(subject.kind as SubjectKind, subject.id))) throw new NotFoundException('That person could not be found');

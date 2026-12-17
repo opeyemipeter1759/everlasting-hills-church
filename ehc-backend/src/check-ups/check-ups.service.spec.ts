@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { CheckUpRoundStatus } from '@prisma/client';
 import { CheckUpsService } from './check-ups.service';
 
@@ -6,12 +6,12 @@ const config = { get: (key: string) => (key === 'FRONTEND_URL' ? 'https://app.te
 const admin = { profileId: 'p-admin', userId: 'u-admin', email: 'admin@test' } as never;
 
 const leader = (id: string, gender: 'MALE' | 'FEMALE' | null, email: string | null = `${id}@test`) => ({
-  id, profileId: `p-${id}`, name: id.toUpperCase(), firstName: id, email, phone: null, photoUrl: null, gender,
+  id, profileId: `p-${id}`, name: id.toUpperCase(), firstName: id, email, phone: null, photoUrl: null, gender, added: false,
 });
 const LEADERS = [leader('bro', 'MALE'), leader('sis', 'FEMALE'), leader('sis2', 'FEMALE', null)];
 
 const round = (status: CheckUpRoundStatus) => ({
-  id: 'r1', tenantId: 'tenant', status, groups: ['MEMBER'], visitorDays: 90, createdById: 'p-admin',
+  id: 'r1', tenantId: 'tenant', status, month: '2026-12', groups: ['MEMBER'], visitorDays: 90, createdById: 'p-admin',
   createdAt: new Date('2026-12-01'), approvedById: null, approvedAt: status === 'APPROVED' ? new Date('2026-12-02') : null,
 });
 const assignment = (id: string, gender: string | null, leaderId: string | null) => ({
@@ -35,7 +35,8 @@ function build(r = round(CheckUpRoundStatus.DRAFT), rows = [assignment('a1', 'FE
       createMany: jest.fn().mockReturnValue('create-assignments'),
       count: jest.fn().mockResolvedValue(0),
     },
-    member: { findMany: jest.fn().mockResolvedValue([]) },
+    member: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
+    checkUpLeader: { upsert: jest.fn().mockResolvedValue({}), deleteMany: jest.fn().mockResolvedValue({ count: 1 }), findUnique: jest.fn().mockResolvedValue(null) },
     visitor: { findMany: jest.fn().mockResolvedValue([]) },
     careCheckIn: { findMany: jest.fn().mockResolvedValue([]) },
     $transaction: jest.fn().mockResolvedValue([]),
@@ -43,8 +44,9 @@ function build(r = round(CheckUpRoundStatus.DRAFT), rows = [assignment('a1', 'FE
   const pool = { leaders: jest.fn().mockResolvedValue(LEADERS), subjects: jest.fn().mockResolvedValue([]) };
   const people = { describe: jest.fn().mockResolvedValue(new Map()) };
   const mail = { dispatch: jest.fn().mockResolvedValue(undefined) };
-  const svc = new CheckUpsService(prisma as never, pool as never, people as never, mail as never, config as never);
-  return { svc, prisma, pool, mail };
+  const checkIns = { create: jest.fn().mockResolvedValue({ id: 'c1' }) };
+  const svc = new CheckUpsService(prisma as never, pool as never, people as never, checkIns as never, mail as never, config as never);
+  return { svc, prisma, pool, mail, checkIns };
 }
 
 describe('CheckUpsService.setLeader', () => {
@@ -95,15 +97,60 @@ describe('CheckUpsService.generate', () => {
   it('refuses when no leader has a gender on record', async () => {
     const { svc, pool } = build();
     pool.leaders.mockResolvedValue([leader('x', null)]);
-    await expect(svc.generate(admin, { groups: ['MEMBER'], visitorDays: 90, excludeLeaderIds: [] })).rejects.toThrow(BadRequestException);
+    await expect(svc.generate(admin, { month: '2027-01', groups: ['MEMBER'], visitorDays: 90, excludeLeaderIds: [] })).rejects.toThrow(BadRequestException);
   });
 
   it('replaces a draft under review rather than stacking a second one', async () => {
     const { svc, prisma, pool } = build();
     pool.subjects.mockResolvedValue([{ kind: 'MEMBER', id: 'm1', category: 'MEMBER', gender: 'MALE' }]);
-    await svc.generate(admin, { groups: ['MEMBER'], visitorDays: 90, excludeLeaderIds: [] });
+    await svc.generate(admin, { month: '2027-01', groups: ['MEMBER'], visitorDays: 90, excludeLeaderIds: [] });
     expect(prisma.$transaction.mock.calls[0][0]).toEqual(['delete-round', 'create-round', 'create-assignments']);
     expect(prisma.checkUpAssignment.createMany.mock.calls[0][0].data[0]).toMatchObject({ subjectId: 'm1', leaderId: 'bro' });
+    expect(prisma.checkUpRound.create.mock.calls[0][0].data).toMatchObject({ month: '2027-01' });
+  });
+});
+
+describe('CheckUpsService: month in the email', () => {
+  it('names the round\'s month when a leader is emailed', async () => {
+    const { svc, mail } = build(round(CheckUpRoundStatus.APPROVED), [assignment('a1', 'MALE', null)]);
+    await svc.setLeader('a1', 'bro');
+    expect(mail.dispatch.mock.calls[0][0].subject).toContain('December 2026');
+  });
+});
+
+describe('CheckUpsService.sendFeedback', () => {
+  const actor = { profileId: 'p-x', memberId: 'x', userId: 'u-x', email: 'x@test', effectiveRoles: ['MEMBER'] } as never;
+  const body = { subjectKind: 'MEMBER', subjectId: 'm-a1', channel: 'CALL', mood: 'GOOD', topics: [], note: 'ok', needsFollowUp: false } as never;
+
+  it('logs feedback on someone on the caller\'s list, even without a leader role', async () => {
+    const { svc, prisma, checkIns } = build(round(CheckUpRoundStatus.APPROVED));
+    prisma.checkUpAssignment.findFirst.mockResolvedValue({ id: 'a1' });
+    await svc.sendFeedback(actor, body);
+    expect(prisma.checkUpAssignment.findFirst.mock.calls[0][0].where).toMatchObject({ roundId: 'r1', leaderId: 'x' });
+    expect(checkIns.create).toHaveBeenCalledWith(actor, body, { assigned: true });
+  });
+
+  it('refuses someone who is not on the caller\'s list', async () => {
+    const { svc, prisma, checkIns } = build(round(CheckUpRoundStatus.APPROVED));
+    prisma.checkUpAssignment.findFirst.mockResolvedValue(null);
+    await expect(svc.sendFeedback(actor, body)).rejects.toThrow(ForbiddenException);
+    expect(checkIns.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('CheckUpsService.addLeader', () => {
+  it('adds an active member as a check-up leader', async () => {
+    const { svc, prisma } = build();
+    prisma.member.findFirst.mockResolvedValue({ id: 'm9', status: 'ACTIVE', firstName: 'Ada', lastName: 'Obi' });
+    await svc.addLeader(admin, 'm9');
+    expect(prisma.checkUpLeader.upsert.mock.calls[0][0].create).toMatchObject({ tenantId: 'tenant', memberId: 'm9' });
+  });
+
+  it('refuses someone who is not an active member', async () => {
+    const { svc, prisma } = build();
+    prisma.member.findFirst.mockResolvedValue({ id: 'm9', status: 'INACTIVE', firstName: 'Ada', lastName: 'Obi' });
+    await expect(svc.addLeader(admin, 'm9')).rejects.toThrow(BadRequestException);
+    expect(prisma.checkUpLeader.upsert).not.toHaveBeenCalled();
   });
 });
 
