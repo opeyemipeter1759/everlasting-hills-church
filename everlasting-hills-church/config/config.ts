@@ -105,10 +105,8 @@ export const ROLE_BADGE_CLASS: Record<UserRole, string> = {
 
 import {
   PanelsTopLeft, LayoutDashboard,
-  User,
-  CheckCircle,
-  Heart,
-  MessageSquare,
+  User, CheckCircle,
+  Heart, MessageSquare,
   Users,
   UserPlus,
   Calendar,
@@ -138,7 +136,7 @@ import {
   Library,
   HandCoins, Landmark, HandHeart,
   UsersRound,
-  CalendarHeart, Clock, Filter, Gift,
+  CalendarHeart, Clock, Filter, Gift, UserCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { COUPLE_NAV_ITEM, MARRIAGE_NAV } from "./nav-marriage";
@@ -149,8 +147,8 @@ export type NavItem = {
   icon: LucideIcon;
   minRole: UserRole;
   maxRole?: UserRole;
-  /** firstTimerApprovals: only people who decide first-timer approvals (admins, pastors, the team leads of units that take first-timers). */
-  requiresAccess?: "unitLead" | "unitMember" | "audioProduction" | "firstTimerApprovals" | "marriage" | "marriageStaff" | "couple" | "pledgeLeader";
+  /** firstTimerApprovals: only people who decide first-timer approvals (admins, pastors, the team leads of units that take first-timers). leader: anyone holding a role beyond member. */
+  requiresAccess?: "unitLead" | "unitMember" | "audioProduction" | "firstTimerApprovals" | "marriage" | "marriageStaff" | "couple" | "pledgeLeader" | "leader";
   dynamicUnits?: "lead" | "member";
 };
 
@@ -199,6 +197,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "People",        href: "/dashboard/admin/members",       icon: Users,         minRole: "ADMIN" },
       { label: "First Timers",  href: "/dashboard/admin/first-timers",  icon: UserPlus,      minRole: "ADMIN" },
       { label: "Follow-up routing", href: "/dashboard/admin/follow-up-routing", icon: Network, minRole: "ADMIN" },
+      { label: "Check-ups",     href: "/dashboard/admin/check-ups",     icon: UserCheck,     minRole: "ADMIN" },
       { label: "Service Teams", href: "/dashboard/admin/service-teams", icon: UserCog,       minRole: "ADMIN" },
       { label: "Service Readiness", href: "/dashboard/admin/service-readiness", icon: CheckCircle, minRole: "ADMIN_HEAD" },
       { label: "Bible Reading", href: "/dashboard/admin/reading",       icon: BookMarked,    minRole: "ADMIN" },
@@ -260,6 +259,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Home",           href: "/dashboard",            icon: BookOpen,       minRole: "MEMBER" },
       { label: "Attendance",     href: "/dashboard/attendance", icon: CheckCircle,    minRole: "MEMBER" },
+      { label: "My Check-ups",   href: "/dashboard/check-ups",  icon: UserCheck,      minRole: "MEMBER", requiresAccess: "leader" },
       { label: "Sermons",      href: "/dashboard/sermon",          icon: BookOpen,            minRole: "MEMBER" },
       { label: "Family",      href: "/dashboard/family",          icon: UsersRound,          minRole: "MEMBER" },
       { label: "Bible Plan",          href: "/dashboard/reading",            icon: BookMarked,          minRole: "MEMBER" },
