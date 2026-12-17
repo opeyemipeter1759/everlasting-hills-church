@@ -102,12 +102,20 @@ describe("on the dashboard home", () => {
     const together = { pledgedMonthlyKobo: 119_000_000, givenKobo: 23_000_000 };
     state.me = leader({ pledge: { ...pledge, payments: [paid, { ...paid, id: "x2", amountKobo: 1_500_000 }] }, together });
     const { unmount } = render(<LeaderPledgeHome />);
-    expect(screen.queryByText("₦25,000")).toBeNull();
-    for (const amount of ["₦1,190,000", "₦230,000"]) expect(screen.getByText(amount)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "My pledge so far" })).toBeInTheDocument();
+    for (const amount of ["₦25,000", "₦1,190,000", "₦230,000"]) expect(screen.getByText(amount)).toBeInTheDocument();
     unmount();
     state.me = leader({ together });
     render(<LeaderPledgeHome />);
     expect(screen.getByText("₦1,190,000")).toBeInTheDocument();
+  });
+
+  it("leaves out the month's standing while nothing is due", () => {
+    state.me = leader({ pledge: { ...pledge, thisMonth: { month: "2026-12", expectedKobo: 0, receivedKobo: 0, dueDate: "2026-12-05", status: "NONE" } } });
+    render(<LeaderPledgeHome />);
+    expect(screen.queryByText("December 2026")).toBeNull();
+    expect(screen.queryByText("₦0 of ₦0")).toBeNull();
+    expect(screen.getByText("Given so far")).toBeInTheDocument();
   });
 
   it("shows only the account under By transfer or cash, and points to Record a payment", () => {
