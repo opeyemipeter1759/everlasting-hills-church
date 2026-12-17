@@ -44,6 +44,8 @@ export const PAGE_ACCESS: PageAccessEntry[] = [
   { href: '/dashboard/admin/attendance', role: Role.ADMIN, paths: ['/attendance', '/headcount', '/online-attendance'] },
   { href: '/dashboard/admin/books', role: Role.ADMIN, paths: ['/books', '/book-collections', '/uploads/image'] },
   { href: '/dashboard/admin/calendar', role: Role.ADMIN, paths: ['/events', '/calendar'] },
+  // Check-ups: shuffle leaders onto members, workers and first-timers, approve, export.
+  { href: '/dashboard/admin/check-ups', role: Role.ADMIN, paths: ['/check-ups/admin'] },
   { href: '/dashboard/admin/departments', role: Role.ADMIN, paths: ['/departments', '/units', '/members/search'] },
   {
     href: '/dashboard/admin/emails',

@@ -144,6 +144,7 @@ const AppSidebar: React.FC = () => {
             if (item.requiresAccess === 'marriage' && !marriage?.tier && !marriage?.counsellor) return false;
             if (item.requiresAccess === 'marriageStaff' && !marriage?.tier) return false;
             if (item.requiresAccess === 'couple' && !marriage?.couple) return false;
+            if (item.requiresAccess === 'leader' && !activeRoles.some((r) => r !== 'MEMBER')) return false;
             // Audio Production members were admitted above; everyone else needs
             // PASTOR+ or a named grant for the page (the item's minRole is
             // lowered to MEMBER only so the team can pass the role check).
@@ -151,9 +152,7 @@ const AppSidebar: React.FC = () => {
               item.requiresAccess === 'audioProduction' &&
               !canAccessRole('PASTOR') &&
               !grantedHrefs.has(item.href)
-            ) {
-              return false;
-            }
+            ) return false;
             return true;
           })
           // A person can lead/belong to more than one unit — expand into one

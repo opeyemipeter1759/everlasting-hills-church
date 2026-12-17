@@ -9,5 +9,6 @@ import { CareCheckInsService } from './care-check-ins.service';
   imports: [PrismaModule],
   controllers: [CareCheckInsController],
   providers: [CareCheckInsService, CareCheckInsPeopleService],
+  exports: [CareCheckInsPeopleService],
 })
 export class CareCheckInsModule {}

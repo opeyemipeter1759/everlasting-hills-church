@@ -223,6 +223,7 @@ model Member {
   UnitMember                    UnitMember[]
   CareAsMember                  CareAssignment[]           @relation("CareMember")
   CareAsLeader                  CareAssignment[]           @relation("CareLeader")
+  CheckUpsAsLeader              CheckUpAssignment[]
   FollowUpAsSubject             FollowUpEntry[]            @relation("FollowUpSubjectMember")
   FollowUpAsAssignee            FollowUpEntry[]            @relation("FollowUpAssignee")
   FollowUpIntegrationAssigned   FollowUpEntry[]            @relation("FollowUpIntegrationAssignee")
@@ -2006,6 +2007,7 @@ model Tenant {
   NavPermissionGrant             NavPermissionGrant[]
   followUpNotes                  FollowUpNote[]
   careCheckIns                   CareCheckIn[]
+  checkUpRounds                  CheckUpRound[]
   followUpNoteReactions          FollowUpNoteReaction[]
   followUpNoteReads              FollowUpNoteRead[]
   sermonDigests                  SermonDigest[]
@@ -5299,4 +5301,59 @@ model CareCheckIn {
   @@index([tenantId, contactedAt])
   @@index([tenantId, subjectKind, subjectId])
   @@index([tenantId, authorId])
+}
+
+enum CheckUpRoundStatus {
+  /// Shuffled, being reviewed by the admins; leaders cannot see it yet.
+  DRAFT
+  /// Approved: leaders have been emailed and see their people.
+  APPROVED
+}
+
+/// One shuffle of leaders onto the members, workers and first-timers they
+/// check up on. Admins review a DRAFT, change leaders, then approve it, which
+/// emails every leader their list. The newest APPROVED round is the one in force.
+model CheckUpRound {
+  id           String              @id
+  tenantId     String
+  status       CheckUpRoundStatus  @default(DRAFT)
+  /// Who was shuffled: MEMBER, WORKER and/or VISITOR.
+  groups       String[]            @default([])
+  /// First-timers who came in this many days before the shuffle were included.
+  visitorDays  Int                 @default(90) @db.SmallInt
+  /// Profile.id of the admin who shuffled it.
+  createdById  String
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  approvedById String?
+  approvedAt   DateTime?           @db.Timestamptz(3)
+  Assignments  CheckUpAssignment[]
+  Tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+/// One person in a round and the leader of the same gender checking up on them.
+/// Feedback is the leader's CareCheckIns on this person since the round was approved.
+model CheckUpAssignment {
+  id          String       @id
+  roundId     String
+  /// 'MEMBER' or 'VISITOR', as on CareCheckIn. No FK: one column cannot point at two tables.
+  subjectKind String
+  /// Member.id or Visitor.id.
+  subjectId   String
+  /// MEMBER, WORKER or VISITOR: the group they were shuffled from.
+  category    String
+  /// MALE or FEMALE: the person's, and so the leader's. Null = not on record.
+  gender      String?
+  /// Member.id of the leader. Null = nobody yet (no gender on record, or no
+  /// leader of their gender): the admins place them by hand.
+  leaderId    String?
+  /// When the leader was emailed about this person; null = not told yet.
+  notifiedAt  DateTime?    @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+  Round       CheckUpRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  Leader      Member?      @relation(fields: [leaderId], references: [id], onDelete: SetNull)
+
+  @@unique([roundId, subjectKind, subjectId])
+  @@index([leaderId])
 }
