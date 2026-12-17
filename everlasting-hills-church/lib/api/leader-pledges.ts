@@ -26,12 +26,16 @@ export interface MyPledge {
 export interface OwnPayment { id: string; periodMonth: string; amountKobo: number; method: string; paidAt: string; note: string | null; reference: string | null; recordedByYou: boolean; hasStatement: boolean }
 export interface OwnPaymentInput { amount: number; method: "TRANSFER" | "CASH" | "OTHER"; paidAt: string; reference?: string; note?: string; statement?: File | null }
 
+/** Every leader's pledge added up: no names. */
+export interface Together { pledgedMonthlyKobo: number; givenKobo: number }
+
 export type Me =
   | { eligible: false }
   | {
       eligible: true;
       campaign: { id: string; title: string; description: string | null; minPledgeKobo: number; startMonth: string; endMonth: string | null } | null;
       pledge: MyPledge | null;
+      together?: Together;
       prompt: boolean;
       providers: Provider[];
       today?: string;
@@ -45,6 +49,11 @@ const ADMIN = ["leader-pledges", "admin"] as const;
 /** The signed-in person's pledge view. { eligible: false } for anyone who is not a leader. */
 export function useMyPledge() {
   return useQuery({ queryKey: ME, queryFn: () => api.get<Me>("/leader-pledges/me"), refetchInterval: LIVE_REFRESH_MS });
+}
+
+/** Whether this person pledges as a leader, for the sidebar: the same answer as useMyPledge, without its polling. */
+export function usePledgeEligible(enabled: boolean) {
+  return useQuery({ queryKey: ME, queryFn: () => api.get<Me>("/leader-pledges/me"), select: (me) => me.eligible, staleTime: 300_000, enabled });
 }
 
 function useMeMutation<T, R = unknown>(fn: (input: T) => Promise<R>) {

@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { CreditCard, History, Pause, Pencil, Play } from "lucide-react";
 import FormModal from "@/components/ui/overlay/FormModal";
-import { dayLabel, monthLabel, naira, ordinalDay, usePledgeAction, type MyPledge, type Provider } from "@/lib/api/leader-pledges";
+import { dayLabel, monthLabel, naira, ordinalDay, usePledgeAction, type MyPledge, type Provider, type Together } from "@/lib/api/leader-pledges";
 import { GiveModal } from "./GiveModal";
 import { PledgeForm } from "./PledgeForm";
+import { PledgeTotals } from "./PledgeTotals";
 import { StatusBadge } from "./StatusBadge";
 
 const btn = "inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#87102C] hover:bg-[#87102C]/[0.06] dark:text-[#FFB3C1]";
@@ -15,16 +16,18 @@ interface Props {
   campaign: { id: string; title: string; minPledgeKobo: number; startMonth: string; endMonth: string | null };
   pledge: MyPledge;
   providers: Provider[];
+  together?: Together;
   /** On the dashboard home: a link to the full page with the giving history. */
   historyLink?: boolean;
 }
 
-/** A leader's pledge once made: amount, day, next due date, this month's standing, and what they can do about it. */
-export function MyCommitment({ campaign, pledge, providers, historyLink }: Props) {
+/** A leader's pledge once made: amount, day, next due date, what they have given so far, this month's standing once something is due, and what they can do about it. */
+export function MyCommitment({ campaign, pledge, providers, together, historyLink }: Props) {
   const action = usePledgeAction();
   const [editing, setEditing] = useState(false);
   const [giving, setGiving] = useState(false);
   const m = pledge.thisMonth;
+  const given = pledge.payments.reduce((sum, p) => sum + p.amountKobo, 0);
   const left = Math.max(m.expectedKobo - m.receivedKobo, 0);
 
   return (
@@ -43,11 +46,22 @@ export function MyCommitment({ campaign, pledge, providers, historyLink }: Props
             </p>
           )}
         </div>
-        <div className="rounded-xl bg-gray-50 px-4 py-3 text-sm dark:bg-white/[0.04]">
-          <p className="flex items-center gap-2 font-semibold text-gray-800 dark:text-white/85">{monthLabel(m.month)} <StatusBadge status={m.status} /></p>
-          <p className="mt-1 tabular-nums text-gray-600 dark:text-white/65">{naira(m.receivedKobo)} of {naira(m.expectedKobo)}</p>
+        <div className="w-full rounded-xl bg-gray-50 px-4 py-3 text-sm dark:bg-white/[0.04] sm:w-auto sm:min-w-64">
+          <h3 className="font-bold text-gray-800 dark:text-white/85">My pledge so far</h3>
+          <dl className="mt-2 space-y-1 text-gray-600 dark:text-white/65">
+            <div className="flex justify-between gap-6"><dt>Pledged every month</dt><dd className="font-bold tabular-nums text-gray-900 dark:text-white">{naira(pledge.monthlyAmountKobo)}</dd></div>
+            <div className="flex justify-between gap-6"><dt>Given so far</dt><dd className="font-bold tabular-nums text-emerald-700 dark:text-emerald-300">{naira(given)}</dd></div>
+          </dl>
+          {(m.expectedKobo > 0 || m.receivedKobo > 0) && (
+            <div className="mt-3 border-t border-gray-200 pt-2 dark:border-white/10">
+              <p className="flex items-center gap-2 font-semibold text-gray-800 dark:text-white/85">{monthLabel(m.month)} <StatusBadge status={m.status} /></p>
+              <p className="mt-1 tabular-nums text-gray-600 dark:text-white/65">{naira(m.receivedKobo)} of {naira(m.expectedKobo)}</p>
+            </div>
+          )}
         </div>
       </div>
+
+      <div className="mt-4 empty:hidden"><PledgeTotals together={together} /></div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setGiving(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#87102C] px-4 text-sm font-bold text-white hover:bg-[#6f0d24]">

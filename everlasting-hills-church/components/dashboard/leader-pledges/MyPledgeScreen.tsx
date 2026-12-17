@@ -7,6 +7,7 @@ import { MyCommitment } from "./MyCommitment";
 import { MyGiving } from "./MyGiving";
 import { RecordPaymentSection } from "./RecordPaymentSection";
 import { PledgeForm } from "./PledgeForm";
+import { PledgeTotals } from "./PledgeTotals";
 
 const card = "rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03] sm:p-6";
 
@@ -36,7 +37,7 @@ export default function MyPledgeScreen() {
   else if (live.pledge) {
     body = (
       <>
-        <MyCommitment campaign={live.campaign} pledge={live.pledge} providers={live.providers} />
+        <MyCommitment campaign={live.campaign} pledge={live.pledge} providers={live.providers} together={live.together} />
         <RecordPaymentSection pledge={live.pledge} />
         <MyGiving pledge={live.pledge} campaignTitle={live.campaign.title} />
       </>
@@ -48,6 +49,7 @@ export default function MyPledgeScreen() {
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#87102C] dark:text-[#f2b84b]">Leaders · {live.campaign.title}</p>
         <h2 className="mt-1 text-lg font-bold text-gray-900 dark:text-white">Make your monthly commitment</h2>
         {live.campaign.description && <p className="mt-1 text-sm text-gray-600 dark:text-white/70">{live.campaign.description}</p>}
+        <div className="mt-4"><PledgeTotals together={live.together} /></div>
         <div className="mt-5"><PledgeForm campaign={live.campaign} onDone={() => undefined} /></div>
         <p className="mt-5 text-sm text-gray-600 dark:text-white/70">Each month, give online or pay into the Building Project account:</p>
         <RemittanceAccount tone="surface" className="mt-2" />

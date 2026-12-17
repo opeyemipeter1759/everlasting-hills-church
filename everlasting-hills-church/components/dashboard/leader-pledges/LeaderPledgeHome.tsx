@@ -6,6 +6,7 @@ import FormModal from "@/components/ui/overlay/FormModal";
 import { usePledgeAction, useMyPledge, type Me } from "@/lib/api/leader-pledges";
 import { MyCommitment } from "./MyCommitment";
 import { PledgeForm } from "./PledgeForm";
+import { PledgeTotals } from "./PledgeTotals";
 
 /**
  * Leaders' pledges on the dashboard home, for leaders only (the API answers
@@ -31,7 +32,7 @@ export function LeaderPledgeHome() {
 
   if (!live?.campaign) return null;
   const { campaign, pledge } = live;
-  if (pledge) return <MyCommitment campaign={campaign} pledge={pledge} providers={live.providers} historyLink />;
+  if (pledge) return <MyCommitment campaign={campaign} pledge={pledge} providers={live.providers} together={live.together} historyLink />;
 
   return (
     <>
@@ -48,6 +49,7 @@ export function LeaderPledgeHome() {
           </button>
         </div>
       </section>
+      {live.together && <section aria-label="Leaders' pledges so far" className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03]"><PledgeTotals together={live.together} /></section>}
       <FormModal open={open} title="My monthly commitment" subtitle={campaign.title} onClose={() => setOpen(false)}>
         <div className="space-y-4">
           <PledgeForm campaign={campaign} onDone={() => setOpen(false)} />

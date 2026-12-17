@@ -55,20 +55,31 @@ export class LeaderPledgesService {
     });
   }
 
+  /** All leaders' pledges to a campaign added up, for leaders to see: totals only, never a name or a single pledge. */
+  private async together(campaignId: string) {
+    const [pledged, given] = await Promise.all([
+      this.prisma.leaderPledge.aggregate({ where: { tenantId: this.tenantId, campaignId, status: 'ACTIVE' }, _sum: { monthlyAmountKobo: true } }),
+      this.prisma.leaderPledgePayment.aggregate({ where: { tenantId: this.tenantId, Pledge: { campaignId } }, _sum: { amountKobo: true } }),
+    ]);
+    return { pledgedMonthlyKobo: k(pledged._sum.monthlyAmountKobo ?? 0n), givenKobo: k(given._sum.amountKobo ?? 0n) };
+  }
+
   /** What the dashboard shows a leader. Not eligible: just that, and nothing else. */
   async me(actor: AuthUser, now = new Date()) {
     if (!(await this.eligibility.isEligible(actor))) return { eligible: false as const };
     const profileId = actor.profileId!;
     const campaign = await this.activeCampaign();
     if (!campaign) return { eligible: true as const, campaign: null, pledge: null, prompt: false, providers: this.giving.available() };
-    const [pledge, snooze] = await Promise.all([
+    const [pledge, snooze, together] = await Promise.all([
       this.livePledge(campaign.id, profileId),
       this.prisma.leaderPledgePromptState.findUnique({ where: { profileId_campaignId: { profileId, campaignId: campaign.id } } }),
+      this.together(campaign.id),
     ]);
     return {
       eligible: true as const,
       campaign: { id: campaign.id, title: campaign.title, description: campaign.description, minPledgeKobo: k(campaign.minPledgeKobo), startMonth: campaign.startMonth, endMonth: campaign.endMonth },
       pledge: pledge ? this.view(pledge, now) : null,
+      together,
       prompt: !pledge && !(snooze && snooze.snoozedUntil > now),
       providers: this.giving.available(),
       today: lagosToday(now),

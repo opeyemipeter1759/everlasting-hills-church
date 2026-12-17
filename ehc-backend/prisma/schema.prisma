@@ -1283,6 +1283,7 @@ model Profile {
   CounsellingSessionsLed        CounsellingSession[]         @relation("CounsellingSessionCounsellor")
   CounsellingApplicationsOwned  CounsellingApplication[]     @relation("CounsellingApplicationApplicant")
   MarriageMinistryOf            MarriageMinistryAssignment[]
+  PledgeLeaderOf                PledgeLeader[]
   userId                        String                       @unique
   /// DEPRECATED: no longer the source of truth for authorization. Effective roles
   /// are derived from RoleGrant + assignments (UnitLeadAssignment, DepartmentHead,
@@ -1898,6 +1899,7 @@ model Tenant {
   slug                           String                           @unique
   createdAt                      DateTime                         @default(now())
   PledgeSettings                 PledgeSettings?
+  PledgeLeader                   PledgeLeader[]
   PledgeCampaign                 PledgeCampaign[]
   LeaderPledge                   LeaderPledge[]
   LeaderPledgeRevision           LeaderPledgeRevision[]
@@ -3222,14 +3224,14 @@ enum NavGrantAccess {
 /// UNIT_MEMBER/UNIT_LEAD rows for the same unit slip past a unique
 /// constraint. MEMBER stores Profile.id; UNIT_MEMBER/UNIT_LEAD store Unit.id.
 model NavPermissionGrant {
-  id        String       @id
+  id        String         @id
   tenantId  String
   itemHref  String
   type      NavGrantType
   targetId  String
   access    NavGrantAccess @default(FULL)
-  createdAt DateTime     @default(now())
-  Tenant    Tenant       @relation(fields: [tenantId], references: [id])
+  createdAt DateTime       @default(now())
+  Tenant    Tenant         @relation(fields: [tenantId], references: [id])
 
   @@unique([tenantId, itemHref, type, targetId])
   @@index([tenantId, itemHref])
@@ -5351,6 +5353,20 @@ model PledgeSettings {
   Tenant        Tenant   @relation(fields: [tenantId], references: [id])
 }
 
+/// Someone an admin names as a leader for pledging although they hold no role
+/// or unit. It grants nothing else.
+model PledgeLeader {
+  tenantId  String
+  profileId String
+  addedById String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  Tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  Profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, profileId])
+  @@index([profileId])
+}
+
 /// A church target leaders pledge towards. At most one ACTIVE per church (partial unique index in SQL).
 model PledgeCampaign {
   id                String               @id
@@ -5418,22 +5434,22 @@ model LeaderPledgeRevision {
 
 /// Money received against a pledge for a month: online (gateway reference) or recorded by an admin.
 model LeaderPledgePayment {
-  id           String              @id
-  tenantId     String
-  pledgeId     String
-  periodMonth  String
-  amountKobo   BigInt
-  method       PledgePaymentMethod
+  id            String              @id
+  tenantId      String
+  pledgeId      String
+  periodMonth   String
+  amountKobo    BigInt
+  method        PledgePaymentMethod
   /// Gateway or bank reference. Unique, so a webhook delivered twice is written once.
-  reference    String?             @unique
-  recordedById String?
-  note         String?
+  reference     String?             @unique
+  recordedById  String?
+  note          String?
   /// Key of a bank statement or receipt in the private "pledge-statements" bucket.
   statementPath String?
-  paidAt       DateTime            @db.Timestamptz(3)
-  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
-  Tenant       Tenant              @relation(fields: [tenantId], references: [id])
-  Pledge       LeaderPledge        @relation(fields: [pledgeId], references: [id], onDelete: Cascade)
+  paidAt        DateTime            @db.Timestamptz(3)
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  Tenant        Tenant              @relation(fields: [tenantId], references: [id])
+  Pledge        LeaderPledge        @relation(fields: [pledgeId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, periodMonth])
   @@index([pledgeId, periodMonth])

@@ -83,6 +83,9 @@ export type OwnPayment = z.infer<typeof ownPaymentSchema>;
 
 export const monthQuerySchema = z.object({ month: month.optional(), campaignId: z.string().trim().min(1).optional() });
 
+/** The member to count as a leader for pledging. */
+export const addLeaderSchema = z.object({ profileId: z.string().trim().min(1, 'Choose a member') });
+
 export const settingsSchema = z.object({
   eligibleRoles: z
     .array(z.enum(['SUPER_ADMIN', 'PASTOR', 'ADMIN', 'ADMIN_HEAD', 'HOD', 'HEAD_USHER', 'FINANCE_HEAD', 'UNIT_LEAD', 'FIRST_TIMER_CONTACT', 'MARRIAGE_MINISTRY']))
