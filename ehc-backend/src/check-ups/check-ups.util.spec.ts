@@ -1,4 +1,4 @@
-import { deal, normalizeGender, type DealLeader, type DealSubject } from './check-ups.util';
+import { deal, monthLabel, monthRange, normalizeGender, type DealLeader, type DealSubject } from './check-ups.util';
 
 const subjects = (n: number, gender: DealSubject['gender'], category: DealSubject['category'] = 'MEMBER'): DealSubject[] =>
   Array.from({ length: n }, (_, i) => ({ kind: 'MEMBER' as const, id: `${gender}-${category}-${i}`, category, gender }));
@@ -45,5 +45,17 @@ describe('deal', () => {
   it('never uses a leader whose own gender is unknown', () => {
     const out = deal(subjects(30, 'MALE'), leaders);
     expect(out.some((d) => d.leaderId === 'nobody')).toBe(false);
+  });
+});
+
+describe('monthRange / monthLabel', () => {
+  it('runs from midnight on the 1st in Lagos to midnight on the next 1st', () => {
+    const { start, end } = monthRange('2026-12');
+    expect(start.toISOString()).toBe('2026-11-30T23:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-12-31T23:00:00.000Z');
+  });
+
+  it('names the month', () => {
+    expect(monthLabel('2027-01')).toBe('January 2027');
   });
 });

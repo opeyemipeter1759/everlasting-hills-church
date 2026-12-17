@@ -26,6 +26,13 @@ export const field =
 
 export const failed = (err: unknown) => showToast.error((err as { message?: string })?.message ?? "That could not be saved. Please try again.");
 
+/** "2027-01" → "January 2027". */
+export const monthText = (month: string) =>
+  new Date(`${month}-15T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** This month in Lagos, "YYYY-MM". */
+export const thisMonth = () => new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" }).slice(0, 7);
+
 export const dayText = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
 

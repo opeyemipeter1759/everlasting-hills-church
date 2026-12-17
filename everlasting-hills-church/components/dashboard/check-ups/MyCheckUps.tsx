@@ -6,7 +6,7 @@ import { CheckInDialog } from "@/components/dashboard/care-check-ins/CheckInDial
 import { MemberAvatar } from "@/components/ui/display/MemberAvatar";
 import { useMyCheckUps, type MyCheckUps as Data } from "@/lib/api/check-ups";
 import type { CheckInPerson } from "@/lib/api/care-check-ins";
-import { FeedbackBadge, GROUP_CHIP, GROUP_LABEL, dayText } from "./labels";
+import { FeedbackBadge, GROUP_CHIP, GROUP_LABEL, dayText, monthText } from "./labels";
 
 type Item = Data["items"][number];
 
@@ -39,7 +39,7 @@ export default function MyCheckUps() {
               <UserCheck size={19} aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-2xl font-black tracking-tight">My check-ups</h1>
+              <h1 className="text-2xl font-black tracking-tight">My check-ups{data?.round ? ` · ${monthText(data.round.month)}` : ""}</h1>
               <p className="mt-1 max-w-lg text-sm text-white/75">
                 Call, text or visit each person, then send feedback on how they are. The church leadership sees it, and it goes on
                 their Follow Up thread under your name.
@@ -70,14 +70,14 @@ export default function MyCheckUps() {
         </div>
       ) : (
         <>
-          {data.round?.approvedAt && <p className="text-xs text-gray-500 dark:text-white/45">Assigned {dayText(data.round.approvedAt)}.</p>}
+          {data.round?.approvedAt && <p className="text-xs text-gray-500 dark:text-white/45">For {monthText(data.round.month)}, assigned {dayText(data.round.approvedAt)}.</p>}
           <ul className="grid gap-3 sm:grid-cols-2">
             {sorted.map((i) => <Card key={i.id} item={i} onFeedback={() => i.person && setPerson(i.person)} />)}
           </ul>
         </>
       )}
 
-      <CheckInDialog open={!!person} onClose={() => setPerson(null)} person={person} />
+      <CheckInDialog open={!!person} onClose={() => setPerson(null)} person={person} endpoint="/check-ups/mine/feedback" />
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { useMe, useMyUnits, useMyMemberships, useMyDepartmentUnits } from '@/lib
 import { useApprovalsAccess } from '@/lib/api/approvals';
 import { useMarriageAccess } from '@/lib/api/premarital';
 import { usePledgeEligible } from '@/lib/api/leader-pledges';
+import { useCheckUpEligible } from '@/lib/api/check-ups';
 import { canRoleAccessItem, toNavPermissionsMap, useMyNavGrantedHrefs, useNavPermissions } from '@/lib/nav-permissions';
 import { getInitials, truncateText } from '@/utils/stringUtils';
 import { SidebarSkeleton } from '@/components/ui/skeleton/SidebarSkeleton';
@@ -112,6 +113,8 @@ const AppSidebar: React.FC = () => {
   const { data: approvalsAccess } = useApprovalsAccess(canAccessRole('UNIT_LEAD'));
   const { data: marriage } = useMarriageAccess();
   const { data: pledgeLeader } = usePledgeEligible(canAccessRole('MEMBER'));
+  const roleLeader = activeRoles.some((r) => r !== 'MEMBER');
+  const { data: checkUpLeader } = useCheckUpEligible(canAccessRole('MEMBER') && !roleLeader);
   // Per-item role overrides (Roles > Permissions page); while loading, items fall back to their static minRole.
   const { data: navPermissionEntries } = useNavPermissions();
   const navPermissionsMap = useMemo(() => toNavPermissionsMap(navPermissionEntries ?? []), [navPermissionEntries]);
@@ -146,7 +149,7 @@ const AppSidebar: React.FC = () => {
             if (item.requiresAccess === 'marriage' && !marriage?.tier && !marriage?.counsellor) return false;
             if (item.requiresAccess === 'marriageStaff' && !marriage?.tier) return false;
             if (item.requiresAccess === 'couple' && !marriage?.couple) return false;
-            if (item.requiresAccess === 'leader' && !activeRoles.some((r) => r !== 'MEMBER')) return false;
+            if (item.requiresAccess === 'leader' && !roleLeader && !checkUpLeader) return false;
             if (item.requiresAccess === 'pledgeLeader' && !pledgeLeader) return false;
             // Audio Production members were admitted above; everyone else needs
             // PASTOR+ or a named grant for the page (the item's minRole is

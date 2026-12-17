@@ -12,18 +12,20 @@ interface Args {
   to: string;
   firstName: string;
   people: CheckUpPersonLine[];
+  /** The month the round is for, e.g. "January 2027". */
+  month: string;
   appUrl: string;
   /** True when this is one person added to an approved round, not the round's full list. */
   addition?: boolean;
 }
 
 /** Tells a leader who they are checking up on, with phone numbers so they can call straight away. */
-export function buildCheckUpAssignedEmail({ to, firstName, people, appUrl, addition = false }: Args): SendEmailPayload {
+export function buildCheckUpAssignedEmail({ to, firstName, people, month, appUrl, addition = false }: Args): SendEmailPayload {
   const url = `${appUrl.replace(/\/$/, '')}/dashboard/check-ups`;
   const n = people.length;
   const intro = addition
-    ? `${n === 1 ? 'Someone has' : `${n} people have`} been added to the people you are checking up on:`
-    : `You have been asked to check up on ${n === 1 ? 'this person' : `these ${n} people`}:`;
+    ? `${n === 1 ? 'Someone has' : `${n} people have`} been added to the people you are checking up on in ${month}:`
+    : `In ${month}, you have been asked to check up on ${n === 1 ? 'this person' : `these ${n} people`}:`;
 
   const text = [
     greetingText(firstName),
@@ -56,9 +58,9 @@ export function buildCheckUpAssignedEmail({ to, firstName, people, appUrl, addit
 
   return {
     to,
-    subject: addition ? 'Someone new to check up on' : `Your check-up list: ${n} ${n === 1 ? 'person' : 'people'}`,
+    subject: addition ? `Someone new to check up on in ${month}` : `Your check-ups for ${month}: ${n} ${n === 1 ? 'person' : 'people'}`,
     text,
-    html: renderEmailLayout({ heading: 'People to check up on', bodyHtml, cta: { label: 'Send feedback', href: url } }),
+    html: renderEmailLayout({ heading: `People to check up on in ${month}`, bodyHtml, cta: { label: 'Send feedback', href: url } }),
     tag: 'check-up-assigned',
     memberOnly: true,
   };

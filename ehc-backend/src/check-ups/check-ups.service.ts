@@ -4,6 +4,9 @@ import { CheckUpRoundStatus, type CheckUpAssignment, type CheckUpRound } from '@
 import { randomUUID } from 'crypto';
 import type { AuthUser } from '../auth/types/auth-user';
 import { CareCheckInsPeopleService, type CheckInPerson } from '../care-check-ins/care-check-ins-people.service';
+import { CareCheckInsService } from '../care-check-ins/care-check-ins.service';
+import type { CreateCheckIn } from '../care-check-ins/care-check-ins.schema';
+import { isLeader } from '../care-check-ins/care-check-ins.util';
 import type { Env } from '../config/env.validation';
 import { MailDispatcher } from '../jobs/mail-dispatcher';
 import { buildCheckUpAssignedEmail, type CheckUpPersonLine } from '../notifications/templates/check-up-assigned.email';
@@ -11,11 +14,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { checkUpsWorkbook } from './check-ups-export';
 import { CheckUpsPoolService, type PoolLeader } from './check-ups-pool.service';
 import type { GenerateRound } from './check-ups.schema';
-import { deal, type Category } from './check-ups.util';
+import { deal, monthLabel, monthRange, type Category } from './check-ups.util';
 
 export const GROUP_LABEL: Record<string, string> = { MEMBER: 'Member', WORKER: 'Worker', VISITOR: 'First-timer' };
 
-/** What the leader has sent back about this person since the round was approved. */
+/** What the leader has sent back about this person during the round's month. */
 export interface CheckUpFeedback {
   count: number;
   lastAt: string | null;
@@ -54,6 +57,7 @@ export class CheckUpsService {
     private readonly prisma: PrismaService,
     private readonly pool: CheckUpsPoolService,
     private readonly people: CareCheckInsPeopleService,
+    private readonly checkIns: CareCheckInsService,
     private readonly mail: MailDispatcher,
     config: ConfigService<Env, true>,
   ) {
@@ -68,7 +72,7 @@ export class CheckUpsService {
     const leaders = await this.pool.leaders();
     const round = await this.latest();
     const inForce = round?.status === CheckUpRoundStatus.DRAFT ? await this.latest(CheckUpRoundStatus.APPROVED) : null;
-    const leaderList = leaders.map((l) => ({ id: l.id, name: l.name, photoUrl: l.photoUrl, gender: l.gender }));
+    const leaderList = leaders.map((l) => ({ id: l.id, name: l.name, photoUrl: l.photoUrl, gender: l.gender, added: l.added }));
     if (!round) return { round: null, inForce: null, leaders: leaderList };
 
     const rows = await this.prisma.checkUpAssignment.findMany({ where: { roundId: round.id }, orderBy: { createdAt: 'asc' } });
@@ -82,9 +86,32 @@ export class CheckUpsService {
   }
 
   /** The newest round as an Excel workbook, or null when there is no round yet. */
-  async exportWorkbook(): Promise<Buffer | null> {
+  async exportWorkbook(): Promise<{ buffer: Buffer; month: string } | null> {
     const view = await this.adminView();
-    return view.round ? checkUpsWorkbook(view.items ?? []) : null;
+    return view.round ? { buffer: checkUpsWorkbook(view.items ?? []), month: view.round.month } : null;
+  }
+
+  /** Add a member as a check-up leader by name: they need no role or unit. */
+  async addLeader(actor: AuthUser, memberId: string) {
+    const member = await this.prisma.member.findFirst({
+      where: { id: memberId, tenantId: this.tenantId },
+      select: { id: true, status: true, firstName: true, lastName: true },
+    });
+    if (!member) throw new NotFoundException('That member could not be found');
+    if (member.status !== 'ACTIVE') throw new BadRequestException(`${member.firstName} is not an active member.`);
+    await this.prisma.checkUpLeader.upsert({
+      where: { tenantId_memberId: { tenantId: this.tenantId, memberId } },
+      create: { tenantId: this.tenantId, memberId, addedById: actor.profileId ?? actor.userId },
+      update: {},
+    });
+    this.logger.log(`Check-up leader ${memberId} added by ${actor.email}`);
+    return this.adminView();
+  }
+
+  /** Take a leader added by name off the list. People already given to them keep them until moved. */
+  async removeLeader(memberId: string) {
+    await this.prisma.checkUpLeader.deleteMany({ where: { tenantId: this.tenantId, memberId } });
+    return this.adminView();
   }
 
   /** Shuffle a new draft. A draft already under review is replaced; the round in force stays in force until this one is approved. */
@@ -107,6 +134,7 @@ export class CheckUpsService {
         data: {
           id: roundId,
           tenantId: this.tenantId,
+          month: input.month,
           groups: [...new Set(input.groups)],
           visitorDays: input.visitorDays,
           createdById: actor.profileId ?? actor.userId,
@@ -124,7 +152,7 @@ export class CheckUpsService {
         })),
       }),
     ]);
-    this.logger.log(`Check-up round ${roundId}: ${dealt.length} people among ${leaders.length} leaders, by ${actor.email}`);
+    this.logger.log(`Check-up round ${roundId} (${input.month}): ${dealt.length} people among ${leaders.length} leaders, by ${actor.email}`);
     return this.adminView();
   }
 
@@ -155,7 +183,7 @@ export class CheckUpsService {
 
     const approved = row.Round.status === CheckUpRoundStatus.APPROVED;
     await this.prisma.checkUpAssignment.update({ where: { id: row.id }, data: { leaderId, notifiedAt: null } });
-    if (approved && leader) await this.notify(leader, [row], true);
+    if (approved && leader) await this.notify(leader, [row], row.Round.month, true);
     return this.adminView();
   }
 
@@ -181,6 +209,7 @@ export class CheckUpsService {
     for (const r of rows) byLeader.set(r.leaderId!, [...(byLeader.get(r.leaderId!) ?? []), r]);
     // Emails go out after the response; a slow mail provider must not hold up the admin.
     void this.notifyAll(
+      round.month,
       [...byLeader].flatMap(([id, list]) => (leaders.has(id) ? [{ leader: leaders.get(id)!, rows: list }] : [])),
     ).catch((err) => this.logger.error(`Check-up emails for round ${round.id} failed: ${(err as Error).message}`));
 
@@ -209,12 +238,53 @@ export class CheckUpsService {
     return { round: this.roundSummary(round), items: items.map(({ leader: _leader, ...rest }) => rest) };
   }
 
+  /** Whether the caller should see My Check-ups: a leader by role, one added by name, or someone with people to check up on. */
+  async eligible(actor: AuthUser): Promise<{ leader: boolean }> {
+    if (isLeader(actor)) return { leader: true };
+    if (!actor.memberId) return { leader: false };
+    const added = await this.prisma.checkUpLeader.findUnique({ where: { memberId: actor.memberId }, select: { memberId: true } });
+    if (added) return { leader: true };
+    const round = await this.latest(CheckUpRoundStatus.APPROVED);
+    const assigned = round ? await this.prisma.checkUpAssignment.count({ where: { roundId: round.id, leaderId: actor.memberId } }) : 0;
+    return { leader: assigned > 0 };
+  }
+
+  /**
+   * Feedback on someone the caller was given in the round in force. It is an
+   * ordinary check-in, so a leader added by name (with no role) can send it,
+   * but only about their own people.
+   */
+  async sendFeedback(actor: AuthUser, input: CreateCheckIn) {
+    const round = actor.memberId ? await this.latest(CheckUpRoundStatus.APPROVED) : null;
+    // A first-timer on the list who has since become a member may come back as the member.
+    const visitorIds =
+      input.subjectKind === 'MEMBER'
+        ? (await this.prisma.visitor.findMany({ where: { convertedToMemberId: input.subjectId }, select: { id: true } })).map((v) => v.id)
+        : [];
+    const mine = round
+      ? await this.prisma.checkUpAssignment.findFirst({
+          where: {
+            roundId: round.id,
+            leaderId: actor.memberId,
+            OR: [
+              { subjectKind: input.subjectKind, subjectId: input.subjectId },
+              ...(visitorIds.length ? [{ subjectKind: 'VISITOR', subjectId: { in: visitorIds } }] : []),
+            ],
+          },
+          select: { id: true },
+        })
+      : null;
+    if (!mine) throw new ForbiddenException('This person is not on your check-up list.');
+    return this.checkIns.create(actor, input, { assigned: true });
+  }
+
   // ── Internals ─────────────────────────────────────────────────────────────
 
+  /** The newest round; with APPROVED, the one in force: the latest month, then the latest approved for it. */
   private latest(status?: CheckUpRoundStatus) {
     return this.prisma.checkUpRound.findFirst({
       where: { tenantId: this.tenantId, ...(status ? { status } : {}) },
-      orderBy: { createdAt: 'desc' },
+      orderBy: status === CheckUpRoundStatus.APPROVED ? [{ month: 'desc' }, { createdAt: 'desc' }] : { createdAt: 'desc' },
     });
   }
 
@@ -228,6 +298,7 @@ export class CheckUpsService {
     return {
       id: r.id,
       status: r.status,
+      month: r.month,
       groups: r.groups as Category[],
       visitorDays: r.visitorDays,
       createdAt: r.createdAt.toISOString(),
@@ -269,8 +340,8 @@ export class CheckUpsService {
   }
 
   /**
-   * Each assigned leader's check-ins on their person since the round was
-   * approved. A first-timer who has since become a member is checked in on as
+   * Each assigned leader's check-ins on their person during the round's month
+   * (once it is approved). A first-timer who has since become a member is checked in on as
    * the member, so both ids count.
    */
   private async feedback(
@@ -292,7 +363,7 @@ export class CheckUpsService {
     const checkIns = await this.prisma.careCheckIn.findMany({
       where: {
         tenantId: this.tenantId,
-        createdAt: { gte: round.approvedAt },
+        contactedAt: { gte: monthRange(round.month).start, lt: monthRange(round.month).end },
         authorId: { in: authorIds },
         subjectId: { in: [...rows.map((r) => r.subjectId), ...memberOf.values()] },
       },
@@ -318,16 +389,16 @@ export class CheckUpsService {
   }
 
   /** One email per leader, paced for the mail provider's rate limit. */
-  private async notifyAll(batches: { leader: PoolLeader; rows: CheckUpAssignment[] }[]) {
+  private async notifyAll(month: string, batches: { leader: PoolLeader; rows: CheckUpAssignment[] }[]) {
     const BATCH = 8;
     for (let i = 0; i < batches.length; i += BATCH) {
-      await Promise.all(batches.slice(i, i + BATCH).map((b) => this.notify(b.leader, b.rows, false)));
+      await Promise.all(batches.slice(i, i + BATCH).map((b) => this.notify(b.leader, b.rows, month, false)));
       // Resend allows 10 req/s; same pacing as the other bulk senders.
       if (i + BATCH < batches.length) await new Promise((r) => setTimeout(r, 1_100));
     }
   }
 
-  private async notify(leader: PoolLeader, rows: CheckUpAssignment[], addition: boolean) {
+  private async notify(leader: PoolLeader, rows: CheckUpAssignment[], month: string, addition: boolean) {
     if (!leader.email) {
       this.logger.warn(`Check-up leader ${leader.id} has no email; not notified`);
       return;
@@ -340,7 +411,7 @@ export class CheckUpsService {
       })
       .sort((a, b) => a.name.localeCompare(b.name));
     try {
-      await this.mail.dispatch(buildCheckUpAssignedEmail({ to: leader.email, firstName: leader.firstName, people: lines, appUrl: this.appUrl, addition }));
+      await this.mail.dispatch(buildCheckUpAssignedEmail({ to: leader.email, firstName: leader.firstName, people: lines, month: monthLabel(month), appUrl: this.appUrl, addition }));
       await this.prisma.checkUpAssignment.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { notifiedAt: new Date() } });
     } catch (err) {
       this.logger.warn(`Check-up email to leader ${leader.id} failed: ${(err as Error).message}`);
