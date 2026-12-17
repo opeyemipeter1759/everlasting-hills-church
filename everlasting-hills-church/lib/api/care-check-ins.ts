@@ -124,10 +124,11 @@ export function useCheckInAuthors() {
 }
 
 /** Log a check-in; refreshes every list it appears on, the person's Follow Up thread included. */
-export function useLogCheckIn() {
+/** `path`: where to post it; Check-ups sends feedback through its own route, for leaders added by name. */
+export function useLogCheckIn(path = "/care-check-ins") {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: NewCheckIn) => api.post<CheckIn>("/care-check-ins", body),
+    mutationFn: (body: NewCheckIn) => api.post<CheckIn>(path, body),
     onSuccess: (saved) => {
       void qc.invalidateQueries({ queryKey: ROOT });
       void qc.invalidateQueries({ queryKey: ["follow-up", "notes", saved.subject.kind, saved.subject.id] });

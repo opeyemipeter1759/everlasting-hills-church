@@ -13,12 +13,14 @@ interface Props {
   onClose: () => void;
   /** Skip the search: the check-in is about this person. */
   person?: CheckInPerson | null;
+  /** Post somewhere other than /care-check-ins (Check-ups feedback). */
+  endpoint?: string;
 }
 
 /** Log a check-in: find the person, then record the conversation. */
-export function CheckInDialog({ open, onClose, person: fixed = null }: Props) {
+export function CheckInDialog({ open, onClose, person: fixed = null, endpoint }: Props) {
   const [person, setPerson] = useState<CheckInPerson | null>(fixed);
-  const log = useLogCheckIn();
+  const log = useLogCheckIn(endpoint);
 
   // A fresh start each time it opens.
   useEffect(() => {

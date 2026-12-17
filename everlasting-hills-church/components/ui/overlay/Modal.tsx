@@ -9,10 +9,10 @@ interface ModalProps {
   title: string;
   description?: string;
   children: React.ReactNode;
-  maxWidth?: "sm" | "md" | "lg";
+  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
 }
 
-const MAX_W = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg" };
+const MAX_W = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg", xl: "max-w-2xl", "2xl": "max-w-3xl" };
 
 export default function Modal({ open, onClose, title, description, children, maxWidth = "md" }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);

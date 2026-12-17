@@ -69,3 +69,16 @@ export function deal<S extends DealSubject>(
   for (const subject of subjects) if (!subject.gender) out.push({ subject, leaderId: null });
   return out;
 }
+
+/** The instants a "YYYY-MM" month starts and ends in Africa/Lagos (UTC+1, no daylight saving). */
+export function monthRange(month: string): { start: Date; end: Date } {
+  const [y, m] = month.split('-').map(Number);
+  const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+  return { start: new Date(`${month}-01T00:00:00+01:00`), end: new Date(`${next}-01T00:00:00+01:00`) };
+}
+
+/** "2027-01" → "January 2027". */
+export function monthLabel(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 15)).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+}

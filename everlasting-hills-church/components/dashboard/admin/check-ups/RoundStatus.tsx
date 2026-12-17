@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, Lock, X } from "lucide-react";
 import { showToast } from "@/components/ui/toast/toast";
 import { useApproveCheckUps, useDiscardCheckUps, type CheckUpsAdminView } from "@/lib/api/check-ups";
-import { GROUP_PLURAL, btnOutline, btnSolid, dayText, failed } from "@/components/dashboard/check-ups/labels";
+import { GROUP_PLURAL, btnOutline, btnSolid, dayText, failed, monthText } from "@/components/dashboard/check-ups/labels";
 
 interface Props {
   data: CheckUpsAdminView;
@@ -32,7 +32,7 @@ export function RoundStatus({ data, unassigned, leadersUsed }: Props) {
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-sm font-bold text-gray-900 dark:text-white">
             {approved ? <CheckCircle2 size={15} className="text-emerald-600" aria-hidden="true" /> : <AlertTriangle size={15} className="text-amber-600" aria-hidden="true" />}
-            {approved ? `Approved ${dayText(round.approvedAt!)}` : "Draft: leaders have not been told yet"}
+            {monthText(round.month)}: {approved ? `approved ${dayText(round.approvedAt!)}` : "draft, leaders have not been told yet"}
           </p>
           <p className="mt-1 text-xs text-gray-600 dark:text-white/60">
             {round.groups.map((g) => GROUP_PLURAL[g]).join(", ")}
@@ -40,7 +40,7 @@ export function RoundStatus({ data, unassigned, leadersUsed }: Props) {
           </p>
           {!approved && data.inForce && (
             <p className="mt-1 text-xs text-gray-600 dark:text-white/60">
-              Leaders still see the round approved {dayText(data.inForce.approvedAt!)} ({data.inForce.count} people) until you approve this one.
+              Leaders still see the {monthText(data.inForce.month)} round ({data.inForce.count} people) until you approve this one.
             </p>
           )}
           {approved && (

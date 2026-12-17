@@ -40,7 +40,7 @@ export default function CheckUpsAdmin() {
               <button
                 type="button"
                 className={btnOutline}
-                onClick={() => downloadCheckUpsXlsx().catch(() => showToast.error("The export could not be downloaded."))}
+                onClick={() => downloadCheckUpsXlsx(data.round!.month).catch(() => showToast.error("The export could not be downloaded."))}
               >
                 <Download size={13} aria-hidden="true" /> Export to Excel
               </button>
