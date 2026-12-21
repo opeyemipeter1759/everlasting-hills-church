@@ -53,6 +53,7 @@ export default function IntegrationBoard() {
           absentFrom: serviceId && attendance === "missed" ? serviceId : undefined,
         }}
         onPage={onPage}
+        exportTitle={service ? `Integration ${attendance === "came" ? "came to" : attendance === "missed" ? "missed" : ""} ${service.name} ${service.scheduledAt.slice(0, 10)}` : "Integration Team"}
         empty={service && attendance === "missed" ? `Nobody here missed ${service.name}.` : "Nobody matches these filters."}
         filters={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
