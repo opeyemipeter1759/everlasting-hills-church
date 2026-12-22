@@ -10,6 +10,7 @@ import { MasterListChips } from "./MasterListChips";
 import { MasterListPager } from "./MasterListPager";
 import { MasterListToolbar, useDebounced } from "./MasterListToolbar";
 import { NotesButton, useOpenLinkedThread } from "./MasterListNotes";
+import { ExportPipelineCsv } from "./ExportPipelineCsv";
 
 export const profileHref = (row: { visitorId: string }) => `/dashboard/follow-up/person/${row.visitorId}`;
 
@@ -31,6 +32,7 @@ export default function MasterListPipeline({
   empty,
   onPage,
   statuses,
+  exportTitle,
 }: {
   fixed?: Pick<PipelineQuery, "status" | "assigneeId" | "absentFrom" | "presentAt" | "integrated">;
   /** The chip it opens on; the viewer can change it. */
@@ -44,6 +46,8 @@ export default function MasterListPipeline({
   onPage?: (page: PipelinePage | undefined) => void;
   /** Which status chips to offer; every status when left out. */
   statuses?: PipelineStatus[];
+  /** Offer Export CSV of everyone the filters match, under this file name. */
+  exportTitle?: string;
 }) {
   const { year, month } = useMonthYearParams();
   const [status, setStatus] = useState<PipelineStatus | "">(defaultStatus);
@@ -83,6 +87,7 @@ export default function MasterListPipeline({
         onAssignee={fixed.assigneeId ? undefined : setAssigneeId}
       >
         {filters}
+        {exportTitle && <ExportPipelineCsv query={query} title={exportTitle} disabled={!data?.total} />}
       </MasterListToolbar>
 
       {!fixed.status && <MasterListChips counts={data?.counts} value={status} onChange={setStatus} statuses={statuses} />}
