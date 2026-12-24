@@ -11,6 +11,8 @@ const reopen = vi.fn();
 const startCountdown = vi.fn();
 const setTarget = vi.fn();
 const shuffleNow = vi.fn();
+const emailPartners = vi.fn();
+let emailedAt: string | null = null;
 vi.mock("@/lib/api/gift-exchange-draw", () => ({
   useGiftDraw: () => ({ data: response, isLoading: false, isError: false, refetch: vi.fn() }),
   useRedoGiftDraw: () => ({ mutate: redo, isPending: false }),
@@ -20,6 +22,8 @@ vi.mock("@/lib/api/gift-exchange-draw", () => ({
   useStartGiftCountdown: () => ({ mutate: startCountdown, isPending: false }),
   useSetGiftDrawTarget: () => ({ mutate: setTarget, isPending: false }),
   useShuffleGiftDrawNow: () => ({ mutate: shuffleNow, isPending: false }),
+  useGiftEmailStatus: () => ({ data: { emailedAt }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useEmailGiftPartners: () => ({ mutate: emailPartners, isPending: false }),
 }));
 vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -42,6 +46,7 @@ const draw = (over: Partial<GiftDraw> = {}): GiftDraw => ({
 
 afterEach(() => {
   cleanup();
+  emailedAt = null;
   vi.clearAllMocks();
 });
 
@@ -101,5 +106,32 @@ describe("gift partners (admin)", () => {
     expect(screen.queryByRole("button", { name: "Reshuffle" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Reopen/ }));
     expect(reopen).toHaveBeenCalledTimes(1);
+  });
+
+  it("emails partners only after approval, a date, and a look at the email", () => {
+    response = { opensAt: OPENS, draw: draw() };
+    const { unmount } = render(<GiftPairingPanel />);
+    expect(screen.queryByRole("button", { name: /Preview and send/ })).not.toBeInTheDocument();
+    unmount();
+
+    response = { opensAt: OPENS, draw: draw({ status: "APPROVED", approvedAt: "2026-12-06T09:30:00Z" }) };
+    render(<GiftPairingPanel />);
+    const preview = screen.getByRole("button", { name: /Preview and send/ });
+    expect(preview).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Gift exchange date"), { target: { value: "2026-12-26" } });
+    fireEvent.click(preview);
+    expect(screen.getByText("Saturday, 26 December 2026")).toBeInTheDocument();
+    expect(screen.getByText(/Send this to 5 members\?/)).toBeInTheDocument();
+    expect(emailPartners).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Yes, send emails/ }));
+    expect(emailPartners).toHaveBeenCalledWith("2026-12-26", expect.any(Object));
+  });
+
+  it("shows when members were emailed instead of the button", () => {
+    emailedAt = "2026-12-24T10:00:00Z";
+    response = { opensAt: OPENS, draw: draw({ status: "APPROVED", approvedAt: "2026-12-24T08:47:00Z" }) };
+    render(<GiftPairingPanel />);
+    expect(screen.getByText(/Members were emailed their partner Thursday/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Preview and send/ })).not.toBeInTheDocument();
   });
 });

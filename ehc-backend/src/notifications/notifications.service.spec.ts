@@ -11,8 +11,9 @@ import { NotificationsService } from './notifications.service';
  */
 
 const sendMock = jest.fn();
+const batchMock = jest.fn();
 jest.mock('resend', () => ({
-  Resend: jest.fn().mockImplementation(() => ({ emails: { send: sendMock } })),
+  Resend: jest.fn().mockImplementation(() => ({ emails: { send: sendMock }, batch: { send: batchMock } })),
 }));
 
 function makeService(
@@ -36,6 +37,7 @@ function makeService(
 
 beforeEach(() => {
   sendMock.mockReset();
+  batchMock.mockReset();
 });
 
 describe('NotificationsService.handleSendEmail', () => {
@@ -121,5 +123,23 @@ describe('NotificationsService.handleSendEmail', () => {
     });
 
     expect(sendMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('NotificationsService.deliverBatch', () => {
+  const emails = (n: number) => Array.from({ length: n }, (_, i) => ({ to: `m${i}@example.com`, subject: 'S', text: 'T', tag: 'gift-partner' }));
+
+  it('sends up to 100 emails per request, each batch with its own idempotency key', async () => {
+    batchMock.mockResolvedValue({ data: { data: [] }, error: null });
+    const { service } = makeService('re_test_key', 'a@b.com');
+    await service.deliverBatch(emails(101), 'key');
+    expect(batchMock.mock.calls.map(([batch, options]) => [batch.length, options.idempotencyKey])).toEqual([[100, 'key/0'], [1, 'key/1']]);
+    expect(batchMock.mock.calls[0][0][0]).toEqual({ from: 'Everlasting Hills <a@b.com>', to: 'm0@example.com', subject: 'S', text: 'T' });
+  });
+
+  it('throws when Resend refuses the batch or email is not set up', async () => {
+    batchMock.mockResolvedValue({ data: null, error: { name: 'validation_error', message: 'API key is invalid' } });
+    await expect(makeService('re_test_key').service.deliverBatch(emails(1), 'key')).rejects.toThrow('API key is invalid');
+    await expect(makeService(undefined).service.deliverBatch(emails(1), 'key')).rejects.toThrow('not set up');
   });
 });
