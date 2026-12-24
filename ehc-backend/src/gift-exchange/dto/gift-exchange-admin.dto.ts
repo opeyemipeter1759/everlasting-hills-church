@@ -1,11 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { GiftEntryStatus, GiftPairGroup } from '@prisma/client';
-import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class SetGiftDrawTargetDto {
   @ApiProperty({ description: 'The new countdown deadline as an ISO date-time' })
   @IsDateString()
   targetDate!: string;
+}
+
+export class EmailGiftPartnersDto {
+  @ApiProperty({ example: '2026-12-26', description: 'The day gifts are exchanged (Lagos), named in the email' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Choose the gift exchange date.' })
+  date!: string;
 }
 
 export class RedoGiftDrawDto {

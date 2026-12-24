@@ -6,7 +6,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/types/auth-user';
 import { GiftExchangeAdminService } from './gift-exchange-admin.service';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
-import { ListGiftEntriesQueryDto, RedoGiftDrawDto, RejectGiftEntryDto, SetGiftDrawTargetDto, SetGiftReceiverDto } from './dto/gift-exchange-admin.dto';
+import { GiftExchangeEmailsService } from './gift-exchange-emails.service';
+import { EmailGiftPartnersDto, ListGiftEntriesQueryDto, RedoGiftDrawDto, RejectGiftEntryDto, SetGiftDrawTargetDto, SetGiftReceiverDto } from './dto/gift-exchange-admin.dto';
 
 /** Admins (Admin, Admin Head, Pastor, Super Admin): who showed interest, and rejecting or reinstating an entry. */
 @ApiTags('gift-exchange')
@@ -17,6 +18,7 @@ export class GiftExchangeAdminController {
   constructor(
     private readonly admin: GiftExchangeAdminService,
     private readonly draws: GiftExchangeDrawService,
+    private readonly emails: GiftExchangeEmailsService,
   ) {}
 
   @Get('draw')
@@ -71,6 +73,20 @@ export class GiftExchangeAdminController {
   @ApiOperation({ summary: 'Take back approval so pairs can be changed; members stop seeing their match until approved again' })
   reopen() {
     return this.draws.reopen();
+  }
+
+  @Get('draw/emails')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'When members were emailed their partner for the current approval, if they were' })
+  emailStatus() {
+    return this.emails.status();
+  }
+
+  @Post('draw/emails')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Email every member in the approved draw who they buy for; once per approval' })
+  emailPartners(@CurrentUser() actor: AuthUser, @Body() body: EmailGiftPartnersDto) {
+    return this.emails.send(actor, body.date);
   }
 
   @Get('entries')

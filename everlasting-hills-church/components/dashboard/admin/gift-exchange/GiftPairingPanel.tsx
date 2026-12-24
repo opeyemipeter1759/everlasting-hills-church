@@ -7,6 +7,7 @@ import { useApproveGiftDraw, useGiftDraw, useRedoGiftDraw, useReopenGiftDraw, ty
 import { GiftDrawChanges, StatusBadge } from "./GiftDrawNotices";
 import GiftPairGroupCard from "./GiftPairGroupCard";
 import GiftDrawCountdownControls from "./GiftDrawCountdownControls";
+import GiftPartnerEmails from "./GiftPartnerEmails";
 import { GROUP_LABEL, btnOutline, btnSolid, failed, when } from "./gift-pairing-ui";
 
 /**
@@ -59,6 +60,8 @@ function DrawBody({ draw }: { draw: GiftDraw }) {
       </p>
 
       <GiftDrawChanges draw={draw} />
+
+      {!draft && <GiftPartnerEmails key={draw.approvedAt} total={total} />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {draw.groups.map((g) => (
