@@ -110,4 +110,27 @@ export class NotificationsService {
     this.logger.debug(`[${payload.tag}] email sent → ${recipientForLog(payload)} (id: ${data?.id ?? 'n/a'})`);
     return data?.id ?? null;
   }
+
+  /**
+   * Sends many different emails in one request and waits for the answer, so an
+   * admin can be told whether it worked. Each batch of 100 goes out whole or not
+   * at all, and repeating it with the same key within a day sends nothing twice.
+   * The caller has already checked the recipients are active members.
+   */
+  async deliverBatch(payloads: SendEmailPayload[], idempotencyKey: string): Promise<void> {
+    if (!this.resend) throw new Error('Email is not set up on this server.');
+    for (let i = 0; i < payloads.length; i += 100) {
+      const { error } = await this.resend.batch.send(
+        payloads.slice(i, i + 100).map((p) => ({
+          from: this.fromAddress,
+          to: p.to,
+          subject: p.subject,
+          text: p.text,
+          ...(p.html ? { html: p.html } : {}),
+        })),
+        { idempotencyKey: `${idempotencyKey}/${i / 100}` },
+      );
+      if (error) throw new Error(error.message);
+    }
+  }
 }

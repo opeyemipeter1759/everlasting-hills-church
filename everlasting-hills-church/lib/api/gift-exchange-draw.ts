@@ -72,3 +72,27 @@ export const useSetGiftReceiver = () =>
 export const useApproveGiftDraw = () => useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/approve", {}));
 
 export const useReopenGiftDraw = () => useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/reopen", {}));
+
+// ── Emailing members their partner ──────────────────────────────────────────────────────────
+
+const EMAILS = [...DRAW, "emails"] as const;
+
+export interface GiftEmailResult {
+  emailedAt: string;
+  sent: number;
+  /** Names of members in the draw with no email address or an inactive membership. */
+  notEmailed: string[];
+}
+
+/** When members were emailed their partner for the current approval; null when not yet. */
+export function useGiftEmailStatus() {
+  return useQuery({ queryKey: EMAILS, queryFn: () => api.get<{ emailedAt: string | null }>("/admin/gift-exchange/draw/emails") });
+}
+
+export function useEmailGiftPartners() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (date: string) => api.post<GiftEmailResult>("/admin/gift-exchange/draw/emails", { date }),
+    onSuccess: (res) => qc.setQueryData(EMAILS, { emailedAt: res.emailedAt }),
+  });
+}
