@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Building2, CheckCircle2, Church, HandCoins, Pencil, Users } from "lucide-react";
 import Drawer from "@/components/ui/overlay/Drawer";
 import {
@@ -11,6 +10,7 @@ import {
   useMyPledge,
   type Pledge,
 } from "@/lib/api/pledges";
+import { Levels } from "./PledgeLevels";
 import PledgeForm, { PLEDGE_INTRO } from "./PledgeForm";
 import RemittanceAccount from "@/components/pledge/RemittanceAccount";
 import PledgeProgress from "@/components/pledge/PledgeProgress";
@@ -20,7 +20,7 @@ import PledgeProgress from "@/components/pledge/PledgeProgress";
  *
  * Before a member pledges it is deliberately loud: the church asked for it to
  * be impossible to miss. Once they have pledged it quietens into a thank-you
- * with their pledge and a way to update it.
+ * with their pledge and a way to update it. Once it is fully paid the card goes.
  */
 
 interface PledgeAppealProps {
@@ -32,26 +32,6 @@ const longDate = (date: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${date}T12:00:00Z`),
   );
-
-/** Walls going up, the project's own picture. Still when motion is reduced. */
-function Levels() {
-  const still = useReducedMotion();
-  const bars = [0.45, 0.8, 0.6, 1, 0.7, 0.9, 0.5, 0.75, 0.95, 0.55, 0.85, 0.65];
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute bottom-0 right-4 flex h-28 items-end gap-1.5 opacity-40 sm:right-8 sm:h-40 sm:gap-2">
-      {bars.map((height, index) => (
-        <motion.span
-          key={index}
-          className="block w-2 origin-bottom rounded-t-full bg-[#f2b84b] sm:w-3"
-          style={{ height: `${height * 100}%` }}
-          initial={still ? undefined : { scaleY: 0 }}
-          animate={still ? undefined : { scaleY: 1 }}
-          transition={still ? undefined : { duration: 0.9, ease: "easeOut", delay: index * 0.08 }}
-        />
-      ))}
-    </div>
-  );
-}
 
 export function PledgeAppeal({ member, userEmail = "" }: PledgeAppealProps) {
   const { data: pledge, isLoading } = useMyPledge();
@@ -65,6 +45,9 @@ export function PledgeAppeal({ member, userEmail = "" }: PledgeAppealProps) {
   if (isLoading) {
     return <div aria-hidden="true" className="h-56 animate-pulse rounded-3xl bg-[#87102C]/10 dark:bg-white/5" />;
   }
+
+  // The drawer stays up long enough to say thank you if an update completes the pledge.
+  if (pledge && pledge.amount > 0 && pledge.balance <= 0 && !open) return null;
 
   const prefill = {
     fullName: member ? `${member.firstName} ${member.lastName}`.trim() : "",
