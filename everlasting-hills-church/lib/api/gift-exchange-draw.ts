@@ -73,20 +73,36 @@ export const useApproveGiftDraw = () => useDrawAction(() => api.post<GiftDrawRes
 
 export const useReopenGiftDraw = () => useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/reopen", {}));
 
-export interface GiftRemovalResponse extends GiftDrawResponse {
-  /** The one pair that changed; `emailed` is false if they could not be, or partners were never emailed. */
-  changed: { giverName: string; receiverName: string; emailed: boolean; partnersEmailed: boolean };
+export interface GiftChangeResponse extends GiftDrawResponse {
+  /** Everyone whose partner is new; `emailed` is false when they could not be, or partners were never emailed. */
+  changes: { giverName: string; receiverName: string; emailed: boolean }[];
+  partnersEmailed: boolean;
 }
 
-/** Takes a member out of the approved pairs and emails whoever was buying for them their new partner. */
-export function useRemoveFromGiftPairs() {
+/** One change to the approved pairs. Only the people whose partner changes are emailed. */
+export type GiftMemberChange =
+  | { action: "remove"; memberId: string }
+  | { action: "replace"; memberId: string; replacementId: string }
+  | { action: "move"; memberId: string; group: GiftPairGroup };
+
+export function useChangeGiftMember() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (memberId: string) => api.post<GiftRemovalResponse>(`/admin/gift-exchange/draw/pairs/${encodeURIComponent(memberId)}/remove`, {}),
+    mutationFn: ({ action, memberId, ...body }: GiftMemberChange) =>
+      api.post<GiftChangeResponse>(`/admin/gift-exchange/draw/pairs/${encodeURIComponent(memberId)}/${action}`, body),
     onSuccess: ({ opensAt, draw }) => {
       qc.setQueryData(DRAW, { opensAt, draw });
       void qc.invalidateQueries({ queryKey: ["gift-exchange"] });
     },
+  });
+}
+
+/** Active members not in the pairs, by name, to replace someone. */
+export function useGiftCandidates(q: string) {
+  return useQuery({
+    queryKey: [...DRAW, "candidates", q],
+    queryFn: () => api.get<{ id: string; name: string }[]>("/admin/gift-exchange/draw/candidates", { q }),
+    enabled: q.length >= 2,
   });
 }
 
