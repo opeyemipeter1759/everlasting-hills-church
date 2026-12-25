@@ -61,6 +61,13 @@ export class GiftExchangeAdminController {
     return this.draws.setReceiver(giverId, body.receiverId);
   }
 
+  @Post('draw/pairs/:memberId/remove')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Take a member out of the approved pairs; whoever was buying for them gets their receiver and is emailed the change' })
+  removeFromPairs(@CurrentUser() actor: AuthUser, @Param('memberId') memberId: string) {
+    return this.emails.removeMember(actor, memberId);
+  }
+
   @Post('draw/approve')
   @HttpCode(200)
   @ApiOperation({ summary: 'Approve the pairs: members can then see who they buy for' })

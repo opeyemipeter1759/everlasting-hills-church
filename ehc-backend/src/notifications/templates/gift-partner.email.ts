@@ -9,17 +9,23 @@ interface Args {
   /** The day gifts are exchanged, e.g. "Saturday, 26 December 2026". */
   dateLabel: string;
   appUrl: string;
+  /** They were already told a different partner; this email replaces that one. */
+  changed?: boolean;
 }
 
 /** Tells a member who they are buying for in the gift exchange. Only ever names their own partner. */
-export function buildGiftPartnerEmail({ to, firstName, partnerName, dateLabel, appUrl }: Args): SendEmailPayload {
+export function buildGiftPartnerEmail({ to, firstName, partnerName, dateLabel, appUrl, changed = false }: Args): SendEmailPayload {
   const url = `${appUrl.replace(/\/$/, '')}/dashboard`;
+  const heading = changed ? 'Your gift exchange partner has changed' : 'Your gift exchange partner';
+  const intro = changed
+    ? 'Your gift exchange partner has changed, so please ignore the name we sent you before. You are now buying a gift for:'
+    : 'The gift exchange pairs are ready. You are buying a gift for:';
   const secret = "Please bring your gift with you, and keep your partner's name a secret until then.";
 
   const text = [
     greetingText(firstName),
     '',
-    `The gift exchange pairs are ready. You are buying a gift for: ${partnerName}`,
+    `${intro} ${partnerName}`,
     '',
     `We will exchange gifts at our get-together on ${dateLabel}.`,
     '',
@@ -30,7 +36,7 @@ export function buildGiftPartnerEmail({ to, firstName, partnerName, dateLabel, a
 
   const bodyHtml = `
     ${greetingHtml(firstName)}
-    <p style="margin:0 0 16px">The gift exchange pairs are ready. You are buying a gift for:</p>
+    <p style="margin:0 0 16px">${escapeHtml(intro)}</p>
     <p style="margin:0 0 20px;padding:16px;border:1px solid #E7CDD3;border-radius:10px;background:#FFF5F7;color:#87102C;font-size:18px;font-weight:700;text-align:center">${escapeHtml(partnerName)}</p>
     <p style="margin:0 0 16px">We will exchange gifts at our get-together on <strong>${escapeHtml(dateLabel)}</strong>.</p>
     <p style="margin:0 0 16px">${escapeHtml(secret)}</p>
@@ -39,9 +45,9 @@ export function buildGiftPartnerEmail({ to, firstName, partnerName, dateLabel, a
 
   return {
     to,
-    subject: 'Your gift exchange partner',
+    subject: heading,
     text,
-    html: renderEmailLayout({ heading: 'Your gift exchange partner', bodyHtml, cta: { label: 'Open my dashboard', href: url } }),
+    html: renderEmailLayout({ heading, bodyHtml, cta: { label: 'Open my dashboard', href: url } }),
     tag: 'gift-partner',
     memberOnly: true,
   };

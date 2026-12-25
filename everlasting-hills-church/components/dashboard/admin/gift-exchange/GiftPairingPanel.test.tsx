@@ -23,6 +23,7 @@ vi.mock("@/lib/api/gift-exchange-draw", () => ({
   useSetGiftDrawTarget: () => ({ mutate: setTarget, isPending: false }),
   useShuffleGiftDrawNow: () => ({ mutate: shuffleNow, isPending: false }),
   useGiftEmailStatus: () => ({ data: { emailedAt }, isLoading: false, isError: false, refetch: vi.fn() }),
+  useRemoveFromGiftPairs: () => ({ mutate: vi.fn(), isPending: false }),
   useEmailGiftPartners: () => ({ mutate: emailPartners, isPending: false }),
 }));
 vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));
@@ -102,7 +103,7 @@ describe("gift partners (admin)", () => {
     response = { opensAt: OPENS, draw: draw({ status: "APPROVED", approvedAt: "2026-12-06T09:30:00Z" }) };
     render(<GiftPairingPanel />);
     expect(screen.getByText(/Approved: members can see their partner/)).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Who Ada buys for")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reshuffle" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Reopen/ }));
     expect(reopen).toHaveBeenCalledTimes(1);
