@@ -29,6 +29,28 @@ export class SetGiftReceiverDto {
   receiverId!: string;
 }
 
+export class ReplaceInGiftPairsDto {
+  @ApiProperty({ description: 'Member id of the active member who takes their place' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  replacementId!: string;
+}
+
+export class MoveGiftPairGroupDto {
+  @ApiProperty({ enum: GiftPairGroup, description: 'The group to move them to' })
+  @IsEnum(GiftPairGroup)
+  group!: GiftPairGroup;
+}
+
+export class GiftCandidatesQueryDto {
+  @ApiPropertyOptional({ description: 'Name to search for; at least two letters' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+}
+
 export enum GiftActivity {
   GIFT_EXCHANGE = 'GIFT_EXCHANGE',
   PICNIC = 'PICNIC',

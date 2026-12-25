@@ -71,6 +71,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/gift-exchange/draw/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search active members who are not in the pairs, to replace someone */
+        get: operations["GiftExchangeAdminController_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/gift-exchange/draw/emails": {
         parameters: {
             query?: never;
@@ -106,6 +123,23 @@ export interface paths {
         patch: operations["GiftExchangeAdminController_setReceiver"];
         trace?: never;
     };
+    "/admin/gift-exchange/draw/pairs/{memberId}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a member between gift exchange only and gift exchange + picnic in the approved pairs; givers affected are emailed */
+        post: operations["GiftExchangeAdminController_moveGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/gift-exchange/draw/pairs/{memberId}/remove": {
         parameters: {
             query?: never;
@@ -117,6 +151,23 @@ export interface paths {
         put?: never;
         /** Take a member out of the approved pairs; whoever was buying for them gets their receiver and is emailed the change */
         post: operations["GiftExchangeAdminController_removeFromPairs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/gift-exchange/draw/pairs/{memberId}/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put another active member in someone's place in the approved pairs; both givers affected are emailed */
+        post: operations["GiftExchangeAdminController_replaceInPairs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12722,6 +12773,13 @@ export interface components {
             /** @enum {string} */
             status: "IN_TRAINING" | "FULL";
         };
+        MoveGiftPairGroupDto: {
+            /**
+             * @description The group to move them to
+             * @enum {string}
+             */
+            group: "GIFT_ONLY" | "PICNIC";
+        };
         MovePrayerSignupDto: {
             /** @example slot-id */
             slotId: string;
@@ -12980,6 +13038,10 @@ export interface components {
         RejectGiftEntryDto: {
             /** @description Why the entry was rejected; shown to the member */
             reason?: string;
+        };
+        ReplaceInGiftPairsDto: {
+            /** @description Member id of the active member who takes their place */
+            replacementId: string;
         };
         ReplaceRulesDto: {
             rules: components["schemas"]["WeeklyWindowDto"][];
@@ -14178,6 +14240,40 @@ export interface operations {
             };
         };
     };
+    GiftExchangeAdminController_candidates: {
+        parameters: {
+            query?: {
+                /** @description Name to search for; at least two letters */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     GiftExchangeAdminController_emailStatus: {
         parameters: {
             query?: never;
@@ -14281,6 +14377,43 @@ export interface operations {
             };
         };
     };
+    GiftExchangeAdminController_moveGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveGiftPairGroupDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
     GiftExchangeAdminController_removeFromPairs: {
         parameters: {
             query?: never;
@@ -14291,6 +14424,43 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    GiftExchangeAdminController_replaceInPairs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceInGiftPairsDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

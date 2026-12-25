@@ -6,8 +6,12 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthUser } from '../auth/types/auth-user';
 import { GiftExchangeAdminService } from './gift-exchange-admin.service';
 import { GiftExchangeDrawService } from './gift-exchange-draw.service';
+import { GiftExchangeChangesService } from './gift-exchange-changes.service';
 import { GiftExchangeEmailsService } from './gift-exchange-emails.service';
-import { EmailGiftPartnersDto, ListGiftEntriesQueryDto, RedoGiftDrawDto, RejectGiftEntryDto, SetGiftDrawTargetDto, SetGiftReceiverDto } from './dto/gift-exchange-admin.dto';
+import {
+  EmailGiftPartnersDto, GiftCandidatesQueryDto, ListGiftEntriesQueryDto, MoveGiftPairGroupDto, RedoGiftDrawDto, RejectGiftEntryDto,
+  ReplaceInGiftPairsDto, SetGiftDrawTargetDto, SetGiftReceiverDto,
+} from './dto/gift-exchange-admin.dto';
 
 /** Admins (Admin, Admin Head, Pastor, Super Admin): who showed interest, and rejecting or reinstating an entry. */
 @ApiTags('gift-exchange')
@@ -19,6 +23,7 @@ export class GiftExchangeAdminController {
     private readonly admin: GiftExchangeAdminService,
     private readonly draws: GiftExchangeDrawService,
     private readonly emails: GiftExchangeEmailsService,
+    private readonly changes: GiftExchangeChangesService,
   ) {}
 
   @Get('draw')
@@ -65,7 +70,28 @@ export class GiftExchangeAdminController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Take a member out of the approved pairs; whoever was buying for them gets their receiver and is emailed the change' })
   removeFromPairs(@CurrentUser() actor: AuthUser, @Param('memberId') memberId: string) {
-    return this.emails.removeMember(actor, memberId);
+    return this.changes.remove(actor, memberId);
+  }
+
+  @Post('draw/pairs/:memberId/replace')
+  @HttpCode(200)
+  @ApiOperation({ summary: "Put another active member in someone's place in the approved pairs; both givers affected are emailed" })
+  replaceInPairs(@CurrentUser() actor: AuthUser, @Param('memberId') memberId: string, @Body() body: ReplaceInGiftPairsDto) {
+    return this.changes.replace(actor, memberId, body.replacementId);
+  }
+
+  @Post('draw/pairs/:memberId/move')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Move a member between gift exchange only and gift exchange + picnic in the approved pairs; givers affected are emailed' })
+  moveGroup(@CurrentUser() actor: AuthUser, @Param('memberId') memberId: string, @Body() body: MoveGiftPairGroupDto) {
+    return this.changes.move(actor, memberId, body.group);
+  }
+
+  @Get('draw/candidates')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Search active members who are not in the pairs, to replace someone' })
+  candidates(@Query() query: GiftCandidatesQueryDto) {
+    return this.changes.candidates(query.q ?? '');
   }
 
   @Post('draw/approve')

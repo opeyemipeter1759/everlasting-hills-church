@@ -18,10 +18,9 @@ function build(draw: unknown = approved, members = [member('a', 'Ada'), member('
     },
   };
   const deliverBatch = jest.fn().mockResolvedValue(undefined);
-  const removeFromApproved = jest.fn().mockResolvedValue({ opensAt: 'x', draw: null });
   const config = { get: (key: string) => (key === 'FRONTEND_URL' ? 'https://church.test/' : 'tenant') };
-  const svc = new GiftExchangeEmailsService(prisma as never, { currentDraw: jest.fn().mockResolvedValue(draw), removeFromApproved } as never, { deliverBatch } as never, config as never);
-  return { svc, prisma, deliverBatch, removeFromApproved };
+  const svc = new GiftExchangeEmailsService(prisma as never, { currentDraw: jest.fn().mockResolvedValue(draw) } as never, { deliverBatch } as never, config as never);
+  return { svc, prisma, deliverBatch };
 }
 
 describe('GiftExchangeEmailsService', () => {
@@ -76,43 +75,5 @@ describe('GiftExchangeEmailsService', () => {
     const { svc, deliverBatch } = build();
     await expect(svc.send(admin, date, NOW)).rejects.toThrow(/date/);
     expect(deliverBatch).not.toHaveBeenCalled();
-  });
-
-  describe('removing a member from the approved pairs', () => {
-    it('joins the two people either side and emails only the giver', async () => {
-      const { svc, deliverBatch, removeFromApproved } = build();
-      await svc.send(admin, '2026-12-26', NOW);
-      deliverBatch.mockClear();
-      // a -> b -> c: without b, a buys for c.
-      const res = await svc.removeMember(admin, 'b', NOW);
-      expect(res.changed).toEqual({ giverName: 'Ada X', receiverName: 'Chidi X', emailed: true, partnersEmailed: true });
-      const [emails] = deliverBatch.mock.calls[0];
-      expect(emails).toHaveLength(1);
-      expect(emails[0]).toMatchObject({ to: 'a@mail.test', subject: 'Your gift exchange partner has changed' });
-      expect(emails[0].text).toContain('Chidi X');
-      expect(emails[0].text).toContain('Saturday, 26 December 2026');
-      expect(removeFromApproved).toHaveBeenCalledWith('d1', { deletes: ['b'], updates: [{ giverId: 'a', receiverId: 'c' }], creates: [] }, 'b', admin, NOW);
-    });
-
-    it('changes nothing when the email fails', async () => {
-      const { svc, deliverBatch, removeFromApproved } = build();
-      await svc.send(admin, '2026-12-26', NOW);
-      deliverBatch.mockRejectedValueOnce(new Error('down'));
-      await expect(svc.removeMember(admin, 'b', NOW)).rejects.toThrow('Nothing was changed');
-      expect(removeFromApproved).not.toHaveBeenCalled();
-    });
-
-    it('sends no email when partners were never emailed', async () => {
-      const { svc, deliverBatch, removeFromApproved } = build();
-      expect((await svc.removeMember(admin, 'b', NOW)).changed).toMatchObject({ emailed: false, partnersEmailed: false });
-      expect(deliverBatch).not.toHaveBeenCalled();
-      expect(removeFromApproved).toHaveBeenCalledTimes(1);
-    });
-
-    it('refuses someone not in the pairs, a circle of two, or a draft', async () => {
-      await expect(build().svc.removeMember(admin, 'zz', NOW)).rejects.toThrow('not in the pairs');
-      await expect(build({ ...approved, Pairs: [pair('a', 'b'), pair('b', 'a')] }).svc.removeMember(admin, 'b', NOW)).rejects.toThrow('without a partner');
-      await expect(build({ ...approved, status: GiftDrawStatus.DRAFT }).svc.removeMember(admin, 'b', NOW)).rejects.toThrow('not approved');
-    });
   });
 });

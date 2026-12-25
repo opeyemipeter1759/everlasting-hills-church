@@ -120,6 +120,18 @@ export function removeFromCircle(pairs: readonly GiftPairLink[], memberId: strin
   return edit;
 }
 
+/** Puts someone new in a member's exact place: they buy for the member's receiver, and the member's giver buys for them. */
+export function replaceInCircle(pairs: readonly GiftPairLink[], memberId: string, replacementId: string): CircleEdit {
+  const edit = noEdit();
+  const mine = pairs.find((p) => p.giverId === memberId);
+  const giverToMe = pairs.find((p) => p.receiverId === memberId);
+  if (!mine || !giverToMe || pairs.some((p) => p.giverId === replacementId)) return edit;
+  edit.deletes.push(memberId);
+  edit.updates.push({ giverId: giverToMe.giverId, receiverId: replacementId });
+  edit.creates.push({ group: mine.group, giverId: replacementId, receiverId: mine.receiverId });
+  return edit;
+}
+
 /**
  * Adds a member to their group's circle without disturbing the rest: one link
  * A→B becomes A→member→B. An empty group needs a partner: `lone` is someone in
