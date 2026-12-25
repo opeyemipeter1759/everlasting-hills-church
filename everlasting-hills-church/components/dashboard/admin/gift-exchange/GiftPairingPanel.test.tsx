@@ -23,7 +23,8 @@ vi.mock("@/lib/api/gift-exchange-draw", () => ({
   useSetGiftDrawTarget: () => ({ mutate: setTarget, isPending: false }),
   useShuffleGiftDrawNow: () => ({ mutate: shuffleNow, isPending: false }),
   useGiftEmailStatus: () => ({ data: { emailedAt }, isLoading: false, isError: false, refetch: vi.fn() }),
-  useRemoveFromGiftPairs: () => ({ mutate: vi.fn(), isPending: false }),
+  useChangeGiftMember: () => ({ mutate: vi.fn(), isPending: false }),
+  useGiftCandidates: () => ({ data: [], isLoading: false, isError: false }),
   useEmailGiftPartners: () => ({ mutate: emailPartners, isPending: false }),
 }));
 vi.mock("@/components/ui/toast/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } }));

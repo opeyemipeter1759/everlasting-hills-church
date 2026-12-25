@@ -8,7 +8,7 @@ import { GiftDrawChanges, StatusBadge } from "./GiftDrawNotices";
 import GiftPairGroupCard from "./GiftPairGroupCard";
 import GiftDrawCountdownControls from "./GiftDrawCountdownControls";
 import GiftPartnerEmails from "./GiftPartnerEmails";
-import GiftRemoveFromPairs from "./GiftRemoveFromPairs";
+import GiftChangeMember from "./GiftChangeMember";
 import { GROUP_LABEL, btnOutline, btnSolid, failed, when } from "./gift-pairing-ui";
 
 /**
@@ -57,14 +57,14 @@ function DrawBody({ draw }: { draw: GiftDraw }) {
       <p className="text-sm text-gray-600 dark:text-white/65">
         {draft
           ? "Each person buys a gift for the person beside their name. Change anyone's partner with the menu, or reshuffle a group. Members see nothing until you approve."
-          : `Approved ${draw.approvedAt ? when(draw.approvedAt) : ""}. Members can now see who they're buying for. Remove one person below, or reopen to make other changes.`}
+          : `Approved ${draw.approvedAt ? when(draw.approvedAt) : ""}. Members can now see who they're buying for. Change one person below, or reopen to redo the pairs.`}
       </p>
 
       <GiftDrawChanges draw={draw} />
 
       {!draft && <GiftPartnerEmails key={draw.approvedAt} total={total} />}
 
-      {!draft && <GiftRemoveFromPairs groups={draw.groups} />}
+      {!draft && <GiftChangeMember groups={draw.groups} />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {draw.groups.map((g) => (

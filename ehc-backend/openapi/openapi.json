@@ -2791,6 +2791,22 @@
         ],
         "type": "object"
       },
+      "MoveGiftPairGroupDto": {
+        "properties": {
+          "group": {
+            "description": "The group to move them to",
+            "enum": [
+              "GIFT_ONLY",
+              "PICNIC"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "group"
+        ],
+        "type": "object"
+      },
       "MovePrayerSignupDto": {
         "properties": {
           "slotId": {
@@ -3406,6 +3422,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ReplaceInGiftPairsDto": {
+        "properties": {
+          "replacementId": {
+            "description": "Member id of the active member who takes their place",
+            "type": "string"
+          }
+        },
+        "required": [
+          "replacementId"
+        ],
         "type": "object"
       },
       "ReplaceRulesDto": {
@@ -6060,6 +6088,63 @@
         ]
       }
     },
+    "/admin/gift-exchange/draw/candidates": {
+      "get": {
+        "operationId": "GiftExchangeAdminController_candidates",
+        "parameters": [
+          {
+            "description": "Name to search for; at least two letters",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Search active members who are not in the pairs, to replace someone",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
     "/admin/gift-exchange/draw/emails": {
       "get": {
         "operationId": "GiftExchangeAdminController_emailStatus",
@@ -6228,6 +6313,72 @@
         ]
       }
     },
+    "/admin/gift-exchange/draw/pairs/{memberId}/move": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_moveGroup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveGiftPairGroupDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Move a member between gift exchange only and gift exchange + picnic in the approved pairs; givers affected are emailed",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
     "/admin/gift-exchange/draw/pairs/{memberId}/remove": {
       "post": {
         "operationId": "GiftExchangeAdminController_removeFromPairs",
@@ -6279,6 +6430,72 @@
           }
         ],
         "summary": "Take a member out of the approved pairs; whoever was buying for them gets their receiver and is emailed the change",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
+    "/admin/gift-exchange/draw/pairs/{memberId}/replace": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_replaceInPairs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceInGiftPairsDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Put another active member in someone's place in the approved pairs; both givers affected are emailed",
         "tags": [
           "gift-exchange"
         ]
