@@ -6228,6 +6228,62 @@
         ]
       }
     },
+    "/admin/gift-exchange/draw/pairs/{memberId}/remove": {
+      "post": {
+        "operationId": "GiftExchangeAdminController_removeFromPairs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "memberId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "$ref": "#/components/schemas/ApiResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error response"
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Take a member out of the approved pairs; whoever was buying for them gets their receiver and is emailed the change",
+        "tags": [
+          "gift-exchange"
+        ]
+      }
+    },
     "/admin/gift-exchange/draw/redo": {
       "post": {
         "operationId": "GiftExchangeAdminController_redo",

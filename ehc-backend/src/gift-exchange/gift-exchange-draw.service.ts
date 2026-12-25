@@ -247,6 +247,24 @@ export class GiftExchangeDrawService {
     return this.adminView();
   }
 
+  /**
+   * Takes a member out of an approved draw and closes the gap, leaving every
+   * other pair as it is. Their sign-up goes too, so a later reshuffle does not
+   * bring them back; a picnic sign-up stays.
+   */
+  async removeFromApproved(drawId: string, edit: CircleEdit, memberId: string, actor: AuthUser, now = new Date()) {
+    const entry = { tenantId: this.tenantId, memberId };
+    await this.prisma.$transaction([
+      ...this.writeEdit(drawId, edit),
+      this.prisma.giftExchangeEntry.updateMany({ where: { ...entry, picnic: true }, data: { giftExchange: false } }),
+      this.prisma.giftExchangeEntry.updateMany({
+        where: { ...entry, picnic: false },
+        data: { status: GiftEntryStatus.REJECTED, rejectionReason: 'You were taken out of the gift exchange.', reviewedById: actor.profileId, reviewedAt: now },
+      }),
+    ]);
+    return this.adminView(now);
+  }
+
   /** Locks the draw and lets members see who they buy for. */
   async approve(actor: AuthUser) {
     const draw = await this.draftOrThrow();

@@ -106,6 +106,23 @@ export interface paths {
         patch: operations["GiftExchangeAdminController_setReceiver"];
         trace?: never;
     };
+    "/admin/gift-exchange/draw/pairs/{memberId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take a member out of the approved pairs; whoever was buying for them gets their receiver and is emailed the change */
+        post: operations["GiftExchangeAdminController_removeFromPairs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/gift-exchange/draw/redo": {
         parameters: {
             query?: never;
@@ -14241,6 +14258,39 @@ export interface operations {
                 "application/json": components["schemas"]["SetGiftReceiverDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: unknown;
+                        meta: components["schemas"]["ApiResponseMeta"];
+                    };
+                };
+            };
+            /** @description Error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorEnvelope"];
+                };
+            };
+        };
+    };
+    GiftExchangeAdminController_removeFromPairs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
