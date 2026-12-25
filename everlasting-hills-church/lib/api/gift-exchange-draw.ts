@@ -73,6 +73,23 @@ export const useApproveGiftDraw = () => useDrawAction(() => api.post<GiftDrawRes
 
 export const useReopenGiftDraw = () => useDrawAction(() => api.post<GiftDrawResponse>("/admin/gift-exchange/draw/reopen", {}));
 
+export interface GiftRemovalResponse extends GiftDrawResponse {
+  /** The one pair that changed; `emailed` is false if they could not be, or partners were never emailed. */
+  changed: { giverName: string; receiverName: string; emailed: boolean; partnersEmailed: boolean };
+}
+
+/** Takes a member out of the approved pairs and emails whoever was buying for them their new partner. */
+export function useRemoveFromGiftPairs() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (memberId: string) => api.post<GiftRemovalResponse>(`/admin/gift-exchange/draw/pairs/${encodeURIComponent(memberId)}/remove`, {}),
+    onSuccess: ({ opensAt, draw }) => {
+      qc.setQueryData(DRAW, { opensAt, draw });
+      void qc.invalidateQueries({ queryKey: ["gift-exchange"] });
+    },
+  });
+}
+
 // ── Emailing members their partner ──────────────────────────────────────────────────────────
 
 const EMAILS = [...DRAW, "emails"] as const;
