@@ -2,20 +2,14 @@
 
 import { useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
-import {
-  PLEDGE_METHOD_LABEL,
-  formatNaira,
-  useSubmitPledge,
-  type Pledge,
-  type PledgeInput,
-  type PledgeMethod,
-} from "@/lib/api/pledges";
+import { formatNaira, useSubmitPledge, type Pledge, type PledgeInput } from "@/lib/api/pledges";
 import { userMessageForError } from "@/lib/api/user-message";
 import { Field, borderFor, digitsOnly, errorClassFor, grouped, inputClassFor, labelClassFor, monthsUntil, requiredClassFor } from "./pledge-form-bits";
 
 /**
  * The Financial Pledge Form for the Building Project, with the church's
- * own wording. Opened from the appeal on the member home page.
+ * own wording. Opened from the appeal on the member home page. Every pledge
+ * is a monthly amount until a chosen date; the total is worked out from them.
  */
 
 export const PLEDGE_INTRO =
@@ -24,16 +18,12 @@ export const PLEDGE_INTRO =
 export const PLEDGE_CONFIRMATION =
   "I confirm that the amount stated above represents my intended financial support towards the Building Project. I have provided my expected timeline for fulfilling this pledge and will communicate with the project team if my circumstances change.";
 
-const METHODS: PledgeMethod[] = ["ONE_TIME", "WEEKLY", "MONTHLY", "OTHER"];
-
 interface Values {
   fullName: string;
   phone: string;
   email: string;
-  amount: string;
-  method: PledgeMethod | "";
-  methodOther: string;
-  installmentAmount: string;
+  /** Naira a month. */
+  monthly: string;
   completeBy: string;
   contactMe: "yes" | "no" | "";
   confirmed: boolean;
@@ -41,17 +31,11 @@ interface Values {
 
 type Errors = Partial<Record<keyof Values, string>>;
 
-const FIELD_ORDER: (keyof Values)[] = [
-  "fullName", "phone", "email", "method", "amount", "methodOther",
-  "installmentAmount", "completeBy", "contactMe", "confirmed",
-];
+const FIELD_ORDER: (keyof Values)[] = ["fullName", "phone", "email", "monthly", "completeBy", "contactMe", "confirmed"];
 
-const inInstallments = (method: Values["method"]) => method === "WEEKLY" || method === "MONTHLY";
-
-/** The whole pledge: typed in, or for a monthly pledge, the monthly amount times the months to the end date. */
+/** The whole pledge: the monthly amount times the months to the end date. */
 function totalFor(values: Values, today: string): number {
-  if (values.method !== "MONTHLY") return Number(values.amount);
-  return values.completeBy >= today ? Number(values.installmentAmount) * monthsUntil(today, values.completeBy) : 0;
+  return values.completeBy >= today ? Number(values.monthly) * monthsUntil(today, values.completeBy) : 0;
 }
 
 /** Today in Lagos, as YYYY-MM-DD. */
@@ -66,23 +50,13 @@ export const lagosToday = () =>
 function validate(values: Values, today: string): Errors {
   const errors: Errors = {};
   const amount = totalFor(values, today);
-  const monthly = values.method === "MONTHLY";
   if (values.fullName.trim().length < 2) errors.fullName = "Enter your full name";
   if (!/^\+?[0-9][0-9 ()-]{6,19}$/.test(values.phone.trim())) {
     errors.phone = "Enter your WhatsApp number, for example 0810 235 5043";
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = "Enter a valid email address";
-  if (!monthly && !amount) errors.amount = "Enter the amount you would like to pledge";
-  else if (amount > 10_000_000_000) errors.amount = "The maximum pledge is ₦10 billion";
-  if (!values.method) errors.method = "Choose how you intend to redeem your pledge";
-  if (values.method === "OTHER" && !values.methodOther.trim()) {
-    errors.methodOther = "Tell us how you intend to redeem your pledge";
-  }
-  if (inInstallments(values.method)) {
-    const each = Number(values.installmentAmount);
-    if (!each) errors.installmentAmount = monthly ? "Enter how much you would like to give each month" : "Enter the amount you expect to give per installment";
-    else if (!monthly && amount && each > amount) errors.installmentAmount = "An installment can't be more than the whole pledge";
-  }
+  if (!Number(values.monthly)) errors.monthly = "Enter how much you wish to pledge monthly";
+  else if (amount > 10_000_000_000) errors.monthly = "The maximum pledge is ₦10 billion";
   if (!values.completeBy) errors.completeBy = "Choose your expected completion date";
   else if (values.completeBy < today) errors.completeBy = "Choose a date from today onwards";
   if (!values.contactMe) errors.contactMe = "Choose yes or no";
@@ -114,10 +88,8 @@ export default function PledgeForm({ existing, prefill, onSaved, access = "membe
           fullName: existing.fullName,
           phone: existing.phone,
           email: existing.email,
-          amount: String(existing.amount),
-          method: existing.method,
-          methodOther: existing.methodOther ?? "",
-          installmentAmount: existing.installmentAmount ? String(existing.installmentAmount) : "",
+          // An older pledge made as a total: its monthly amount, when it had one, to start from.
+          monthly: existing.installmentAmount && existing.method === "MONTHLY" ? String(existing.installmentAmount) : "",
           // A pledge updated after its old date passed needs a new one.
           completeBy: existing.completeBy >= today ? existing.completeBy : "",
           contactMe: existing.contactMe ? "yes" : "no",
@@ -125,10 +97,7 @@ export default function PledgeForm({ existing, prefill, onSaved, access = "membe
         }
       : {
           ...prefill,
-          amount: "",
-          method: "",
-          methodOther: "",
-          installmentAmount: "",
+          monthly: "",
           completeBy: "",
           contactMe: "",
           confirmed: false,
@@ -143,13 +112,9 @@ export default function PledgeForm({ existing, prefill, onSaved, access = "membe
   const describedBy = (id: string, error?: string, hint?: boolean) =>
     [hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined;
 
-  const monthly = values.method === "MONTHLY";
   const amount = totalFor(values, today);
-  const each = Number(values.installmentAmount);
-  const months = monthly && values.completeBy >= today ? monthsUntil(today, values.completeBy) : 0;
-  const installmentCount = values.method === "WEEKLY" && amount && each && each <= amount
-    ? Math.ceil(amount / each)
-    : 0;
+  const each = Number(values.monthly);
+  const months = values.completeBy >= today ? monthsUntil(today, values.completeBy) : 0;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -165,9 +130,8 @@ export default function PledgeForm({ existing, prefill, onSaved, access = "membe
       phone: values.phone.trim(),
       email: values.email.trim(),
       amount,
-      method: values.method as PledgeMethod,
-      ...(values.method === "OTHER" ? { methodOther: values.methodOther.trim() } : {}),
-      ...(inInstallments(values.method) ? { installmentAmount: each } : {}),
+      method: "MONTHLY",
+      installmentAmount: each,
       completeBy: values.completeBy,
       contactMe: values.contactMe === "yes",
       confirmed: true,
@@ -225,120 +189,28 @@ export default function PledgeForm({ existing, prefill, onSaved, access = "membe
         />
       </Field>
 
-      <fieldset className="space-y-2" aria-describedby={errors.method ? "pledge-method-error" : undefined}>
-        <legend className={labelClassFor(publicView)}>
-          How do you intend to redeem your pledge?{" "}
-          <span className={requiredClassFor(publicView)} aria-hidden="true">*</span>
-        </legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {METHODS.map((method, index) => (
-            <label
-              key={method}
-              className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 text-sm font-medium transition ${
-                values.method === method
-                  ? publicView
-                    ? "border-[#87102C] bg-[#FFF4F6] text-[#5c0a1e]"
-                    : "border-[#87102C] bg-[#FFF4F6] text-[#5c0a1e] dark:border-rose-300/60 dark:bg-[#87102C]/20 dark:text-white"
-                  : publicView
-                    ? "border-gray-300 text-gray-700 hover:border-gray-400"
-                    : "border-gray-300 text-gray-700 hover:border-gray-400 dark:border-white/15 dark:text-white/80"
-              }`}
-            >
-              <input
-                id={index === 0 ? "pledge-method" : undefined}
-                type="radio"
-                name="pledge-method"
-                value={method}
-                checked={values.method === method}
-                onChange={() => set("method", method)}
-                className="h-4 w-4 accent-[#87102C]"
-              />
-              {PLEDGE_METHOD_LABEL[method]}
-            </label>
-          ))}
-        </div>
-        {errors.method && (
-          <p id="pledge-method-error" className={errorClassFor(publicView)}>
-            {errors.method}
-          </p>
-        )}
-      </fieldset>
-
-      {values.method === "OTHER" && (
-        <Field id="pledge-methodOther" label="Tell us how you intend to redeem it" error={errors.methodOther} publicView={publicView}>
+      <Field id="pledge-monthly" label="How much do you wish to pledge monthly?" error={errors.monthly} publicView={publicView}>
+        <div className="relative">
+          <span className={publicView ? "pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-bold text-gray-500" : "pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-bold text-gray-500 dark:text-white/50"}>
+            ₦
+          </span>
           <input
-            id="pledge-methodOther"
-            value={values.methodOther}
-            maxLength={160}
-            onChange={(event) => set("methodOther", event.target.value)}
-            aria-invalid={Boolean(errors.methodOther)}
-            aria-describedby={describedBy("pledge-methodOther", errors.methodOther)}
-            className={`${inputClassFor(publicView)} ${borderFor(errors.methodOther, publicView)}`}
+            id="pledge-monthly"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="0"
+            value={grouped(values.monthly)}
+            onChange={(event) => set("monthly", digitsOnly(event.target.value))}
+            aria-invalid={Boolean(errors.monthly)}
+            aria-describedby={describedBy("pledge-monthly", errors.monthly)}
+            className={`${inputClassFor(publicView)} ${borderFor(errors.monthly, publicView)} pl-8 text-lg font-bold tabular-nums`}
           />
-        </Field>
-      )}
-
-      {!monthly && (
-        <Field
-          id="pledge-amount"
-          label="How much would you like to pledge towards the project?"
-          error={errors.amount}
-          publicView={publicView}
-        >
-          <div className="relative">
-            <span className={publicView ? "pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-bold text-gray-500" : "pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-bold text-gray-500 dark:text-white/50"}>
-              ₦
-            </span>
-            <input
-              id="pledge-amount"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="0"
-              value={grouped(values.amount)}
-              onChange={(event) => set("amount", digitsOnly(event.target.value))}
-              aria-invalid={Boolean(errors.amount)}
-              aria-describedby={describedBy("pledge-amount", errors.amount)}
-              className={`${inputClassFor(publicView)} ${borderFor(errors.amount, publicView)} pl-8 text-lg font-bold tabular-nums`}
-            />
-          </div>
-        </Field>
-      )}
-
-      {inInstallments(values.method) && (
-        <Field
-          id="pledge-installmentAmount"
-          label={monthly ? "How much would you like to give each month?" : "If you intend to pay in installments, what amount do you expect to give per installment?"}
-          error={errors.installmentAmount}
-          publicView={publicView}
-        >
-          <div className="relative">
-            <span className={publicView ? "pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-bold text-gray-500" : "pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base font-bold text-gray-500 dark:text-white/50"}>
-              ₦
-            </span>
-            <input
-              id="pledge-installmentAmount"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="0"
-              value={grouped(values.installmentAmount)}
-              onChange={(event) => set("installmentAmount", digitsOnly(event.target.value))}
-              aria-invalid={Boolean(errors.installmentAmount)}
-              aria-describedby={describedBy("pledge-installmentAmount", errors.installmentAmount)}
-              className={`${inputClassFor(publicView)} ${borderFor(errors.installmentAmount, publicView)} pl-8 font-bold tabular-nums`}
-            />
-          </div>
-          {installmentCount > 0 && (
-            <p className={publicView ? "text-xs text-gray-500" : "text-xs text-gray-500 dark:text-white/55"}>
-              That&apos;s about {installmentCount} weekly{" "}
-              {installmentCount === 1 ? "installment" : "installments"} of {formatNaira(each)}.
-            </p>
-          )}
-        </Field>
-      )}
+        </div>
+      </Field>
 
       <Field
         id="pledge-completeBy"
-        label={monthly ? "Until when will you give each month?" : "What is your expected date for completing/redeeming your pledge?"}
+        label="Until when will you give each month?"
         error={errors.completeBy}
         publicView={publicView}
       >

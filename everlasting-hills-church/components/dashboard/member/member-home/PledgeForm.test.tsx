@@ -56,88 +56,34 @@ describe("Financial Pledge Form", () => {
     expect(document.activeElement).toBe(screen.getByLabelText(/Full Name/));
   });
 
-  it("submits a weekly pledge with the requested timeline and contact choice", async () => {
-    const saved = {
-      id: "pledge-1",
-      memberId: "member-1",
-      fullName: "Tomike Kolajo",
-      phone: "0810 235 5043",
-      email: "tomike@example.com",
-      amount: 250_000,
-      method: "MONTHLY" as const,
-      methodOther: null,
-      installmentAmount: 25_000,
-      completeBy: "2099-12-31",
-      contactMe: true,
-      createdAt: "2026-09-15T10:00:00.000Z",
-      updatedAt: "2026-09-15T10:00:00.000Z",
-    };
+  it("asks only how much a month and until when, and sends the worked-out total", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-10T09:00:00Z"));
+    const saved = { id: "pledge-1" };
     mutateAsync.mockResolvedValue(saved);
-    render(
-      <PledgeForm
-        existing={null}
-        prefill={{
-          fullName: "Tomike Kolajo",
-          phone: "0810 235 5043",
-          email: "tomike@example.com",
-        }}
-        onSaved={onSaved}
-      />,
-    );
+    render(<PledgeForm existing={null} prefill={{ fullName: "Ada Obi", phone: "0810 235 5043", email: "ada@example.com" }} onSaved={onSaved} access="public" />);
 
-    fireEvent.change(screen.getByLabelText(/How much would you like to pledge/), {
-      target: { value: "250000" },
-    });
-    fireEvent.click(screen.getByLabelText("Weekly installments"));
-    fireEvent.change(screen.getByLabelText(/amount do you expect to give per installment/), {
-      target: { value: "25000" },
-    });
-    fireEvent.change(screen.getByLabelText(/expected date for completing/), {
-      target: { value: "2099-12-31" },
-    });
+    for (const gone of ["One-time payment", "Weekly installments", "Monthly installments", "Other"]) expect(screen.queryByLabelText(gone)).toBeNull();
+    expect(screen.queryByLabelText(/How much would you like to pledge towards/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/How much do you wish to pledge monthly/), { target: { value: "50000" } });
+    fireEvent.change(screen.getByLabelText(/Until when will you give each month/), { target: { value: "2027-12-31" } });
+    expect(screen.getByRole("status")).toHaveTextContent("Your pledge: ₦50,000 a month for 12 months, ₦600,000 in total.");
     fireEvent.click(screen.getByLabelText("Yes"));
     fireEvent.click(screen.getByLabelText(/I confirm that the amount stated above/));
     fireEvent.click(screen.getByRole("button", { name: "Submit my pledge" }));
 
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledOnce());
-    expect(mutateAsync).toHaveBeenCalledWith({
-      fullName: "Tomike Kolajo",
-      phone: "0810 235 5043",
-      email: "tomike@example.com",
-      amount: 250_000,
-      method: "WEEKLY",
-      installmentAmount: 25_000,
-      completeBy: "2099-12-31",
-      contactMe: true,
-      confirmed: true,
-    });
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({
+      fullName: "Ada Obi", phone: "0810 235 5043", email: "ada@example.com",
+      amount: 600_000, method: "MONTHLY", installmentAmount: 50_000, completeBy: "2027-12-31", contactMe: true, confirmed: true,
+    }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
-  });
-
-  it("takes a monthly pledge as a monthly amount and an end date, and works out the total", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2027-01-10T09:00:00Z"));
-    mutateAsync.mockResolvedValue({});
-    render(<PledgeForm existing={null} prefill={{ fullName: "Ada Obi", phone: "0810 235 5043", email: "ada@example.com" }} onSaved={onSaved} access="public" />);
-
-    fireEvent.click(screen.getByLabelText("Monthly installments"));
-    expect(screen.queryByLabelText(/How much would you like to pledge/)).toBeNull();
-    fireEvent.change(screen.getByLabelText(/How much would you like to give each month/), { target: { value: "50000" } });
-    fireEvent.change(screen.getByLabelText(/Until when will you give each month/), { target: { value: "2027-12-31" } });
-    expect(screen.getByRole("status")).toHaveTextContent("Your pledge: ₦50,000 a month for 12 months, ₦600,000 in total.");
-    fireEvent.click(screen.getByLabelText("No"));
-    fireEvent.click(screen.getByLabelText(/I confirm that the amount stated above/));
-    fireEvent.click(screen.getByRole("button", { name: "Submit my pledge" }));
-
-    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ amount: 600_000, method: "MONTHLY", installmentAmount: 50_000, completeBy: "2027-12-31" })));
     vi.useRealTimers();
   });
 
   it("asks for the monthly amount when it is left out", () => {
     render(<PledgeForm existing={null} prefill={{ fullName: "Ada Obi", phone: "0810 235 5043", email: "ada@example.com" }} onSaved={onSaved} />);
-    fireEvent.click(screen.getByLabelText("Monthly installments"));
     fireEvent.click(screen.getByRole("button", { name: "Submit my pledge" }));
-    expect(screen.getByText("Enter how much you would like to give each month")).toBeInTheDocument();
+    expect(screen.getByText("Enter how much you wish to pledge monthly")).toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled();
   });
 });
