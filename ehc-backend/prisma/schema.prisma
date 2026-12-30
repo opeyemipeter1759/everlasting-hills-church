@@ -3049,8 +3049,8 @@ model EmailSend {
   templateId    String?
   subject       String
   body          String
-  audienceMode  String // ALL | WORKERS | UNIT | ROLE | SPECIFIC | FIRST_TIMERS
-  audienceLabel String // human-readable snapshot, e.g. "Unit: Media Team"
+  audienceMode  String // ALL | WORKERS | GROUPS | UNIT | ROLE | SPECIFIC | FIRST_TIMERS
+  audienceLabel String // human-readable snapshot, e.g. "Leaders, Choir, Media"
   recipients    Int      @default(0)
   /// Files sent along with this email — [{ name, url }] pointing at R2. Kept
   /// for the send history; the mailer fetches them by URL at send time.

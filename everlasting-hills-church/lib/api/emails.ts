@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api/request";
 import { apiClient } from "@/lib/api/axios";
-import type { PersonRole } from "@/lib/api/people";
+import type { AudienceFilter } from "@/lib/api/email-audience";
+
+export * from "@/lib/api/email-audience";
 
 export interface EmailTemplate {
   id: string;
@@ -23,18 +25,6 @@ export interface TemplateFormValues {
   greeting?: string | null;
 }
 
-/** WORKERS = anyone in a unit plus every leader; FIRST_TIMERS = first-timers not yet members. */
-export type AudienceMode = "ALL" | "WORKERS" | "UNIT" | "ROLE" | "SPECIFIC" | "FIRST_TIMERS";
-
-export interface AudienceFilter {
-  mode: AudienceMode;
-  unitId?: string;
-  role?: PersonRole;
-  memberIds?: string[];
-}
-
-export const EMPTY_AUDIENCE: AudienceFilter = { mode: "ALL" };
-
 export interface RecipientPreview {
   count: number;
   sample: { name: string; email: string }[];
@@ -52,7 +42,8 @@ export interface EmailSend {
   templateId: string | null;
   subject: string;
   body: string;
-  audienceMode: AudienceMode;
+  /** Older sends also used UNIT, ROLE, SPECIFIC and FIRST_TIMERS. */
+  audienceMode: string;
   audienceLabel: string;
   recipients: number;
   attachments: EmailAttachment[] | null;

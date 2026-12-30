@@ -11697,17 +11697,23 @@ export interface components {
             memberId: string;
         };
         AudienceFilterDto: {
-            /** @description Member ids — required when mode is SPECIFIC */
+            /** @description Include first-timers when mode is GROUPS */
+            firstTimers?: boolean;
+            /** @description Member ids — required when mode is SPECIFIC, optional when mode is GROUPS */
             memberIds?: string[];
             /** @enum {string} */
-            mode: "ALL" | "WORKERS" | "UNIT" | "ROLE" | "SPECIFIC" | "FIRST_TIMERS";
+            mode: "ALL" | "WORKERS" | "GROUPS" | "UNIT" | "ROLE" | "SPECIFIC" | "FIRST_TIMERS";
             /**
              * @description Required when mode is ROLE
              * @enum {string}
              */
             role?: "SUPER_ADMIN" | "PASTOR" | "ADMIN" | "ADMIN_HEAD" | "HOD" | "HEAD_USHER" | "FINANCE_HEAD" | "UNIT_LEAD" | "FIRST_TIMER_CONTACT" | "MARRIAGE_MINISTRY" | "MEMBER" | "VISITOR";
+            /** @description Roles to include when mode is GROUPS */
+            roles?: ("LEADERS" | "SUPER_ADMIN" | "PASTOR" | "ADMIN" | "ADMIN_HEAD" | "HOD" | "HEAD_USHER" | "FINANCE_HEAD" | "UNIT_LEAD" | "FIRST_TIMER_CONTACT" | "MARRIAGE_MINISTRY" | "MEMBER" | "VISITOR")[];
             /** @description Required when mode is UNIT */
             unitId?: string;
+            /** @description Units to include when mode is GROUPS */
+            unitIds?: string[];
         };
         AudioUploadUrlDto: Record<string, never>;
         BulkCreateUsersDto: {

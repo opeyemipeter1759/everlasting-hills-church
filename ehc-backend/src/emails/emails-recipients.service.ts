@@ -5,10 +5,46 @@ import { PrismaService } from '../prisma/prisma.service';
 import { roleFilter } from '../members/members-directory.util';
 import { ROLE_LABEL } from './emails.constants';
 import type { Env } from '../config/env.validation';
-import type { AudienceFilterDto } from './dto/audience-filter.dto';
+import type { AudienceFilterDto, AudienceRole } from './dto/audience-filter.dto';
 
-/** Role grants that make someone a leader for the WORKERS audience. */
+/** Role grants that make someone a leader for the WORKERS and LEADERS audiences. */
 const LEADER_GRANTS: Role[] = [Role.UNIT_LEAD, Role.HOD, Role.HEAD_USHER, Role.ADMIN, Role.ADMIN_HEAD, Role.PASTOR, Role.SUPER_ADMIN];
+
+/**
+ * Anyone holding a leadership post. Matched by live assignments rather than a
+ * UnitMember row because a unit lead or department head isn't necessarily
+ * listed as a member of the unit they oversee.
+ */
+const LEADERS: Prisma.MemberWhereInput[] = [
+  { Profile: { is: { UnitLeadOf: { some: { endedAt: null } } } } },
+  { Profile: { is: { DepartmentHeadOf: { some: { endedAt: null } } } } },
+  { Profile: { is: { DepartmentHodOf: { some: { endedAt: null } } } } },
+  { Profile: { is: { HeadUsherOf: { some: { endedAt: null } } } } },
+  { Profile: { is: { RoleGrantOf: { some: { endedAt: null, role: { in: LEADER_GRANTS } } } } } },
+];
+
+/** Everyone on these units' rosters, plus their current leads. */
+function inUnits(unitIds: string[]): Prisma.MemberWhereInput[] {
+  return [
+    { UnitMember: { some: { unitId: { in: unitIds } } } },
+    { Profile: { is: { UnitLeadOf: { some: { unitId: { in: unitIds }, endedAt: null } } } } },
+  ];
+}
+
+function withRole(role: AudienceRole): Prisma.MemberWhereInput[] {
+  return role === 'LEADERS' ? LEADERS : [{ Profile: { is: roleFilter(role) } }];
+}
+
+/** One condition per chosen group; a member matching any of them is included once. */
+function groupConditions(filter: AudienceFilterDto): Prisma.MemberWhereInput[] {
+  return [
+    ...(filter.roles ?? []).flatMap(withRole),
+    ...(filter.unitIds?.length ? inUnits(filter.unitIds) : []),
+    ...(filter.memberIds?.length ? [{ id: { in: filter.memberIds } }] : []),
+  ];
+}
+
+const peopleCount = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
 export interface RecipientRow {
   id: string;
@@ -19,8 +55,8 @@ export interface RecipientRow {
 }
 
 /**
- * Resolves an audience filter (all / a unit / an effective role / hand-picked
- * people) into the Members it matches. Mirrors MemberDirectoryQueryService's
+ * Resolves an audience filter (all / workers / any mix of units, roles
+ * and hand-picked people) into the Members it matches. Mirrors MemberDirectoryQueryService's
  * where-clause construction so "who gets this email" always agrees with what
  * the People directory would show for the same role/unit filter.
  */
@@ -45,20 +81,14 @@ export class EmailsRecipientsService {
     switch (filter.mode) {
       case 'WORKERS':
         // "Workers" is anyone actually serving: on a unit's roster, or holding
-        // any leadership post. Leaders are matched by their live assignments
-        // rather than a UnitMember row because a unit lead or department head
-        // isn't necessarily listed as a member of the unit they oversee.
-        where.OR = [
-          { UnitMember: { some: {} } },
-          { Profile: { is: { UnitLeadOf: { some: { endedAt: null } } } } },
-          { Profile: { is: { DepartmentHeadOf: { some: { endedAt: null } } } } },
-          { Profile: { is: { DepartmentHodOf: { some: { endedAt: null } } } } },
-          { Profile: { is: { HeadUsherOf: { some: { endedAt: null } } } } },
-          { Profile: { is: { RoleGrantOf: { some: { endedAt: null, role: { in: LEADER_GRANTS } } } } } },
-        ];
+        // any leadership post.
+        where.OR = [{ UnitMember: { some: {} } }, ...LEADERS];
+        break;
+      case 'GROUPS':
+        where.OR = groupConditions(filter);
         break;
       case 'UNIT':
-        where.UnitMember = { some: { unitId: filter.unitId } };
+        where.OR = inUnits(filter.unitId ? [filter.unitId] : []);
         break;
       case 'ROLE':
         where.Profile = { is: roleFilter(filter.role as Role) };
@@ -76,6 +106,19 @@ export class EmailsRecipientsService {
 
   async resolve(filter: AudienceFilterDto): Promise<RecipientRow[]> {
     if (filter.mode === 'FIRST_TIMERS') return this.firstTimers();
+    if (filter.mode === 'GROUPS') {
+      // firstTimers() already leaves out anyone who is a member, so the two
+      // lists never overlap.
+      const [members, visitors] = await Promise.all([
+        groupConditions(filter).length ? this.members(filter) : [],
+        filter.firstTimers ? this.firstTimers() : [],
+      ]);
+      return [...members, ...visitors];
+    }
+    return this.members(filter);
+  }
+
+  private async members(filter: AudienceFilterDto): Promise<RecipientRow[]> {
     const rows = await this.prisma.member.findMany({
       where: this.buildWhere(filter),
       select: { id: true, email: true, firstName: true, lastName: true },
@@ -127,8 +170,22 @@ export class EmailsRecipientsService {
       case 'ROLE':
         return `Role: ${ROLE_LABEL[filter.role as Role] ?? filter.role}`;
       case 'SPECIFIC': {
-        const count = filter.memberIds?.length ?? 0;
-        return `${count} ${count === 1 ? 'person' : 'people'}`;
+        return peopleCount(filter.memberIds?.length ?? 0);
+      }
+      case 'GROUPS': {
+        const units = filter.unitIds?.length
+          ? await this.prisma.unit.findMany({
+              where: { id: { in: filter.unitIds }, tenantId: this.tenantId },
+              select: { name: true },
+              orderBy: { name: 'asc' },
+            })
+          : [];
+        return [
+          ...(filter.roles ?? []).map((role) => (role === 'LEADERS' ? 'Leaders' : ROLE_LABEL[role])),
+          ...units.map((u) => u.name),
+          ...(filter.firstTimers ? ['First-timers'] : []),
+          ...(filter.memberIds?.length ? [peopleCount(filter.memberIds.length)] : []),
+        ].join(', ');
       }
       case 'WORKERS':
         return 'All workers';
