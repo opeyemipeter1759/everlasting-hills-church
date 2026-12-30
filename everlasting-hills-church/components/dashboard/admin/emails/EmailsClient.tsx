@@ -37,7 +37,7 @@ export default function EmailsClient() {
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-white">Emails</h1>
           <p className="text-sm text-gray-500 dark:text-white/50 mt-0.5">
-            Save reusable email templates and send them to members, a unit, a role, or hand-picked people.
+            Save reusable email templates and send them to all members, all workers, or any mix of roles, units and people.
           </p>
         </div>
         <Link

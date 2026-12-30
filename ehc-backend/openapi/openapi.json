@@ -271,8 +271,12 @@
       },
       "AudienceFilterDto": {
         "properties": {
+          "firstTimers": {
+            "description": "Include first-timers when mode is GROUPS",
+            "type": "boolean"
+          },
           "memberIds": {
-            "description": "Member ids — required when mode is SPECIFIC",
+            "description": "Member ids — required when mode is SPECIFIC, optional when mode is GROUPS",
             "items": {
               "type": "string"
             },
@@ -282,6 +286,7 @@
             "enum": [
               "ALL",
               "WORKERS",
+              "GROUPS",
               "UNIT",
               "ROLE",
               "SPECIFIC",
@@ -307,9 +312,38 @@
             ],
             "type": "string"
           },
+          "roles": {
+            "description": "Roles to include when mode is GROUPS",
+            "items": {
+              "enum": [
+                "LEADERS",
+                "SUPER_ADMIN",
+                "PASTOR",
+                "ADMIN",
+                "ADMIN_HEAD",
+                "HOD",
+                "HEAD_USHER",
+                "FINANCE_HEAD",
+                "UNIT_LEAD",
+                "FIRST_TIMER_CONTACT",
+                "MARRIAGE_MINISTRY",
+                "MEMBER",
+                "VISITOR"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
           "unitId": {
             "description": "Required when mode is UNIT",
             "type": "string"
+          },
+          "unitIds": {
+            "description": "Units to include when mode is GROUPS",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [

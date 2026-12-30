@@ -24,9 +24,19 @@ function styleInlineImages(html: string): string {
   );
 }
 
-/** Strips tags for the plain-text fallback Resend sends alongside the HTML. */
+/** Links from the composer carry no styling either, so mail clients would show
+ * them in their own default colour. Links that already have a style keep it. */
+function styleLinks(html: string): string {
+  return html.replace(/<a\b(?![^>]*\bstyle=)/g, '<a style="color:#87102C;text-decoration:underline"');
+}
+
+/** Strips tags for the plain-text fallback Resend sends alongside the HTML.
+ * Link addresses are written out, since plain text has nothing to click. */
 function toPlainText(html: string): string {
-  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const withAddresses = html.replace(/<a\b[^>]*\bhref="([^"]*)"[^>]*>(.*?)<\/a>/gs, (_, href: string, label: string) =>
+    label === href ? label : `${label} (${href})`,
+  );
+  return withAddresses.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** Admin-authored, freely-targeted email (the "Emails" admin feature) — no fixed CTA/destination. */
@@ -47,7 +57,7 @@ export function buildEmailBlast({ email, firstName, subject, greeting, body, att
   // No card heading: the subject line already carries it, and the composer's
   // body is the whole message — repeating it read like a duplicated title.
   const html = renderEmailLayout({
-    bodyHtml: `${autoGreet ? greetingHtml(firstName, greeting) : ''}${styleInlineImages(personalBody)}`,
+    bodyHtml: `${autoGreet ? greetingHtml(firstName, greeting) : ''}${styleLinks(styleInlineImages(personalBody))}`,
   });
 
   return {
