@@ -113,6 +113,8 @@ export const useCampaignStatus = () =>
 export function usePledgePayments(pledgeId: string | null) {
   return useQuery({ queryKey: [...KEY, "payments", pledgeId], enabled: !!pledgeId, queryFn: () => api.get<AdminPayment[]>(`/leader-pledges/admin/pledges/${pledgeId}/payments`) });
 }
+/** Remove a payment recorded by mistake (not an online one: the gateway holds that money). */
+export const useDeletePledgePayment = () => useAdminMutation((id: string) => api.delete(`/leader-pledges/admin/payments/${id}`));
 /** A ten-minute link to a statement a leader attached. */
 export const adminStatementUrl = (id: string) => api.get<{ url: string }>(`/leader-pledges/admin/payments/${id}/statement`).then((r) => r.url);
 
