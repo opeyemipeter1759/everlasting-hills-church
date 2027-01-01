@@ -5,8 +5,6 @@ import { ArrowRight, Building2, CheckCircle2, Church, HandCoins, Pencil, Users }
 import Drawer from "@/components/ui/overlay/Drawer";
 import {
   SOUND_MEDIA,
-  formatNaira,
-  pledgePlan,
   useMyPledge,
   type Pledge,
 } from "@/lib/api/pledges";
@@ -14,6 +12,7 @@ import { Levels } from "./PledgeLevels";
 import PledgeForm, { PLEDGE_INTRO } from "./PledgeForm";
 import RemittanceAccount from "@/components/pledge/RemittanceAccount";
 import PledgeProgress from "@/components/pledge/PledgeProgress";
+import { pledgeHeadline, pledgeWhen } from "@/lib/pledge-terms";
 
 /**
  * The Building Project appeal, near the top of every member's home page.
@@ -27,11 +26,6 @@ interface PledgeAppealProps {
   member: { firstName: string; lastName: string; email: string | null; phone: string | null } | null;
   userEmail?: string;
 }
-
-const longDate = (date: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${date}T12:00:00Z`),
-  );
 
 export function PledgeAppeal({ member, userEmail = "" }: PledgeAppealProps) {
   const { data: pledge, isLoading } = useMyPledge();
@@ -47,7 +41,7 @@ export function PledgeAppeal({ member, userEmail = "" }: PledgeAppealProps) {
   }
 
   // The drawer stays up long enough to say thank you if an update completes the pledge.
-  if (pledge && pledge.amount > 0 && pledge.balance <= 0 && !open) return null;
+  if (pledge && pledge.amount !== null && pledge.amount > 0 && pledge.balance !== null && pledge.balance <= 0 && !open) return null;
 
   const prefill = {
     fullName: member ? `${member.firstName} ${member.lastName}`.trim() : "",
@@ -72,10 +66,10 @@ export function PledgeAppeal({ member, userEmail = "" }: PledgeAppealProps) {
                 {SOUND_MEDIA.title}
               </p>
               <h2 id="pledge-thanks-title" className="mt-1 text-base font-bold text-gray-900 dark:text-white">
-                Thank you{firstName ? `, ${firstName}` : ""}. You pledged {formatNaira(pledge.amount)}.
+                Thank you{firstName ? `, ${firstName}` : ""}. You pledged {pledgeHeadline(pledge)}.
               </h2>
               <p className="mt-1 text-sm text-gray-600 dark:text-white/65">
-                {pledgePlan(pledge)} · to complete by {longDate(pledge.completeBy)}
+                {pledgeWhen(pledge)}
               </p>
             </div>
             <button
@@ -164,10 +158,10 @@ export function PledgeAppeal({ member, userEmail = "" }: PledgeAppealProps) {
             </span>
             <h3 className="text-lg font-bold text-gray-900 dark:text-white">Thank you for your pledge</h3>
             <p className="text-2xl font-bold tabular-nums text-[#87102C] dark:text-rose-200">
-              {formatNaira(saved.amount)}
+              {pledgeHeadline(saved)}
             </p>
             <p className="text-sm text-gray-600 dark:text-white/65">
-              {pledgePlan(saved)} · to complete by {longDate(saved.completeBy)}
+              {pledgeWhen(saved)}
             </p>
             <p className="text-sm text-gray-600 dark:text-white/65">
               We&apos;ve emailed a copy to {saved.email}. You can update your pledge from your home page at any time.

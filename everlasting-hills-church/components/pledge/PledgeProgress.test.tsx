@@ -113,4 +113,18 @@ describe("pledge installment progress", () => {
     );
     expect(screen.getByRole("alert")).not.toHaveTextContent("Cannot POST");
   });
+
+  it("shows monthly giving as the monthly amount and what has been given, with no balance to cap a gift", async () => {
+    const monthly = { ...pledge, amount: null, payDay: 5, completeBy: null, balance: null, progressPercent: null };
+    mutateAsync.mockResolvedValue({ ...monthly, amountGiven: 950_000 });
+    render(<PledgeProgress pledge={monthly} target={{ access: "member" }} />);
+    expect(screen.getByText("Monthly pledge")).toBeInTheDocument();
+    expect(screen.getByText("on the 5th of every month")).toBeInTheDocument();
+    expect(screen.queryByText("Balance")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Installment amount given"), { target: { value: "900000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record installment" }));
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ amount: 900_000 })));
+    expect(await screen.findByText("₦900,000 recorded. You have given ₦950,000 so far.")).toBeInTheDocument();
+  });
 });

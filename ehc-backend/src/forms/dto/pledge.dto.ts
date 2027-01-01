@@ -38,11 +38,15 @@ export class PledgeDto {
   @MaxLength(160)
   email!: string;
 
-  @ApiProperty({ example: 250000, description: 'The whole pledge in naira' })
+  @ApiPropertyOptional({
+    example: 250000,
+    description: 'The whole pledge in naira. Left out for monthly giving with no end date.',
+  })
+  @IsOptional()
   @IsInt({ message: 'Enter the amount in whole naira' })
   @Min(1)
   @Max(10_000_000_000)
-  amount!: number;
+  amount?: number;
 
   @ApiProperty({ enum: PLEDGE_METHODS })
   @IsIn(PLEDGE_METHODS)
@@ -54,15 +58,29 @@ export class PledgeDto {
   @MaxLength(160)
   methodOther?: string;
 
-  @ApiPropertyOptional({ example: 25000, description: 'Per installment, for weekly or monthly' })
+  @ApiPropertyOptional({ example: 25000, description: 'Per installment, for weekly or monthly: for monthly giving, the amount each month' })
   @IsOptional()
   @IsInt({ message: 'Enter the installment in whole naira' })
   @Min(1)
   installmentAmount?: number;
 
-  @ApiProperty({ example: '2026-12-31', description: 'Expected date to complete the pledge' })
+  @ApiPropertyOptional({
+    example: 5,
+    description: 'Monthly giving: the day of the month they give, 1 to 31 (a shorter month uses its last day)',
+  })
+  @IsOptional()
+  @IsInt({ message: 'Choose a day from 1 to 31' })
+  @Min(1, { message: 'Choose a day from 1 to 31' })
+  @Max(31, { message: 'Choose a day from 1 to 31' })
+  payDay?: number;
+
+  @ApiPropertyOptional({
+    example: '2026-12-31',
+    description: 'When a one-off gift will be made, or a fixed pledge completed. Left out for monthly giving with no end date.',
+  })
+  @IsOptional()
   @IsISO8601({ strict: true })
-  completeBy!: string;
+  completeBy?: string;
 
   @ApiProperty({ description: 'Whether the project team may contact them about the pledge' })
   @IsBoolean()

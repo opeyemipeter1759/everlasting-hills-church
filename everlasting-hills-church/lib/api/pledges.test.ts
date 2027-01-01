@@ -36,9 +36,19 @@ describe("pledge response normalization", () => {
     expect(normalizePledgeList(response).totals).toEqual({
       pledges: 1,
       amount: 120000,
+      monthlyPledges: 0,
+      monthlyAmount: 0,
       amountGiven: 0,
       balance: 120000,
       wantContact: 1,
+    });
+  });
+
+  it("keeps monthly giving with no total: no balance and no progress, and totals it a month at a time", () => {
+    const monthly = { ...legacyPledge, id: "m", amount: null, installmentAmount: 50000, payDay: 5, completeBy: null, installments: [{ id: "i", amount: 50000, givenOn: "2027-01-05", note: null, createdAt: "" }] } as unknown as Pledge;
+    expect(normalizePledge(monthly)).toMatchObject({ amount: null, balance: null, progressPercent: null, amountGiven: 50000, payDay: 5 });
+    expect(normalizePledgeList({ campaign: { key: "k", title: "t" }, pledges: [legacyPledge, monthly] } as PledgeList).totals).toEqual({
+      pledges: 2, amount: 120000, monthlyPledges: 1, monthlyAmount: 50000, amountGiven: 50000, balance: 120000, wantContact: 2,
     });
   });
 });

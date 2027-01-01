@@ -588,6 +588,8 @@ describe('the list leaders see', () => {
     expect(result.totals).toEqual({
       pledges: 2,
       amount: 150_000,
+      monthlyPledges: 0,
+      monthlyAmount: 0,
       amountGiven: 0,
       balance: 150_000,
       wantContact: 1,
@@ -598,6 +600,69 @@ describe('the list leaders see', () => {
         where: { tenantId: 'tenant-1', type: 'pledge:sound-media' },
       }),
     );
+  });
+});
+
+describe('monthly giving or giving once', () => {
+  const monthly = (o: Partial<PledgeDto> = {}) =>
+    pledge({ method: 'MONTHLY', amount: undefined, completeBy: undefined, installmentAmount: 50_000, payDay: 5, ...o });
+  const stored = (prisma: ReturnType<typeof makeService>['prisma']) =>
+    (prisma.formSubmission.create as jest.Mock).mock.calls[0][0].data.data;
+
+  it('keeps monthly giving with no end: the amount and the day, no total and no balance', async () => {
+    const { service, prisma, emails } = makeService();
+    const saved = await service.submit(actor, 'sound-media', monthly());
+    expect(stored(prisma)).toMatchObject({ amount: null, method: 'MONTHLY', installmentAmount: 50_000, payDay: 5, completeBy: null });
+    expect(saved).toMatchObject({ amount: null, balance: null, progressPercent: null, payDay: 5, amountGiven: 0 });
+    const member = (emails.dispatch as jest.Mock).mock.calls.find(([m]) => m.tag === 'pledge-member')[0];
+    expect(member.text).toContain('Pledge: ₦50,000 a month');
+    expect(member.text).toContain('Day of the month: the 5th');
+    expect(member.text).not.toContain('Complete by');
+  });
+
+  it('takes a one-off gift as an amount and the day it will be given', async () => {
+    const { service, prisma, emails } = makeService();
+    const saved = await service.submit(actor, 'sound-media', pledge({ method: 'ONE_TIME', amount: 500_000, installmentAmount: undefined, completeBy: '2026-10-01' }));
+    expect(stored(prisma)).toMatchObject({ amount: 500_000, method: 'ONE_TIME', installmentAmount: null, payDay: null, completeBy: '2026-10-01' });
+    expect(saved).toMatchObject({ balance: 500_000, progressPercent: 0 });
+    expect((emails.dispatch as jest.Mock).mock.calls.find(([m]) => m.tag === 'pledge-member')[0].text).toContain('Giving on: 1 October 2026');
+  });
+
+  it.each([
+    ['monthly giving without an amount', monthly({ installmentAmount: undefined }), /pledge monthly/],
+    ['monthly giving without a day', monthly({ payDay: undefined }), /day of the month/],
+    ['a one-off gift without an amount', pledge({ method: 'ONE_TIME', amount: undefined, installmentAmount: undefined }), /how much you wish to give/],
+    ['a one-off gift without a date', pledge({ method: 'ONE_TIME', installmentAmount: undefined, completeBy: undefined }), /when you will give/],
+  ])('refuses %s', async (_label, input, message) => {
+    const { service, prisma } = makeService();
+    await expect(service.submit(actor, 'sound-media', input)).rejects.toThrow(message);
+    expect(prisma.formSubmission.create).not.toHaveBeenCalled();
+  });
+
+  it('records any gift towards monthly giving, with no balance to cap it', async () => {
+    const existing = {
+      id: 'pledge-1',
+      submittedAt: new Date(),
+      data: { profileId: 'profile-1', fullName: 'Tomike Kolajo', email: 'tomike@example.com', amount: null, method: 'MONTHLY', installmentAmount: 50_000, payDay: 5, completeBy: null, contactMe: true, installments: [] },
+    };
+    const { service, emails } = makeService(existing);
+    const saved = await service.addMineInstallment(actor, 'sound-media', { amount: 900_000, givenOn: '2026-09-15' });
+    expect(saved).toMatchObject({ amountGiven: 900_000, balance: null });
+    const text = (emails.dispatch as jest.Mock).mock.calls.find(([m]) => m.tag === 'pledge-installment')[0].text;
+    expect(text).not.toContain('Balance remaining');
+  });
+
+  it('totals monthly giving apart from pledges with a total', async () => {
+    const { service, prisma } = makeService();
+    const row = (id: string, data: Record<string, unknown>) => ({ id, submittedAt: new Date(), data: { profileId: id, fullName: id, contactMe: false, installments: [], ...data } });
+    (prisma.formSubmission.findMany as jest.Mock).mockResolvedValue([
+      row('a', { amount: null, method: 'MONTHLY', installmentAmount: 50_000, payDay: 5, installments: [{ id: 'i', amount: 50_000, givenOn: '2026-09-05', createdAt: '' }] }),
+      row('b', { amount: null, method: 'MONTHLY', installmentAmount: 20_000, payDay: 28 }),
+      row('c', { amount: 300_000, method: 'ONE_TIME', completeBy: '2026-10-01' }),
+    ]);
+    expect((await service.list('sound-media')).totals).toEqual({
+      pledges: 3, amount: 300_000, monthlyPledges: 2, monthlyAmount: 70_000, amountGiven: 50_000, balance: 300_000, wantContact: 0,
+    });
   });
 });
 

@@ -2884,12 +2884,12 @@
       "PledgeDto": {
         "properties": {
           "amount": {
-            "description": "The whole pledge in naira",
+            "description": "The whole pledge in naira. Left out for monthly giving with no end date.",
             "example": 250000,
             "type": "number"
           },
           "completeBy": {
-            "description": "Expected date to complete the pledge",
+            "description": "When a one-off gift will be made, or a fixed pledge completed. Left out for monthly giving with no end date.",
             "example": "2026-12-31",
             "type": "string"
           },
@@ -2910,7 +2910,7 @@
             "type": "string"
           },
           "installmentAmount": {
-            "description": "Per installment, for weekly or monthly",
+            "description": "Per installment, for weekly or monthly: for monthly giving, the amount each month",
             "example": 25000,
             "type": "number"
           },
@@ -2927,6 +2927,11 @@
             "description": "How they will redeem it, when method is OTHER",
             "type": "string"
           },
+          "payDay": {
+            "description": "Monthly giving: the day of the month they give, 1 to 31 (a shorter month uses its last day)",
+            "example": 5,
+            "type": "number"
+          },
           "phone": {
             "description": "WhatsApp number",
             "example": "0810 235 5043",
@@ -2937,9 +2942,7 @@
           "fullName",
           "phone",
           "email",
-          "amount",
           "method",
-          "completeBy",
           "contactMe",
           "confirmed"
         ],
