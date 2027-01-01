@@ -5,8 +5,9 @@ import { ChevronRight, HandCoins } from "lucide-react";
 import { SOUND_MEDIA, formatNaira, usePledges } from "@/lib/api/pledges";
 
 /**
- * The Building Project on the admin home page: what has been pledged,
- * what has actually been received, and what is still outstanding.
+ * The Building Project on the admin home page: what is pledged every month,
+ * what is pledged once, what has actually been received, and what is still
+ * outstanding on one-off pledges (monthly giving has no total to owe).
  *
  * The pledges page lists every pledger; this answers the two questions a
  * pastor asks in passing — how much has come in, and how many people have
@@ -16,7 +17,7 @@ export default function ProjectPledgesCard() {
   const { data, isLoading, isError, refetch } = usePledges();
   const totals = data?.totals;
   const pledges = data?.pledges ?? [];
-  const completed = pledges.filter((pledge) => pledge.balance <= 0).length;
+  const completed = pledges.filter((pledge) => pledge.balance !== null && pledge.balance <= 0).length;
   const percent =
     totals && totals.amount > 0 ? Math.min(100, Math.round((totals.amountGiven / totals.amount) * 100)) : 0;
 
@@ -53,7 +54,14 @@ export default function ProjectPledgesCard() {
         <div className="px-6 py-5">
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
-              <dt className="text-[11px] font-semibold text-[#8a7e80] dark:text-white/45">Pledged</dt>
+              <dt className="text-[11px] font-semibold text-[#8a7e80] dark:text-white/45">Pledged monthly</dt>
+              <dd className="mt-0.5 break-words font-display text-xl font-bold tabular-nums text-[#111] dark:text-white">
+                {formatNaira(totals.monthlyAmount)}
+                <span className="ml-1 text-xs font-semibold text-[#8a7e80] dark:text-white/45">a month · {totals.monthlyPledges}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold text-[#8a7e80] dark:text-white/45">Pledged once</dt>
               <dd className="mt-0.5 break-words font-display text-xl font-bold tabular-nums text-[#111] dark:text-white">
                 {formatNaira(totals.amount)}
               </dd>
@@ -70,20 +78,14 @@ export default function ProjectPledgesCard() {
                 {formatNaira(totals.balance)}
               </dd>
             </div>
-            <div>
-              <dt className="text-[11px] font-semibold text-[#8a7e80] dark:text-white/45">Pledges</dt>
-              <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-[#111] dark:text-white">
-                {totals.pledges}
-                <span className="ml-1 text-xs font-semibold text-[#8a7e80] dark:text-white/45">
-                  · {completed} completed
-                </span>
-              </dd>
-            </div>
           </dl>
+          <p className="mt-3 text-xs font-semibold text-[#8a7e80] dark:text-white/45">
+            {totals.pledges} {totals.pledges === 1 ? "pledge" : "pledges"} · {completed} one-off {completed === 1 ? "pledge" : "pledges"} completed
+          </p>
 
           <div
             role="progressbar"
-            aria-label="Share of pledges received"
+            aria-label="Share of one-off pledges received"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
@@ -95,7 +97,7 @@ export default function ProjectPledgesCard() {
             />
           </div>
           <p className="mt-1.5 text-right text-xs font-bold text-[#8a7e80] dark:text-white/45">
-            {percent}% of what was pledged has come in
+            {percent}% of one-off pledges has come in
           </p>
         </div>
       )}

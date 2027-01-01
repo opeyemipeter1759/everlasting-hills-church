@@ -12803,15 +12803,15 @@ export interface components {
         };
         PledgeDto: {
             /**
-             * @description The whole pledge in naira
+             * @description The whole pledge in naira. Left out for monthly giving with no end date.
              * @example 250000
              */
-            amount: number;
+            amount?: number;
             /**
-             * @description Expected date to complete the pledge
+             * @description When a one-off gift will be made, or a fixed pledge completed. Left out for monthly giving with no end date.
              * @example 2026-12-31
              */
-            completeBy: string;
+            completeBy?: string;
             /** @description The pledge confirmation, which must be ticked */
             confirmed: boolean;
             /** @description Whether the project team may contact them about the pledge */
@@ -12821,7 +12821,7 @@ export interface components {
             /** @example Tomike Kolajo */
             fullName: string;
             /**
-             * @description Per installment, for weekly or monthly
+             * @description Per installment, for weekly or monthly: for monthly giving, the amount each month
              * @example 25000
              */
             installmentAmount?: number;
@@ -12829,6 +12829,11 @@ export interface components {
             method: "ONE_TIME" | "WEEKLY" | "MONTHLY" | "OTHER";
             /** @description How they will redeem it, when method is OTHER */
             methodOther?: string;
+            /**
+             * @description Monthly giving: the day of the month they give, 1 to 31 (a shorter month uses its last day)
+             * @example 5
+             */
+            payDay?: number;
             /**
              * @description WhatsApp number
              * @example 0810 235 5043

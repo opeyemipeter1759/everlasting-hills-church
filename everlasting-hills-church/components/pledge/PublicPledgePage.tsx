@@ -6,16 +6,9 @@ import { ArrowRight, Buildings, CheckCircle, Church, HandCoins, Icon, Users } fr
 import PledgeForm, {
   PLEDGE_INTRO,
 } from "@/components/dashboard/member/member-home/PledgeForm";
-import { formatNaira, pledgePlan, type Pledge } from "@/lib/api/pledges";
+import { type Pledge } from "@/lib/api/pledges";
 import RemittanceAccount from "@/components/pledge/RemittanceAccount";
-
-const longDate = (date: string) =>
-  new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T12:00:00Z`));
+import { pledgeHeadline, pledgeWhen } from "@/lib/pledge-terms";
 
 export default function PublicPledgePage() {
   const [saved, setSaved] = useState<Pledge | null>(null);
@@ -92,9 +85,9 @@ export default function PublicPledgePage() {
                 </span>
                 <p className="mt-6 text-xs font-black uppercase tracking-[0.08em] xs:tracking-[0.16em] text-[#87102C]">Pledge received</p>
                 <h2 className="mt-2 text-3xl font-black tracking-tight text-[#211317]">Thank you, {saved.fullName.split(/\s+/)[0]}.</h2>
-                <p className="mt-4 text-4xl font-black tabular-nums text-[#87102C]">{formatNaira(saved.amount)}</p>
+                <p className="mt-4 text-4xl font-black tabular-nums text-[#87102C]">{pledgeHeadline(saved)}</p>
                 <p className="mt-3 max-w-md text-sm leading-relaxed text-[#6d565b]">
-                  {pledgePlan(saved)} · expected completion by {longDate(saved.completeBy)}.
+                  {pledgeWhen(saved)}.
                   A confirmation has been sent to {saved.email}.
                 </p>
                 {saved.trackingToken && (

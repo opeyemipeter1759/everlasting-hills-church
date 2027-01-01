@@ -38,4 +38,16 @@ describe("pledge admin export", () => {
     expect(csv).toContain("50000,150000,25%");
     expect(csv).toContain("2026-09-15: 50000 (Bank transfer)");
   });
+
+  it("writes monthly giving with its monthly amount and day, and no total or balance", () => {
+    const monthly = {
+      id: "m", memberId: null, fullName: "Bola", phone: "0810", email: "b@b.co", amount: null, method: "MONTHLY", methodOther: null,
+      installmentAmount: 20_000, payDay: 28, completeBy: null, contactMe: false, installments: [], amountGiven: 0, balance: null,
+      progressPercent: null, createdAt: "2027-01-01T10:00:00.000Z", updatedAt: "2027-01-01T10:00:00.000Z",
+    } as Pledge;
+    const [header, row] = pledgesCsv([monthly]).split("\n");
+    expect(header).toContain("Type,Pledge (NGN)");
+    expect(header).toContain("Day of month");
+    expect(row).toBe("Bola,0810,b@b.co,Monthly giving,,0,,,Monthly giving,20000,28,,,No,2027-01-01,2027-01-01");
+  });
 });

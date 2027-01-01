@@ -27,11 +27,14 @@ export interface PledgeInput {
   fullName: string;
   phone: string;
   email: string;
-  amount: number;
+  /** Left out for monthly giving with no end date. */
+  amount?: number;
   method: PledgeMethod;
   methodOther?: string;
   installmentAmount?: number;
-  completeBy: string;
+  /** Monthly giving: the day of the month, 1 to 31. */
+  payDay?: number;
+  completeBy?: string;
   contactMe: boolean;
   confirmed: true;
 }
@@ -42,16 +45,18 @@ export interface Pledge {
   fullName: string;
   phone: string;
   email: string;
-  amount: number;
+  /** Null for monthly giving with no end date (no total, balance or progress). */
+  amount: number | null;
   method: PledgeMethod;
   methodOther: string | null;
   installmentAmount: number | null;
-  completeBy: string;
+  payDay?: number | null;
+  completeBy: string | null;
   contactMe: boolean;
   installments: PledgeInstallment[];
   amountGiven: number;
-  balance: number;
-  progressPercent: number;
+  balance: number | null;
+  progressPercent: number | null;
   /** Returned once, only when an anonymous public pledge is created. */
   trackingToken?: string;
   createdAt: string;
@@ -74,7 +79,8 @@ export interface PledgeInstallmentInput {
 
 export interface PledgeList {
   campaign: { key: string; title: string };
-  totals: { pledges: number; amount: number; amountGiven: number; balance: number; wantContact: number };
+  /** amount and balance: pledges with a total. monthly*: monthly giving with no end date. */
+  totals: { pledges: number; amount: number; monthlyPledges: number; monthlyAmount: number; amountGiven: number; balance: number; wantContact: number };
   pledges: Pledge[];
 }
 
@@ -84,33 +90,33 @@ const numeric = (value: unknown, fallback = 0) => {
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
-/**
- * Older deployments returned pledges without installment progress fields.
- * Normalize every response at the API boundary so those records cannot crash
- * the member or administration screens during a rolling deployment.
- */
+/** Fills in progress fields older API responses lacked, so no screen crashes on them. A null amount stays null. */
 export function normalizePledge(raw: Pledge): Pledge {
   const installments = Array.isArray(raw.installments) ? raw.installments : [];
-  const amount = numeric(raw.amount);
   const recordedTotal = installments.reduce((total, item) => total + numeric(item.amount), 0);
   const amountGiven = numeric(raw.amountGiven, recordedTotal);
+  const base = { ...raw, installments, amountGiven, payDay: raw.payDay ?? null, completeBy: raw.completeBy ?? null };
+  if (raw.amount === null) return { ...base, amount: null, balance: null, progressPercent: null };
+  const amount = numeric(raw.amount);
   const balance = numeric(raw.balance, Math.max(amount - amountGiven, 0));
   const calculatedProgress = amount > 0 ? Math.min(100, Math.round((amountGiven / amount) * 100)) : 0;
   const progressPercent = Math.max(0, Math.min(100, numeric(raw.progressPercent, calculatedProgress)));
-
-  return { ...raw, amount, installments, amountGiven, balance, progressPercent };
+  return { ...base, amount, balance, progressPercent };
 }
 
 export function normalizePledgeList(raw: PledgeList): PledgeList {
   const pledges = Array.isArray(raw.pledges) ? raw.pledges.map(normalizePledge) : [];
+  const ongoing = pledges.filter((pledge) => pledge.amount === null);
   return {
     ...raw,
     pledges,
     totals: {
       pledges: pledges.length,
-      amount: pledges.reduce((total, pledge) => total + pledge.amount, 0),
+      amount: pledges.reduce((total, pledge) => total + (pledge.amount ?? 0), 0),
+      monthlyPledges: ongoing.length,
+      monthlyAmount: ongoing.reduce((total, pledge) => total + (pledge.installmentAmount ?? 0), 0),
       amountGiven: pledges.reduce((total, pledge) => total + pledge.amountGiven, 0),
-      balance: pledges.reduce((total, pledge) => total + pledge.balance, 0),
+      balance: pledges.reduce((total, pledge) => total + (pledge.balance ?? 0), 0),
       wantContact: pledges.filter((pledge) => pledge.contactMe).length,
     },
   };
@@ -130,10 +136,7 @@ export function useMyPledge(campaign: string = SOUND_MEDIA.key) {
   });
 }
 
-/**
- * Make a pledge. Dashboard submissions require membership; public submissions
- * work for everyone and are still linked when the visitor is signed in.
- */
+/** Make a pledge: members from the dashboard; anyone from the public page (linked if signed in). */
 export function useSubmitPledge(
   campaign: string = SOUND_MEDIA.key,
   access: "member" | "public" = "member",
@@ -162,10 +165,7 @@ export function usePledges(campaign: string = SOUND_MEDIA.key) {
   });
 }
 
-/**
- * Remove a pledge for good, with its recorded installments. Leaders only; the
- * member sees the appeal again as if they had never pledged.
- */
+/** Remove a pledge and its installments for good. Leaders only; the member sees the appeal again. */
 export function useDeletePledge(campaign: string = SOUND_MEDIA.key) {
   const qc = useQueryClient();
   return useMutation({
@@ -176,11 +176,7 @@ export function useDeletePledge(campaign: string = SOUND_MEDIA.key) {
   });
 }
 
-/**
- * Emails a pledger their private tracking link again, for someone who pledged
- * without an account. The answer is the same whether or not that address has a
- * pledge, so nobody can use it to discover who gives.
- */
+/** Emails a pledger their private tracking link again. The same answer either way, so nobody learns who gives. */
 export function useRequestTrackingLink(campaign: string = SOUND_MEDIA.key) {
   return useMutation({
     mutationFn: (email: string) =>

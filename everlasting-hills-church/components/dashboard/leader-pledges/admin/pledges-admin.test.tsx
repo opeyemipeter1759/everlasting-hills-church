@@ -5,6 +5,7 @@ import type { Overview, PledgeRow } from "@/lib/api/pledge-admin";
 vi.mock("@/lib/api/pledge-admin", async (actual) => ({
   ...(await actual<typeof import("@/lib/api/pledge-admin")>()),
   usePledgePayments: () => ({ data: [], isLoading: false, isError: false }),
+  useDeletePledgePayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 import { AllPledges } from "./AllPledges";

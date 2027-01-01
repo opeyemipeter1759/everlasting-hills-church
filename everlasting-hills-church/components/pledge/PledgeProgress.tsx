@@ -10,6 +10,7 @@ import {
   type PledgeInstallmentTarget,
 } from "@/lib/api/pledges";
 import RemittanceAccount from "@/components/pledge/RemittanceAccount";
+import { PledgeFigures } from "./PledgeFigures";
 import { userMessageForError } from "@/lib/api/user-message";
 
 const lagosToday = () =>
@@ -51,10 +52,11 @@ export default function PledgeProgress({
   target: PledgeInstallmentTarget;
 }) {
   const today = lagosToday();
-  const suggested =
-    pledge.installmentAmount && pledge.installmentAmount <= pledge.balance
-      ? pledge.installmentAmount
-      : pledge.balance;
+  // Monthly giving has no total, so no balance: nothing caps a gift.
+  const room = (p: Pledge) => p.balance ?? Infinity;
+  const suggestFor = (p: Pledge) =>
+    p.installmentAmount && p.installmentAmount <= room(p) ? p.installmentAmount : p.balance ?? 0;
+  const suggested = suggestFor(pledge);
   const [amount, setAmount] = useState(suggested > 0 ? String(suggested) : "");
   const [givenOn, setGivenOn] = useState(today);
   const [note, setNote] = useState("");
@@ -75,7 +77,7 @@ export default function PledgeProgress({
     setSavedMessage("");
     const numericAmount = Number(amount);
     if (!numericAmount) return setFormError("Enter the amount you gave");
-    if (numericAmount > pledge.balance) {
+    if (pledge.balance !== null && numericAmount > pledge.balance) {
       return setFormError(
         `Only ${formatNaira(pledge.balance)} remains on this pledge`,
       );
@@ -89,13 +91,11 @@ export default function PledgeProgress({
         ...(note.trim() ? { note: note.trim() } : {}),
       });
       setSavedMessage(
-        `${formatNaira(numericAmount)} recorded. Your new balance is ${formatNaira(updated.balance)}.`,
+        updated.balance === null
+          ? `${formatNaira(numericAmount)} recorded. You have given ${formatNaira(updated.amountGiven)} so far.`
+          : `${formatNaira(numericAmount)} recorded. Your new balance is ${formatNaira(updated.balance)}.`,
       );
-      const nextSuggested =
-        updated.installmentAmount &&
-        updated.installmentAmount <= updated.balance
-          ? updated.installmentAmount
-          : updated.balance;
+      const nextSuggested = suggestFor(updated);
       setAmount(nextSuggested > 0 ? String(nextSuggested) : "");
       setNote("");
     } catch {
@@ -105,51 +105,9 @@ export default function PledgeProgress({
 
   return (
     <div className="mt-5 border-t border-[#dcb9a4]/60 pt-5 dark:border-white/10">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="rounded-xl bg-white/70 p-3 dark:bg-white/5">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-gray-500 dark:text-white/50">
-            Pledged
-          </p>
-          <p className="mt-1 break-words text-sm font-black tabular-nums text-gray-900 dark:text-white sm:text-lg">
-            {formatNaira(pledge.amount)}
-          </p>
-        </div>
-        <div className="rounded-xl bg-emerald-50 p-3 dark:bg-emerald-500/10">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-            Given
-          </p>
-          <p className="mt-1 break-words text-sm font-black tabular-nums text-emerald-800 dark:text-emerald-200 sm:text-lg">
-            {formatNaira(pledge.amountGiven ?? 0)}
-          </p>
-        </div>
-        <div className="rounded-xl bg-[#87102C]/5 p-3 dark:bg-rose-300/10">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[#87102C] dark:text-rose-300">
-            Balance
-          </p>
-          <p className="mt-1 break-words text-sm font-black tabular-nums text-[#87102C] dark:text-rose-200 sm:text-lg">
-            {formatNaira(pledge.balance ?? pledge.amount)}
-          </p>
-        </div>
-      </div>
+      <PledgeFigures pledge={pledge} />
 
-      <div
-        role="progressbar"
-        aria-label="Pledge completion"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pledge.progressPercent ?? 0}
-        className="mt-3 h-2.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10"
-      >
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-[#87102C] to-emerald-500 transition-[width] duration-500"
-          style={{ width: `${pledge.progressPercent ?? 0}%` }}
-        />
-      </div>
-      <p className="mt-1.5 text-right text-xs font-bold text-gray-500 dark:text-white/55">
-        {pledge.progressPercent ?? 0}% complete
-      </p>
-
-      {pledge.balance <= 0 ? (
+      {pledge.balance !== null && pledge.balance <= 0 ? (
         <div className="mt-4 flex items-start gap-3 rounded-2xl bg-emerald-50 p-4 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
           <Icon icon={CheckCircle} size={21} className="mt-0.5 shrink-0" />
           <div>

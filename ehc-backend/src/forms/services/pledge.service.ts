@@ -46,11 +46,15 @@ interface StoredPledge {
   fullName: string;
   phone: string;
   email: string;
-  amount: number;
+  /** The whole pledge. Null for monthly giving with no end date: there is no total. */
+  amount: number | null;
   method: PledgeMethod;
   methodOther: string | null;
   installmentAmount: number | null;
-  completeBy: string;
+  /** Monthly giving: the day of the month, 1 to 31. Absent on older pledges. */
+  payDay?: number | null;
+  /** Null for monthly giving with no end date. */
+  completeBy: string | null;
   contactMe: boolean;
   trackingTokenHash: string | null;
   installments: PledgeInstallmentRecord[];
@@ -72,6 +76,15 @@ const naira = (amount: number) =>
     currency: 'NGN',
     maximumFractionDigits: 0,
   }).format(amount);
+
+const ordinal = (day: number) => {
+  const tens = day % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[day % 10] ?? 'th';
+  return `${day}${suffix}`;
+};
+
+/** Monthly giving with no end date: a monthly amount and a day, but no total. */
+export const isOngoing = (pledge: { amount: number | null }) => pledge.amount === null;
 
 const longDate = (date: string) =>
   new Intl.DateTimeFormat('en-GB', {
@@ -218,7 +231,7 @@ export class PledgeService {
       ...newest,
       profileId: this.profileOrThrow(actor),
       memberId: actor.memberId ?? null,
-      amount: Math.max(newest.amount, amountGiven),
+      amount: newest.amount === null ? null : Math.max(newest.amount, amountGiven),
       trackingTokenHash:
         memberPledge.trackingTokenHash ??
         publicPledge.trackingTokenHash ??
@@ -301,7 +314,9 @@ export class PledgeService {
           0,
         )
       : 0;
-    if (previouslyGiven > input.amount) {
+    const monthly = input.method === 'MONTHLY';
+    const amount = input.amount ?? null;
+    if (amount !== null && previouslyGiven > amount) {
       throw new BadRequestException(
         `The pledge cannot be lower than the ${naira(previouslyGiven)} already recorded`,
       );
@@ -312,14 +327,15 @@ export class PledgeService {
       fullName: input.fullName.trim(),
       phone: input.phone.trim(),
       email: input.email.trim().toLowerCase(),
-      amount: input.amount,
+      amount,
       method: input.method,
       methodOther:
         input.method === 'OTHER' ? (input.methodOther ?? '').trim() : null,
       installmentAmount: inInstallments
         ? (input.installmentAmount ?? null)
         : null,
-      completeBy: input.completeBy.slice(0, 10),
+      payDay: monthly ? (input.payDay ?? null) : null,
+      completeBy: input.completeBy ? input.completeBy.slice(0, 10) : null,
       contactMe: input.contactMe,
       trackingTokenHash:
         previous?.trackingTokenHash ??
@@ -505,7 +521,7 @@ export class PledgeService {
       (sum, installment) => sum + installment.amount,
       0,
     );
-    const remaining = Math.max(pledge.amount - amountGiven, 0);
+    const remaining = isOngoing(pledge) ? Infinity : Math.max(pledge.amount! - amountGiven, 0);
     if (input.amount > remaining) {
       throw new BadRequestException(
         `Only ${naira(remaining)} remains on this pledge`,
@@ -557,16 +573,21 @@ export class PledgeService {
       orderBy: { submittedAt: 'desc' },
     });
     const pledges = rows.map((row) => this.present(row));
+    const ongoing = pledges.filter(isOngoing);
     return {
       campaign: { key: campaign, title: PLEDGE_CAMPAIGNS[campaign].title },
       totals: {
         pledges: pledges.length,
-        amount: pledges.reduce((sum, pledge) => sum + pledge.amount, 0),
+        // Pledges with a total: one-off gifts, and older pledges made as a total.
+        amount: pledges.reduce((sum, pledge) => sum + (pledge.amount ?? 0), 0),
+        // Monthly giving with no end date, added up a month at a time.
+        monthlyPledges: ongoing.length,
+        monthlyAmount: ongoing.reduce((sum, pledge) => sum + (pledge.installmentAmount ?? 0), 0),
         amountGiven: pledges.reduce(
           (sum, pledge) => sum + pledge.amountGiven,
           0,
         ),
-        balance: pledges.reduce((sum, pledge) => sum + pledge.balance, 0),
+        balance: pledges.reduce((sum, pledge) => sum + (pledge.balance ?? 0), 0),
         wantContact: pledges.filter((pledge) => pledge.contactMe).length,
       },
       pledges,
@@ -577,12 +598,29 @@ export class PledgeService {
   private assertCoherent(input: PledgeDto) {
     const inInstallments =
       input.method === 'WEEKLY' || input.method === 'MONTHLY';
+    if (input.method === 'MONTHLY' && !input.installmentAmount) {
+      throw new BadRequestException('Tell us how much you wish to pledge monthly');
+    }
     if (inInstallments && !input.installmentAmount) {
       throw new BadRequestException(
         'Tell us how much you expect to give per installment',
       );
     }
-    if (inInstallments && input.installmentAmount! > input.amount) {
+    // Monthly giving may run with no end: no total and no end date. Every
+    // other pledge, a one-off gift included, needs both.
+    const openEnded = input.method === 'MONTHLY' && input.amount === undefined && !input.completeBy;
+    if (input.method === 'MONTHLY' && openEnded && !input.payDay) {
+      throw new BadRequestException('Choose the day of the month you will give');
+    }
+    if (!openEnded && input.amount === undefined) {
+      throw new BadRequestException('Tell us how much you wish to give');
+    }
+    if (!openEnded && !input.completeBy) {
+      throw new BadRequestException(
+        input.method === 'ONE_TIME' ? 'Choose when you will give' : 'Choose your expected completion date',
+      );
+    }
+    if (inInstallments && input.amount !== undefined && input.installmentAmount! > input.amount) {
       throw new BadRequestException(
         'An installment cannot be more than the whole pledge',
       );
@@ -592,7 +630,7 @@ export class PledgeService {
         'Tell us how you intend to redeem your pledge',
       );
     }
-    if (input.completeBy.slice(0, 10) < localDate(TIMEZONE)) {
+    if (input.completeBy && input.completeBy.slice(0, 10) < localDate(TIMEZONE)) {
       throw new BadRequestException(
         'Choose a completion date from today onwards',
       );
@@ -615,17 +653,19 @@ export class PledgeService {
       (sum, installment) => sum + installment.amount,
       0,
     );
-    const balance = Math.max(pledge.amount - amountGiven, 0);
+    const total = pledge.amount ?? null;
     return {
       id: row.id,
       ...pledge,
+      amount: total,
+      payDay: pledge.payDay ?? null,
+      completeBy: pledge.completeBy ?? null,
       installments,
       amountGiven,
-      balance,
+      // Monthly giving with no end date has no total, so no balance or progress.
+      balance: total === null ? null : Math.max(total - amountGiven, 0),
       progressPercent:
-        pledge.amount > 0
-          ? Math.min(100, Math.round((amountGiven / pledge.amount) * 100))
-          : 0,
+        total === null ? null : total > 0 ? Math.min(100, Math.round((amountGiven / total) * 100)) : 0,
     };
   }
 
@@ -642,13 +682,24 @@ export class PledgeService {
         : pledge.installmentAmount
           ? `${METHOD_LABEL[pledge.method]} of ${naira(pledge.installmentAmount)}`
           : METHOD_LABEL[pledge.method];
+    const headline = isOngoing(pledge)
+      ? `${naira(pledge.installmentAmount ?? 0)} a month`
+      : naira(pledge.amount!);
+    const terms = isOngoing(pledge)
+      ? [
+          `How: Monthly giving`,
+          ...(pledge.payDay ? [`Day of the month: the ${ordinal(pledge.payDay)}`] : []),
+        ]
+      : [
+          `How: ${plan}`,
+          `${pledge.method === 'ONE_TIME' ? 'Giving on' : 'Complete by'}: ${longDate(pledge.completeBy!)}`,
+        ];
     const details = [
       `Name: ${pledge.fullName}`,
       `Phone (WhatsApp): ${pledge.phone}`,
       `Email: ${pledge.email}`,
-      `Pledge: ${naira(pledge.amount)}`,
-      `How: ${plan}`,
-      `Complete by: ${longDate(pledge.completeBy)}`,
+      `Pledge: ${headline}`,
+      ...terms,
       `Contact about this pledge: ${pledge.contactMe ? 'Yes' : 'No'}`,
     ];
 
@@ -658,7 +709,7 @@ export class PledgeService {
 
     this.emails.dispatch({
       to: this.emails.adminEmail,
-      subject: `${updated ? 'Updated pledge' : 'New pledge'}: ${pledge.fullName} · ${naira(pledge.amount)} · ${title}`,
+      subject: `${updated ? 'Updated pledge' : 'New pledge'}: ${pledge.fullName} · ${headline} · ${title}`,
       text: details.join('\n'),
       tag: 'pledge-admin',
     });
@@ -695,7 +746,7 @@ export class PledgeService {
       (sum, item) => sum + item.amount,
       0,
     );
-    const balance = Math.max(pledge.amount - amountGiven, 0);
+    const balance = isOngoing(pledge) ? null : Math.max(pledge.amount! - amountGiven, 0);
     const title = PLEDGE_CAMPAIGNS[campaign].title;
     this.emails.dispatch({
       to: pledge.email,
@@ -705,9 +756,9 @@ export class PledgeService {
         '',
         `We recorded your ${naira(installment.amount)} installment dated ${longDate(installment.givenOn)}.`,
         `Total recorded: ${naira(amountGiven)}`,
-        `Balance remaining: ${naira(balance)}`,
+        ...(balance === null ? [] : [`Balance remaining: ${naira(balance)}`]),
         '',
-        ...(balance > 0 ? [...this.remittanceLines(campaign), ''] : []),
+        ...(balance === null || balance > 0 ? [...this.remittanceLines(campaign), ''] : []),
         'Thank you for your support.',
         'Everlasting Hills Church',
       ].join('\n'),

@@ -1,12 +1,15 @@
 "use client";
 
-import { exportDate } from "@/lib/export-date";
 import { useMemo, useState } from "react";
 import { CheckCircle2, CircleDollarSign, Download, HandCoins, Loader2, PhoneCall, RefreshCw, Search, Trash2, Users } from "lucide-react";
 import ConfirmDialog from "@/components/ui/overlay/ConfirmDialog";
 import { showToast } from "@/components/ui/toast/toast";
 import { userMessageForError } from "@/lib/api/user-message";
-import { formatNaira, normalizePledge, pledgePlan, useDeletePledge, usePledges, type Pledge } from "@/lib/api/pledges";
+import { formatNaira, pledgePlan, useDeletePledge, usePledges, type Pledge } from "@/lib/api/pledges";
+import { isMonthlyGiving, pledgeHeadline, pledgeWhen } from "@/lib/pledge-terms";
+import { downloadCsv } from "./pledges-csv";
+
+export { pledgesCsv } from "./pledges-csv";
 
 /**
  * Pledges to the Building Project, for pastors, admins and the project
@@ -23,51 +26,6 @@ const shortDate = (date: string) =>
 export function whatsappNumber(phone: string) {
   const digits = phone.replace(/\D/g, "");
   return digits.startsWith("0") ? `234${digits.slice(1)}` : digits;
-}
-
-function csvCell(value: string | number | null) {
-  let text = value == null ? "" : String(value);
-  // A cell starting with = or @ is a formula to a spreadsheet.
-  if (/^[=+\-@]/.test(text)) text = `'${text}`;
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-export function pledgesCsv(pledges: Pledge[]) {
-  const header = [
-    "Full name", "Phone (WhatsApp)", "Email", "Pledge (NGN)", "Given (NGN)", "Balance (NGN)",
-    "Progress", "How", "Per installment (NGN)", "Installment history", "Complete by",
-    "Contact about pledge", "Pledged on", "Last updated",
-  ];
-  const rows = pledges.map((rawPledge) => {
-    const pledge = normalizePledge(rawPledge);
-    return [
-      pledge.fullName,
-      pledge.phone,
-      pledge.email,
-      pledge.amount,
-      pledge.amountGiven,
-      pledge.balance,
-      `${pledge.progressPercent}%`,
-      pledgePlan({ ...pledge, installmentAmount: null }),
-      pledge.installmentAmount,
-      pledge.installments.map((item) => `${item.givenOn}: ${item.amount}${item.note ? ` (${item.note})` : ""}`).join("; "),
-      pledge.completeBy,
-      pledge.contactMe ? "Yes" : "No",
-      pledge.createdAt.slice(0, 10),
-      pledge.updatedAt.slice(0, 10),
-    ];
-  });
-  return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");
-}
-
-function downloadCsv(pledges: Pledge[]) {
-  const url = URL.createObjectURL(new Blob([pledgesCsv(pledges)], { type: "text/csv;charset=utf-8" }));
-  const link = Object.assign(document.createElement("a"), { href: url });
-  link.download = `sound-media-pledges-${exportDate()}.csv`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 export default function PledgesOverview() {
@@ -105,13 +63,13 @@ export default function PledgesOverview() {
   const totals = data?.totals;
   const tiles = totals
     ? [
-        { label: "Total pledged", value: formatNaira(totals.amount), icon: HandCoins },
+        { label: `Pledged monthly (${totals.monthlyPledges})`, value: `${formatNaira(totals.monthlyAmount)} a month`, icon: Users },
+        { label: "Pledged once", value: formatNaira(totals.amount), icon: HandCoins },
         { label: "Received so far", value: formatNaira(totals.amountGiven), icon: CircleDollarSign },
-        { label: "Balance remaining", value: formatNaira(totals.balance), icon: HandCoins },
-        { label: "Pledges", value: totals.pledges.toLocaleString("en-NG"), icon: Users },
+        { label: "Balance on one-off pledges", value: formatNaira(totals.balance), icon: HandCoins },
         {
-          label: "Pledges completed",
-          value: `${(data?.pledges ?? []).filter((pledge) => pledge.balance <= 0).length} of ${totals.pledges}`,
+          label: "One-off pledges completed",
+          value: `${(data?.pledges ?? []).filter((pledge) => pledge.balance !== null && pledge.balance <= 0).length} of ${totals.pledges - totals.monthlyPledges}`,
           icon: CheckCircle2,
         },
         { label: "Asked to be contacted", value: totals.wantContact.toLocaleString("en-NG"), icon: PhoneCall },
@@ -124,7 +82,7 @@ export default function PledgesOverview() {
         <div className="min-w-0">
           <h1 className="text-2xl font-black tracking-tight text-[#111] dark:text-white">Building Project pledges</h1>
           <p className="mt-1 max-w-xl text-sm text-gray-500 dark:text-white/55">
-            Every member and public pledge, including installment progress, remaining balances and people who asked to be contacted.
+            Every member and public pledge: monthly giving, one-off gifts, what has been given, balances and who asked to be contacted.
             Installments shown here are recorded by pledgers after giving and should be reconciled with church bank records.
           </p>
         </div>
@@ -253,17 +211,21 @@ export default function PledgesOverview() {
                         </a>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-bold tabular-nums text-gray-900 dark:text-white">
-                        {formatNaira(pledge.amount)}
+                        {pledgeHeadline(pledge)}
                       </td>
                       <td className="min-w-44 px-4 py-3">
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="font-bold text-emerald-700 dark:text-emerald-300">{formatNaira(pledge.amountGiven)}</span>
-                          <span className="text-gray-500 dark:text-white/50">{pledge.progressPercent}%</span>
+                          {pledge.progressPercent !== null && <span className="text-gray-500 dark:text-white/50">{pledge.progressPercent}%</span>}
                         </div>
+                        {pledge.balance === null ? (
+                          <p className="mt-1 text-[11px] text-gray-500 dark:text-white/50">given so far</p>
+                        ) : (
                         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
                           <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pledge.progressPercent}%` }} />
                         </div>
-                        {pledge.balance <= 0 ? (
+                        )}
+                        {pledge.balance === null ? null : pledge.balance <= 0 ? (
                           <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                             <CheckCircle2 size={12} aria-hidden="true" /> Completed
                           </p>
@@ -286,8 +248,8 @@ export default function PledgesOverview() {
                           </details>
                         )}
                       </td>
-                      <td className="px-4 py-3">{pledgePlan(pledge)}</td>
-                      <td className="whitespace-nowrap px-4 py-3">{shortDate(pledge.completeBy)}</td>
+                      <td className="px-4 py-3">{isMonthlyGiving(pledge) ? pledgeWhen(pledge) : pledgePlan(pledge)}</td>
+                      <td className="whitespace-nowrap px-4 py-3">{pledge.completeBy ? shortDate(pledge.completeBy) : "No end date"}</td>
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -331,7 +293,7 @@ export default function PledgesOverview() {
         description={
           removing ? (
             <>
-              <strong>{removing.fullName}</strong>&apos;s pledge of {formatNaira(removing.amount)}
+              <strong>{removing.fullName}</strong>&apos;s pledge of {pledgeHeadline(removing)}
               {removing.installments.length > 0 && (
                 <>
                   , and the {removing.installments.length}{" "}

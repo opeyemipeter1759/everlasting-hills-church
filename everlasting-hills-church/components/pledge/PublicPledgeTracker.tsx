@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { ArrowLeft, CircleNotch, Icon, LockKey } from "@/components/icons";
 import PledgeProgress from "./PledgeProgress";
-import { pledgePlan, useTrackedPledge } from "@/lib/api/pledges";
+import { useTrackedPledge } from "@/lib/api/pledges";
 import RemittanceAccount from "@/components/pledge/RemittanceAccount";
+import { pledgeHeadline, pledgeWhen } from "@/lib/pledge-terms";
 
 export default function PublicPledgeTracker({ token }: { token: string }) {
   const { data: pledge, isLoading, isError, refetch } = useTrackedPledge(token);
@@ -50,7 +51,7 @@ This private link is invalid, or a newer one has replaced it. Check the most rec
             <div>
               <p className="text-xs font-black uppercase tracking-[0.08em] xs:tracking-[0.16em] text-[#87102C]">Building Project</p>
               <h1 className="mt-2 text-2xl font-black tracking-tight text-[#211317] sm:text-3xl">{pledge.fullName}&apos;s pledge</h1>
-              <p className="mt-2 text-sm text-[#6d565b]">{pledgePlan(pledge)} · complete by {pledge.completeBy}</p>
+              <p className="mt-2 text-sm text-[#6d565b]">{pledgeHeadline(pledge)}, {pledgeWhen(pledge)}</p>
             </div>
             <Icon icon={LockKey} size={22} className="shrink-0 text-[#87102C]" label="Private tracking page" />
           </div>
